@@ -63,7 +63,7 @@ function imageStyle(tile: Tile) {
   margin-inline: auto;
   grid-template-columns: repeat(var(--cut-columns), minmax(0, 1fr));
   --cut-cell: max(24px, calc((100cqh + var(--cut-gap)) / var(--cut-rows) - var(--cut-gap)));
-  width: min(100%, calc((var(--cut-cell) + var(--cut-gap)) * var(--cut-columns) - var(--cut-gap)));
+  width: var(--cut-preview-width, min(100%, calc((var(--cut-cell) + var(--cut-gap)) * var(--cut-columns) - var(--cut-gap))));
 }
 .cut-preview__tile {
   position: relative;

@@ -46,7 +46,7 @@
               </div>
               <div class="image-cut__tiles">
                 <ImageCutPreview v-if="image && tiles.length" :image="image" :tiles="tiles"
-                  :columns="columns" :selected-index="selectedTile?.index" @select="select" />
+                  :columns="1" :selected-index="selectedTile?.index" @select="select" />
               </div>
             </section>
           </div>
@@ -112,7 +112,7 @@ onMounted(installTransformEditorCss)
   text-align: center;
   color: var(--v2-text-muted);
 }
-.image-cut__footer, .image-cut__header, .image-cut__results-header {
+.image-cut__footer, .image-cut__header {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -159,7 +159,7 @@ onMounted(installTransformEditorCss)
 .image-cut__modes { display: flex; gap: 6px; flex-wrap: wrap; }
 .image-cut__workspace {
   display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  grid-template-columns: minmax(0, 1fr) clamp(82px, 15vw, 106px);
   gap: 12px;
   flex: 1;
   min-height: 0;
@@ -175,19 +175,18 @@ onMounted(installTransformEditorCss)
   border: 1px solid var(--v2-slab-border);
   border-radius: 12px;
 }
-.image-cut__results-header { padding: 10px; }
+.image-cut__results-header { display: grid; gap: 3px; padding: 8px; text-align: center; }
 .image-cut__results-header h3 { margin: 0; font-size: 13px; }
-.image-cut__results-header span { color: var(--v2-text-muted); }
+.image-cut__results-header span { color: var(--v2-text-muted); font-size: 11px; }
 .image-cut__tiles {
-  container-type: size;
+  --cut-preview-width: min(76px, 100%);
   flex: 1;
   min-height: 0;
-  overflow: auto;
-  padding: 0 8px 8px;
+  overflow-y: auto;
+  padding: 0 6px 6px;
 }
-@media (max-width: 760px) {
-  .image-cut__workspace { display: flex; flex-direction: column; overflow: auto; }
-  .image-cut__editor, .image-cut__results { flex: none; }
-  .image-cut__tiles { min-height: 280px; }
+@media (max-width: 600px) {
+  .image-cut__dialog { padding: 8px; }
+  .image-cut__workspace { gap: 6px; }
 }
 </style>
