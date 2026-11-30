@@ -77,11 +77,6 @@ export function useImageCut(node: LGraphNode, state: StageState) {
       return { index, id, x: sx, y: sy, width: sw, height: sh, faceLabel, label: faceLabel ?? slice.label }
     })
   })
-  const columns = computed(() => {
-    if (mode.value === 'grid') return grid.cols.value
-    if (mode.value === 'custom') return custom.vSplits.value.length + 1
-    return Math.max(1, Math.ceil(Math.sqrt(tiles.value.length)))
-  })
   const selectedTile = computed(() => {
     if (mode.value === 'crop') return tiles.value.find(tile => tile.id === crop.selectedId.value) ?? tiles.value[0]
     return tiles.value[Math.max(0, Math.min(selected.value, tiles.value.length - 1))]
@@ -295,7 +290,7 @@ export function useImageCut(node: LGraphNode, state: StageState) {
   }
 
   return {
-    crop, grid, custom, sourceImageUrl, image, mode, setMode, tiles, columns,
+    crop, grid, custom, sourceImageUrl, image, mode, setMode, tiles,
     selectedTile, select, busy, failed, annotating, selectedFace, toggleAnnotating,
     stampTile, generateModel, generatingModel,
   }

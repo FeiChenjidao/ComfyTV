@@ -1,10 +1,10 @@
 <template>
   <div class="image-cut v2-theme" @pointerdown.stop @pointerup.stop>
     <DialogRoot v-model:open="open">
-      <div class="image-cut__preview v2-ed__canvas" @dblclick.stop="open = true">
+      <div ref="nodePreview" class="image-cut__preview v2-ed__canvas" @dblclick.stop="open = true">
         <ImageCutPreview
           v-if="image && tiles.length"
-          :image="image" :tiles="tiles" :columns="columns"
+          :image="image" :tiles="tiles" :columns="nodeColumns"
           :selected-index="selectedTile?.index" compact @select="select"
         />
         <span v-else class="image-cut__empty">{{ status }}</span>
@@ -82,6 +82,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { useElementSize } from '@vueuse/core'
 import { DialogClose, DialogContent, DialogOverlay, DialogPortal, DialogRoot, DialogTitle, DialogTrigger } from 'reka-ui'
 import { useI18n } from 'vue-i18n'
 
@@ -94,15 +95,20 @@ import CustomSplitEditorV2 from '@/v2/CustomSplitEditorV2.vue'
 import GridSplitEditorV2 from '@/v2/GridSplitEditorV2.vue'
 import ImageCutFaceOverlay from '@/v2/ImageCutFaceOverlay.vue'
 import ImageCutPreview from '@/v2/ImageCutPreview.vue'
+import { fitImageCutPreviewColumns } from '@/v2/imageCutPreviewLayout'
 import { installTransformEditorCss } from '@/v2/transformV2'
 
 defineOptions({ inheritAttrs: false })
 const props = defineProps<{ node: LGraphNode; state: StageState }>()
 const { t } = useI18n()
 const open = ref(false)
-const { crop, grid, custom, sourceImageUrl, image, mode, setMode, tiles, columns, selectedTile,
+const { crop, grid, custom, sourceImageUrl, image, mode, setMode, tiles, selectedTile,
   select, busy, failed, annotating, selectedFace, toggleAnnotating, stampTile,
   generateModel, generatingModel } = useImageCut(props.node, props.state)
+const nodePreview = ref<HTMLElement | null>(null)
+const { width: previewWidth, height: previewHeight } = useElementSize(nodePreview)
+const nodeColumns = computed(() =>
+  fitImageCutPreviewColumns(tiles.value.length, previewWidth.value, previewHeight.value))
 
 function onPreviewSelect(index: number) {
   if (annotating.value) stampTile(index)
@@ -137,6 +143,7 @@ onMounted(installTransformEditorCss)
   min-height: 100px;
   padding: 5px;
   overflow: auto;
+  scrollbar-gutter: stable;
   cursor: zoom-in;
 }
 .image-cut__empty {

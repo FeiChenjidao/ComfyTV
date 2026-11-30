@@ -57,7 +57,6 @@ it('previews all grid cells in row order and updates the picked output without r
   const { cut, state } = setupCut()
   cut.setMode('grid')
   await vi.advanceTimersByTimeAsync(300)
-  expect(cut.columns.value).toBe(3)
   expect(cut.tiles.value.map(({ x, y, width, height }) => [x, y, width, height])).toEqual([
     [0, 0, 198, 199], [200, 0, 198, 199], [400, 0, 198, 199],
     [0, 201, 198, 199], [200, 201, 198, 199], [400, 201, 198, 199],

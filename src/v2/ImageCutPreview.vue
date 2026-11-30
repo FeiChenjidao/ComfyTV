@@ -1,5 +1,10 @@
 <template>
-  <div class="cut-preview" :style="{ '--cut-columns': columns, '--cut-rows': Math.ceil(tiles.length / columns) }">
+  <div class="cut-preview" :style="{
+    '--cut-columns': columns,
+    '--cut-rows': Math.max(1, Math.ceil(tiles.length / columns)),
+    '--cut-gap': `${CUT_PREVIEW_GAP}px`,
+    '--cut-min-tile': `${CUT_PREVIEW_MIN_TILE}px`,
+  }">
     <button
       v-for="tile in tiles"
       :key="tile.index"
@@ -20,6 +25,7 @@
 
 <script setup lang="ts">
 import type { useImageCut } from '@/composables/stages/useImageCut'
+import { CUT_PREVIEW_GAP, CUT_PREVIEW_MIN_TILE } from '@/v2/imageCutPreviewLayout'
 import { useI18n } from 'vue-i18n'
 
 type Tile = ReturnType<typeof useImageCut>['tiles']['value'][number]
@@ -56,13 +62,12 @@ function imageStyle(tile: Tile) {
 
 <style scoped>
 .cut-preview {
-  --cut-gap: 5px;
   display: grid;
   align-content: start;
   gap: var(--cut-gap);
   margin-inline: auto;
   grid-template-columns: repeat(var(--cut-columns), minmax(0, 1fr));
-  --cut-cell: max(24px, calc((100cqh + var(--cut-gap)) / var(--cut-rows) - var(--cut-gap)));
+  --cut-cell: max(var(--cut-min-tile), calc((100cqh + var(--cut-gap)) / var(--cut-rows) - var(--cut-gap)));
   width: var(--cut-preview-width, min(100%, calc((var(--cut-cell) + var(--cut-gap)) * var(--cut-columns) - var(--cut-gap))));
 }
 .cut-preview__tile {
