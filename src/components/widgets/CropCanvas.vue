@@ -60,7 +60,8 @@
           v-for="handle in resizeHandles"
           v-show="!isLoading && hasActive"
           :key="handle.direction"
-          :class="['ctv:absolute', handle.isCorner ? 'ctv:bg-white/85 ctv:rounded-sm' : 'ctv:bg-transparent']"
+          class="crop-box__handle"
+          :class="handle.isCorner ? 'ctv:bg-white/85 ctv:rounded-sm' : 'ctv:bg-transparent'"
           :style="{ ...handle.style, cursor: handle.cursor }"
           @pointerdown="(e) => handleResizeStart(e, handle.direction)"
           @pointermove="handleResizeMove"
@@ -272,6 +273,7 @@ function boundFieldSet(b: BoundField, raw: string) {
 
 <style scoped>
 .crop-canvas-backdrop {
+  isolation: isolate;
   background: var(--v2-checker, #1d1d22 repeating-conic-gradient(#25252b 0% 25%, #1d1d22 0% 50%));
   background-size: 18px 18px;
 }
@@ -295,6 +297,10 @@ function boundFieldSet(b: BoundField, raw: string) {
   z-index: 1;
 }
 .crop-box--idle:hover { border-color: #fff; background: rgb(255 255 255 / 0.06); }
+.crop-box__handle {
+  position: absolute;
+  z-index: 3;
+}
 .crop-box__tag {
   position: absolute;
   top: -2px;
