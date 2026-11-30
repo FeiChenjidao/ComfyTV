@@ -76,11 +76,13 @@ export function useImageCrop(options: UseImageCropOptions) {
     set: (v: number) => { modelValue.value = { ...modelValue.value, height: v } },
   })
 
-  const isDragging = ref(false)
-  const dragStartX = ref(0)
-  const dragStartY = ref(0)
-  const dragStartCropX = ref(0)
-  const dragStartCropY = ref(0)
+  let drag: {
+    pointerId: number
+    surface: HTMLElement
+    startX: number
+    startY: number
+    bounds: Bounds
+  } | null = null
 
   const isResizing = ref(false)
   const resizeDirection = ref<ResizeDirection | null>(null)
@@ -271,32 +273,38 @@ export function useImageCrop(options: UseImageCropOptions) {
     if (e.target instanceof HTMLElement) e.target.releasePointerCapture(e.pointerId)
   }
 
-  function handleDragStart(e: PointerEvent) {
-    if (!imageUrl.value) return
-    isDragging.value = true
-    dragStartX.value = e.clientX
-    dragStartY.value = e.clientY
-    dragStartCropX.value = cropX.value
-    dragStartCropY.value = cropY.value
-    capturePointer(e)
+  function handleDragStart(e: PointerEvent, surface = e.currentTarget, bounds = modelValue.value): boolean {
+    if (!imageUrl.value || e.button !== 0 || isResizing.value || !(surface instanceof HTMLElement)) return false
+    if (drag?.surface.hasPointerCapture(drag.pointerId)) return false
+    const { x, y, width, height } = bounds
+    surface.setPointerCapture(e.pointerId)
+    drag = { pointerId: e.pointerId, surface, startX: e.clientX, startY: e.clientY, bounds: { x, y, width, height } }
+    e.preventDefault()
+    return true
   }
 
   function handleDragMove(e: PointerEvent) {
-    if (!isDragging.value) return
+    if (!drag || e.pointerId !== drag.pointerId) return
     const effectiveScale = getEffectiveScale()
     if (effectiveScale === 0) return
-    const deltaX = (e.clientX - dragStartX.value) / effectiveScale
-    const deltaY = (e.clientY - dragStartY.value) / effectiveScale
-    const maxX = naturalWidth.value - cropWidth.value
-    const maxY = naturalHeight.value - cropHeight.value
-    cropX.value = Math.round(Math.max(0, Math.min(maxX, dragStartCropX.value + deltaX)))
-    cropY.value = Math.round(Math.max(0, Math.min(maxY, dragStartCropY.value + deltaY)))
+    const { bounds, startX, startY } = drag
+    const deltaX = (e.clientX - startX) / effectiveScale
+    const deltaY = (e.clientY - startY) / effectiveScale
+    const maxX = naturalWidth.value - bounds.width
+    const maxY = naturalHeight.value - bounds.height
+    modelValue.value = {
+      x: Math.round(Math.max(0, Math.min(maxX, bounds.x + deltaX))),
+      y: Math.round(Math.max(0, Math.min(maxY, bounds.y + deltaY))),
+      width: bounds.width,
+      height: bounds.height,
+    }
   }
 
   function handleDragEnd(e: PointerEvent) {
-    if (!isDragging.value) return
-    isDragging.value = false
-    releasePointer(e)
+    if (!drag || e.pointerId !== drag.pointerId) return
+    const { surface } = drag
+    drag = null
+    if (surface.hasPointerCapture(e.pointerId)) surface.releasePointerCapture(e.pointerId)
   }
 
   function handleResizeStart(e: PointerEvent, direction: ResizeDirection) {

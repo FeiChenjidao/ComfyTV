@@ -393,7 +393,7 @@ V2_SHELLS['ComfyTV.ImagesSplitStage'] = makeEditorShell({
   titleKey: 'v2.ed.imagesSplit',
   icon: ICON_IMAGESSPLIT,
   minW: 360,
-  minH: 680,
+  minH: 325,
   lod: true,
   toolbar: IMAGES_SPLIT_TOOLBAR,
 })

@@ -3,21 +3,23 @@
     <div v-if="!items.length" class="split-preview__empty">
       {{ connected ? $t('imagesSplit.empty') : $t('imagesSplit.connect') }}
     </div>
-    <div v-else class="split-preview__list">
-      <button
-        v-for="(item, index) in items"
-        :key="`${item.index}:${item.image_url}`"
-        type="button"
-        class="split-preview__item"
-        :data-on="selectedSet.has(index) ? '1' : ''"
-        :aria-selected="selectedSet.has(index)"
-        @click="onSelect(index, $event)"
-      >
-        <span class="split-preview__name" :title="item.label">{{ item.label }}</span>
-        <div class="split-preview__thumb">
-          <ThumbImg :src="item.image_url" :thumb-max="1024" />
-        </div>
-      </button>
+    <div v-else ref="viewport" class="split-preview__viewport">
+      <div class="split-preview__list" :style="gridStyle">
+        <button
+          v-for="(item, index) in items"
+          :key="`${item.index}:${item.image_url}`"
+          type="button"
+          class="split-preview__item"
+          :data-on="selectedSet.has(index) ? '1' : ''"
+          :aria-selected="selectedSet.has(index)"
+          @click="$emit('select', index, $event)"
+        >
+          <span class="split-preview__name" :title="item.label">{{ item.label }}</span>
+          <div class="split-preview__thumb">
+            <ThumbImg :src="item.image_url" :thumb-max="1024" />
+          </div>
+        </button>
+      </div>
     </div>
     <div v-if="items.length" class="split-preview__hint">
       {{ $t('imagesSplit.selectHint') }}
@@ -29,10 +31,14 @@
 </template>
 
 <script setup lang="ts">
+import { computed, ref } from 'vue'
+import { useElementSize } from '@vueuse/core'
+
 import ThumbImg from '@/components/widgets/ThumbImg.vue'
 import type { ImageGroupItem } from '@/composables/stages/imagesSplit'
+import { IMAGE_PREVIEW_GAP, IMAGE_PREVIEW_MIN_TILE, fitImagePreviewColumns } from '@/v2/imagePreviewLayout'
 
-defineProps<{
+const props = defineProps<{
   items: ImageGroupItem[]
   truncated: boolean
   connected: boolean
@@ -40,13 +46,24 @@ defineProps<{
   selectedSet: Set<number>
 }>()
 
-const emit = defineEmits<{
+defineEmits<{
   select: [index: number, event: MouseEvent]
 }>()
 
-function onSelect(index: number, e: MouseEvent) {
-  emit('select', index, e)
-}
+const LABEL_HEIGHT = 20
+const viewport = ref<HTMLElement | null>(null)
+const { width, height } = useElementSize(viewport)
+const gridStyle = computed(() => {
+  const count = props.items.length
+  const columns = fitImagePreviewColumns(count, width.value, height.value, LABEL_HEIGHT)
+  return {
+    '--split-columns': columns,
+    '--split-rows': Math.max(1, Math.ceil(count / columns)),
+    '--split-gap': `${IMAGE_PREVIEW_GAP}px`,
+    '--split-min-tile': `${IMAGE_PREVIEW_MIN_TILE}px`,
+    '--split-label-height': `${LABEL_HEIGHT}px`,
+  }
+})
 </script>
 
 <style scoped>
@@ -68,20 +85,28 @@ function onSelect(index: number, e: MouseEvent) {
   font-size: 11px;
   color: var(--p-text-muted-color, #9ca3af);
 }
-.split-preview__list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+.split-preview__viewport {
+  container-type: size;
   min-height: 0;
   flex: 1;
   overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+.split-preview__list {
+  display: grid;
+  align-content: start;
+  gap: var(--split-gap);
+  grid-template-columns: repeat(var(--split-columns), minmax(0, 1fr));
+  --split-tile: max(var(--split-min-tile), calc((100cqh + var(--split-gap)) / var(--split-rows) - var(--split-gap) - var(--split-label-height)));
+  width: min(100%, calc((var(--split-tile) + var(--split-gap)) * var(--split-columns) - var(--split-gap)));
+  margin-inline: auto;
 }
 .split-preview__item {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 6px;
   width: 100%;
+  min-width: 0;
   margin: 0;
   padding: 0;
   border: none;
@@ -99,13 +124,16 @@ function onSelect(index: number, e: MouseEvent) {
   outline-offset: -2px;
 }
 .split-preview__name {
+  box-sizing: border-box;
+  height: var(--split-label-height);
+  flex: none;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 12px;
   font-weight: 600;
-  line-height: 1.3;
+  line-height: 16px;
 }
 .split-preview__thumb {
   width: 100%;

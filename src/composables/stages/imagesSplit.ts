@@ -97,7 +97,6 @@ export function syncImagesSplitOutputs(node: any, items: ImageGroupItem[]) {
     if (slot.type == null || slot.type === '') slot.type = IMAGES_SPLIT_TYPE
   }
   node.setDirtyCanvas?.(true, true)
-  compactImagesSplitNode(node, n)
 }
 
 export function splitImageGroup(raw: string | null | undefined): {
@@ -134,23 +133,6 @@ export function imagesSplitUrlAt(
   if (slotted != null && String(slotted).length > 0) return String(slotted)
   const raw = state?.inputs?.find(i => i.slot === 'images')?.content
   return parseImageGroupItems(raw)[slot]?.image_url ?? null
-}
-
-const IMAGES_SPLIT_MIN_W = 360
-const IMAGES_SPLIT_MIN_H = 680
-const IMAGES_SPLIT_MAX_H = 800
-const IMAGES_SPLIT_STRETCH_H = 840
-
-export function compactImagesSplitNode(node: any, itemCount: number) {
-  if (typeof node?.setSize !== 'function') return
-  const w = Math.max(Number(node.size?.[0]) || IMAGES_SPLIT_MIN_W, IMAGES_SPLIT_MIN_W)
-  const h = Number(node.size?.[1]) || 0
-  const rows = Math.min(Math.max(itemCount, 1), 2)
-  const want = Math.max(IMAGES_SPLIT_MIN_H, Math.min(IMAGES_SPLIT_MAX_H, 160 + rows * 280))
-  if (h < want - 8 || h > IMAGES_SPLIT_STRETCH_H) {
-    node.setSize([w, want])
-    node.setDirtyCanvas?.(true, true)
-  }
 }
 
 export function rangeSelectIndexes(order: number[], from: number, to: number): number[] {

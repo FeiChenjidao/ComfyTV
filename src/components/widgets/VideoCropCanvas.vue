@@ -44,6 +44,8 @@
           @pointerdown="handleDragStart"
           @pointermove="handleDragMove"
           @pointerup="handleDragEnd"
+          @pointercancel="handleDragEnd"
+          @lostpointercapture="handleDragEnd"
         />
 
         <div

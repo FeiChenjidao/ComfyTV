@@ -2,8 +2,8 @@
   <div class="cut-preview" :style="{
     '--cut-columns': columns,
     '--cut-rows': Math.max(1, Math.ceil(tiles.length / columns)),
-    '--cut-gap': `${CUT_PREVIEW_GAP}px`,
-    '--cut-min-tile': `${CUT_PREVIEW_MIN_TILE}px`,
+    '--cut-gap': `${IMAGE_PREVIEW_GAP}px`,
+    '--cut-min-tile': `${IMAGE_PREVIEW_MIN_TILE}px`,
   }">
     <button
       v-for="tile in tiles"
@@ -25,7 +25,7 @@
 
 <script setup lang="ts">
 import type { useImageCut } from '@/composables/stages/useImageCut'
-import { CUT_PREVIEW_GAP, CUT_PREVIEW_MIN_TILE } from '@/v2/imageCutPreviewLayout'
+import { IMAGE_PREVIEW_GAP, IMAGE_PREVIEW_MIN_TILE } from '@/v2/imagePreviewLayout'
 import { useI18n } from 'vue-i18n'
 
 type Tile = ReturnType<typeof useImageCut>['tiles']['value'][number]

@@ -108,27 +108,16 @@ describe('syncImagesSplitOutputs', () => {
     expect(node.outputs.at(-1).localized_name).toBe(`L${IMAGES_SPLIT_MAX}`)
   })
 
-  it('shrinks a socket-stretched node back to a compact height', () => {
-    const node = makeNode(32)
-    node.size = [280, 960]
-    node.setSize = (v: [number, number]) => { node.size = v }
-    syncImagesSplitOutputs(node, [
-      { index: '1', label: 'A', image_url: '/a' },
-    ])
-    expect(node.size[1]).toBeLessThanOrEqual(800)
-    expect(node.size[1]).toBeGreaterThanOrEqual(680)
-  })
-
-  it('grows a too-short card so layer thumbs have room', () => {
-    const node = makeNode(2)
-    node.size = [280, 280]
-    node.setSize = (v: [number, number]) => { node.size = v }
+  it.each([[360, 960], [950, 325]])('keeps the resized node at %ipx by %ipx as outputs change', (width, height) => {
+    const node = makeNode(4)
+    node.size = [width, height]
+    node.setSize = vi.fn()
     syncImagesSplitOutputs(node, [
       { index: '1', label: 'A', image_url: '/a' },
       { index: '2', label: 'B', image_url: '/b' },
     ])
-    expect(node.size[1]).toBeGreaterThanOrEqual(680)
-    expect(node.size[0]).toBeGreaterThanOrEqual(360)
+    expect(node.outputs).toHaveLength(2)
+    expect(node.setSize).not.toHaveBeenCalled()
   })
 
   it('keeps schema names and puts layer titles on labels', () => {

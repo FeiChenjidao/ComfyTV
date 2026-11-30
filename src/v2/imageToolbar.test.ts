@@ -66,6 +66,14 @@ describe('image toolbar', () => {
     button!.click()
     expect(dispatch).toHaveBeenCalledWith('canvas')
   })
+
+  it('offers the crop action as the toolbar entry for cropping and splitting', () => {
+    const dispatch = vi.fn()
+    const bar = buildToolbar(dispatch)
+    expect(bar.querySelector('[data-action-id="edit:grid"]')).toBeNull()
+    bar.querySelector<HTMLElement>('[data-action-id="edit:crop"]')!.click()
+    expect(dispatch).toHaveBeenCalledWith('edit:crop')
+  })
 })
 
 describe('outputImageUrl', () => {

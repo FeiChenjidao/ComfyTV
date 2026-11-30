@@ -6,7 +6,11 @@
     @pointerup.stop
   >
     <div ref="containerEl"
-         class="crop-canvas-backdrop ctv:relative ctv:w-full ctv:flex-1 ctv:min-h-[340px] ctv:rounded-md ctv:overflow-hidden ctv:border ctv:border-border-subtle">
+         class="crop-canvas-backdrop ctv:relative ctv:w-full ctv:flex-1 ctv:min-h-[340px] ctv:rounded-md ctv:overflow-hidden ctv:border ctv:border-border-subtle"
+         @pointermove="handleDragMove"
+         @pointerup="handleDragEnd"
+         @pointercancel="handleDragEnd"
+         @lostpointercapture="handleDragEnd">
       <div v-if="!imageUrl"
            class="ctv:absolute ctv:inset-0 ctv:flex ctv:flex-col ctv:items-center ctv:justify-center ctv:gap-1.5 ctv:text-white/50">
         <i class="pi pi-image ctv:text-[32px] ctv:opacity-60" />
@@ -39,7 +43,7 @@
           class="crop-box crop-box--idle"
           :style="boxStyle(box)"
           :title="boxLabel(box)"
-          @pointerdown.stop="emit('select', box.id)"
+          @pointerdown="onDragStart($event, box)"
         >
           <span class="crop-box__tag">{{ boxIndex(box) }}</span>
         </button>
@@ -49,9 +53,7 @@
           v-if="!isLoading && hasActive"
           class="crop-box crop-box--active"
           :style="cropBoxStyle"
-          @pointerdown="handleDragStart"
-          @pointermove="handleDragMove"
-          @pointerup="handleDragEnd"
+          @pointerdown="onDragStart($event)"
         >
           <span class="crop-box__tag">{{ activeIndex }}</span>
         </div>
@@ -231,6 +233,12 @@ function boxStyle(box: CropBox): Record<string, string> {
   }
 }
 
+function onDragStart(event: PointerEvent, box?: CropBox) {
+  // Selection replaces the pressed box, so capture on the canvas that stays mounted.
+  if (isLoading.value || !handleDragStart(event, containerEl.value, box)) return
+  if (box) emit('select', box.id)
+}
+
 function onImageLoad() {
   handleImageLoad()
 }
@@ -283,6 +291,7 @@ function boundFieldSet(b: BoundField, raw: string) {
   position: absolute;
   box-sizing: content-box;
   border: 2px solid #fff;
+  touch-action: none;
   user-select: none;
 }
 .crop-box--active {
@@ -291,7 +300,7 @@ function boundFieldSet(b: BoundField, raw: string) {
   z-index: 2;
 }
 .crop-box--idle {
-  cursor: pointer;
+  cursor: move;
   border-style: dashed;
   border-color: rgba(255, 255, 255, 0.75);
   background: transparent;

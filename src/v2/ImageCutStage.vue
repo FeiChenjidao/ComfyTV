@@ -18,7 +18,7 @@
 
       <DialogPortal>
         <DialogOverlay class="image-cut__overlay" />
-        <DialogContent class="image-cut__dialog v2-theme" :aria-describedby="undefined"
+        <DialogContent class="image-cut__dialog v2-theme" data-comfytv-modal :aria-describedby="undefined"
           @pointerdown.stop @dblclick.stop>
           <header class="image-cut__header">
             <DialogTitle>{{ $t('imageCut.title') }}</DialogTitle>
@@ -82,7 +82,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { useElementSize } from '@vueuse/core'
+import { useElementSize, useEventListener } from '@vueuse/core'
 import { DialogClose, DialogContent, DialogOverlay, DialogPortal, DialogRoot, DialogTitle, DialogTrigger } from 'reka-ui'
 import { useI18n } from 'vue-i18n'
 
@@ -95,20 +95,29 @@ import CustomSplitEditorV2 from '@/v2/CustomSplitEditorV2.vue'
 import GridSplitEditorV2 from '@/v2/GridSplitEditorV2.vue'
 import ImageCutFaceOverlay from '@/v2/ImageCutFaceOverlay.vue'
 import ImageCutPreview from '@/v2/ImageCutPreview.vue'
-import { fitImageCutPreviewColumns } from '@/v2/imageCutPreviewLayout'
+import { fitImagePreviewColumns } from '@/v2/imagePreviewLayout'
 import { installTransformEditorCss } from '@/v2/transformV2'
 
 defineOptions({ inheritAttrs: false })
 const props = defineProps<{ node: LGraphNode; state: StageState }>()
 const { t } = useI18n()
 const open = ref(false)
+const clipboardTarget = computed(() => open.value ? window : null)
+useEventListener(clipboardTarget, 'keydown', (event: KeyboardEvent) => {
+  if (!(event.ctrlKey || event.metaKey) || event.altKey || event.key.toLowerCase() !== 'c') return
+  event.stopImmediatePropagation()
+  if (event.shiftKey) event.preventDefault()
+}, { capture: true })
+// ComfyUI also listens to the native copy event on the document.
+useEventListener(clipboardTarget, 'copy', event => event.stopImmediatePropagation(), { capture: true })
+
 const { crop, grid, custom, sourceImageUrl, image, mode, setMode, tiles, selectedTile,
   select, busy, failed, annotating, selectedFace, toggleAnnotating, stampTile,
   generateModel, generatingModel } = useImageCut(props.node, props.state)
 const nodePreview = ref<HTMLElement | null>(null)
 const { width: previewWidth, height: previewHeight } = useElementSize(nodePreview)
 const nodeColumns = computed(() =>
-  fitImageCutPreviewColumns(tiles.value.length, previewWidth.value, previewHeight.value))
+  fitImagePreviewColumns(tiles.value.length, previewWidth.value, previewHeight.value))
 
 function onPreviewSelect(index: number) {
   if (annotating.value) stampTile(index)
