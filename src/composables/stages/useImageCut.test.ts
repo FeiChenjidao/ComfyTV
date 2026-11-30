@@ -8,6 +8,8 @@ import { uploadCanvas } from '@/utils/uploadCanvas'
 import { useImageCut } from './useImageCut'
 
 vi.mock('@/utils/uploadCanvas', () => ({ uploadCanvas: vi.fn() }))
+const spawnModel = vi.hoisted(() => vi.fn())
+vi.mock('@/composables/stages/spawnFollowUp', () => ({ spawnModel3DFromCustomSplit: spawnModel }))
 
 class SourceImage {
   naturalWidth = 600
@@ -29,6 +31,7 @@ beforeEach(() => {
 afterEach(() => {
   scope.stop()
   upload.mockReset()
+  spawnModel.mockClear()
   vi.useRealTimers()
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
@@ -37,7 +40,10 @@ afterEach(() => {
 function setupCut() {
   const node = {
     id: 8,
-    widgets: Object.entries({ cut_mode: 'crop', selected_index: 1, rows: 2, cols: 3, border: 2 })
+    widgets: Object.entries({
+      cut_mode: 'crop', selected_index: 1, rows: 2, cols: 3, border: 2,
+      crop_face_labels: '{}', grid_face_labels: '{}',
+    })
       .map(([name, value]) => ({ name, value })),
     outputs: [{ name: 'images', type: 'COMFYTV_IMAGES' }, { name: 'image', type: 'COMFYTV_IMAGE' }],
   } as unknown as LGraphNode
@@ -80,4 +86,49 @@ it('discards an upload completed after switching modes and keeps both fixed outp
   await vi.advanceTimersByTimeAsync(300)
   expect(node.outputs?.map(slot => slot.name)).toEqual(['images', 'image'])
   expect(state.outputs.slice(2)).toEqual([null, null])
+})
+
+it('keeps crop annotations on their boxes through deletion and separate from grid annotations', async () => {
+  const { cut, node } = setupCut()
+  await vi.advanceTimersByTimeAsync(300)
+  const first = cut.crop.boxes.value[0]!.id
+  cut.crop.addBox(600, 400)
+  const second = cut.crop.boxes.value[1]!.id
+  cut.toggleAnnotating()
+  cut.selectedFace.value = '背'
+  cut.stampTile(1)
+  cut.crop.selectBox(first)
+  cut.crop.removeSelected()
+  await nextTick()
+  expect(cut.tiles.value.map(tile => tile.faceLabel)).toEqual(['背'])
+  const widget = node.widgets?.find(widget => widget.name === 'crop_face_labels')
+  expect(JSON.parse(String(widget?.value))).toEqual({ [second]: '背' })
+
+  cut.setMode('grid')
+  expect(cut.tiles.value.every(tile => !tile.faceLabel)).toBe(true)
+  cut.stampTile(4)
+  expect(cut.tiles.value[4]?.faceLabel).toBe('背')
+  cut.setMode('crop')
+  expect(cut.tiles.value[0]?.faceLabel).toBe('背')
+})
+
+it('generates from crop and grid tiles while keeping linked face sockets on the correct view', async () => {
+  const { cut, node, state } = setupCut()
+  await vi.advanceTimersByTimeAsync(300)
+  await cut.generateModel()
+  expect(spawnModel).toHaveBeenLastCalledWith(node, ['正'])
+  const front = node.outputs![2]!
+  expect(front.name).toBe('正')
+  front.links = [1] as typeof front.links
+
+  cut.setMode('grid')
+  cut.toggleAnnotating()
+  cut.selectedFace.value = '左'
+  cut.stampTile(4)
+  await cut.generateModel()
+  expect(spawnModel).toHaveBeenLastCalledWith(node, ['左'])
+  expect(node.outputs?.map(slot => slot.name)).toEqual(['images', 'image', '正', '左'])
+  const images = JSON.parse(state.output!).images
+  expect(images[4].label).toBe('左')
+  expect(state.outputs.slice(2)).toEqual([null, images[4].image_url])
 })

@@ -16,6 +16,8 @@
         <div v-for="(style, i) in vBands" :key="`v${i}`" class="v2-grid__band" :style="style" />
         <div v-for="(style, i) in hBands" :key="`h${i}`" class="v2-grid__band" :style="style" />
       </div>
+      <slot v-if="sourceImageUrl && displayed" name="annotations"
+        :scale="displayed.scale" :left="displayed.ox" :top="displayed.oy" />
       <div v-if="!sourceImageUrl" class="v2-ed__empty">{{ $t('gridSplit.connectImage') }}</div>
     </div>
 

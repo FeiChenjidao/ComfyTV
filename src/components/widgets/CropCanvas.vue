@@ -67,6 +67,8 @@
           @pointermove="handleResizeMove"
           @pointerup="handleResizeEnd"
         />
+        <slot v-if="!isLoading" name="annotations"
+          :scale="scaleFactor" :left="imageOffsetX" :top="imageOffsetY" />
       </template>
     </div>
 

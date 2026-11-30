@@ -20,6 +20,7 @@ import {
   findCustomSplitTileSlot,
   findModel3DFaceSlot,
   isFaceLabel,
+  type FaceLabel,
 } from '@/composables/stages/useCustomSplit'
 import { useStageStore, type StageKind, type ImagePickContext } from '@/stores/stageStore'
 import { useAssetStore } from '@/stores/assetStore'
@@ -174,7 +175,7 @@ export function spawnImageMergeFromSlots(
   return node
 }
 
-export function spawnModel3DFromCustomSplit(srcNode: any) {
+export function spawnModel3DFromCustomSplit(srcNode: any, activeFaces?: readonly FaceLabel[]) {
   if (!srcNode) return null
 
   let existing: any | null = null
@@ -206,7 +207,7 @@ export function spawnModel3DFromCustomSplit(srcNode: any) {
     .slice(1)
     .map((o: any) => String(o?.name || ''))
     .filter((n: string) => isFaceLabel(n))
-  const toWire = faces.length ? faces : [...FACE_LABELS]
+  const toWire = activeFaces ?? (faces.length ? faces : FACE_LABELS)
   for (const face of toWire) wireFace(face, 0)
 
   const canvas = (app as any)?.canvas

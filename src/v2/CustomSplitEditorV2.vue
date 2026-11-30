@@ -63,19 +63,20 @@
         <button type="button" class="v2-ed__chip" :disabled="!selected" @click="removeSelected">
           {{ $t('customSplit.remove') }}
         </button>
-        <button type="button" class="v2-ed__chip" :data-on="annotating ? '1' : ''" @click="toggleAnnotating">
+        <button v-if="!controller" type="button" class="v2-ed__chip" :data-on="annotating ? '1' : ''" @click="toggleAnnotating">
           {{ $t('customSplit.annotate') }}
         </button>
         <button
+          v-if="!controller"
           type="button"
           class="v2-ed__chip"
-          :disabled="!sourceImageUrl || splitting || publishing || generatingModel"
+          :disabled="!sourceImageUrl || splitting || generatingModel"
           @click="onGenerateModel"
         >
           {{ $t('customSplit.generateModel') }}
         </button>
       </div>
-      <div v-if="annotating" class="v2-ed__chips">
+      <div v-if="!controller && annotating" class="v2-ed__chips">
         <button
           v-for="face in FACE_LABELS"
           :key="face"
@@ -125,8 +126,6 @@ const props = defineProps<{
   state: StageState
   controller?: ReturnType<typeof useCustomSplit>
   imageUrl?: string | null
-  generateModel?: () => Promise<unknown>
-  publishing?: boolean
 }>()
 
 const {
@@ -145,7 +144,7 @@ const generatingModel = ref(false)
 async function onGenerateModel() {
   if (generatingModel.value) return
   generatingModel.value = true
-  try { await (props.generateModel ?? generateMultiViewModel)() }
+  try { await generateMultiViewModel() }
   finally { generatingModel.value = false }
 }
 

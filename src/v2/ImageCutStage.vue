@@ -31,13 +31,37 @@
               :aria-pressed="item === mode" @click="setMode(item)">{{ $t(`imageCut.mode.${item}`) }}</button>
           </div>
           <div class="image-cut__workspace">
-            <div class="image-cut__editor">
-              <CropEditorV2 v-if="mode === 'crop'" :node="node" :state="state" :controller="crop" />
-              <GridSplitEditorV2 v-else-if="mode === 'grid'" :node="node" :state="state"
-                :controller="grid" :image-url="sourceImageUrl" />
-              <CustomSplitEditorV2 v-else :node="node" :state="state"
-                :controller="custom" :image-url="sourceImageUrl" :generate-model="generateModel"
-                :publishing="busy" />
+            <div class="image-cut__edit-pane">
+              <div class="image-cut__editor">
+                <CropEditorV2 v-if="mode === 'crop'" :node="node" :state="state" :controller="crop">
+                  <template #annotations="imageRect">
+                    <ImageCutFaceOverlay v-bind="imageRect" :tiles="tiles" :annotating="annotating"
+                      :selected-index="selectedTile?.index" @stamp="stampTile" />
+                  </template>
+                </CropEditorV2>
+                <GridSplitEditorV2 v-else-if="mode === 'grid'" :node="node" :state="state"
+                  :controller="grid" :image-url="sourceImageUrl">
+                  <template #annotations="imageRect">
+                    <ImageCutFaceOverlay v-bind="imageRect" :tiles="tiles" :annotating="annotating"
+                      :selected-index="selectedTile?.index" @stamp="stampTile" />
+                  </template>
+                </GridSplitEditorV2>
+                <CustomSplitEditorV2 v-else :node="node" :state="state"
+                  :controller="custom" :image-url="sourceImageUrl" />
+              </div>
+              <div class="image-cut__faces v2-ed__panel">
+                <div v-if="annotating" class="v2-ed__chips" role="group" :aria-label="$t('customSplit.annotateHint')">
+                  <button v-for="face in FACE_LABELS" :key="face" type="button" class="v2-ed__chip"
+                    :data-on="selectedFace === face ? '1' : ''" :aria-pressed="selectedFace === face"
+                    @click="selectedFace = face">{{ face }}</button>
+                </div>
+                <div class="v2-ed__chips">
+                  <button type="button" class="v2-ed__chip" :data-on="annotating ? '1' : ''"
+                    :aria-pressed="annotating" @click="toggleAnnotating">{{ $t('customSplit.annotate') }}</button>
+                  <button type="button" class="v2-ed__chip" :disabled="!tiles.length || busy || generatingModel"
+                    @click="generateModel">{{ $t('customSplit.generateModel') }}</button>
+                </div>
+              </div>
             </div>
             <section class="image-cut__results">
               <div class="image-cut__results-header">
@@ -46,7 +70,7 @@
               </div>
               <div class="image-cut__tiles">
                 <ImageCutPreview v-if="image && tiles.length" :image="image" :tiles="tiles"
-                  :columns="1" :selected-index="selectedTile?.index" @select="select" />
+                  :columns="1" :selected-index="selectedTile?.index" @select="onPreviewSelect" />
               </div>
             </section>
           </div>
@@ -62,11 +86,13 @@ import { DialogClose, DialogContent, DialogOverlay, DialogPortal, DialogRoot, Di
 import { useI18n } from 'vue-i18n'
 
 import { IMAGE_CUT_MODES, useImageCut } from '@/composables/stages/useImageCut'
+import { FACE_LABELS } from '@/composables/stages/useCustomSplit'
 import type { LGraphNode } from '@/lib/comfyApp'
 import type { StageState } from '@/stores/stageStore'
 import CropEditorV2 from '@/v2/CropEditorV2.vue'
 import CustomSplitEditorV2 from '@/v2/CustomSplitEditorV2.vue'
 import GridSplitEditorV2 from '@/v2/GridSplitEditorV2.vue'
+import ImageCutFaceOverlay from '@/v2/ImageCutFaceOverlay.vue'
 import ImageCutPreview from '@/v2/ImageCutPreview.vue'
 import { installTransformEditorCss } from '@/v2/transformV2'
 
@@ -75,7 +101,13 @@ const props = defineProps<{ node: LGraphNode; state: StageState }>()
 const { t } = useI18n()
 const open = ref(false)
 const { crop, grid, custom, sourceImageUrl, image, mode, setMode, tiles, columns, selectedTile,
-  select, busy, failed, generateModel } = useImageCut(props.node, props.state)
+  select, busy, failed, annotating, selectedFace, toggleAnnotating, stampTile,
+  generateModel, generatingModel } = useImageCut(props.node, props.state)
+
+function onPreviewSelect(index: number) {
+  if (annotating.value) stampTile(index)
+  else select(index)
+}
 
 const status = computed(() => {
   if (!sourceImageUrl.value) return t('gridSplit.connectImage')
@@ -164,7 +196,9 @@ onMounted(installTransformEditorCss)
   flex: 1;
   min-height: 0;
 }
-.image-cut__editor { display: flex; min-width: 0; min-height: 0; overflow: auto; }
+.image-cut__edit-pane { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; }
+.image-cut__editor { display: flex; flex: 1; min-width: 0; min-height: 0; overflow: auto; }
+.image-cut__faces { padding: 8px; }
 .image-cut__editor > * { min-height: 480px; min-width: 0; }
 .image-cut__results {
   min-height: 0;

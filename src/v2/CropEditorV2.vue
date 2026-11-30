@@ -12,7 +12,11 @@
         @select="selectBox"
         @add="(w, h) => addBox(w, h)"
         @remove="removeSelected"
-      />
+      >
+        <template #annotations="image">
+          <slot name="annotations" v-bind="image" />
+        </template>
+      </CropCanvas>
       <div v-if="!sourceImageUrl" class="v2-crop__empty">{{ $t('v2.cropHint') }}</div>
     </div>
     <div v-if="!controller" class="v2-crop__status">

@@ -60,6 +60,10 @@ class CropStage(io.ComfyNode):
                                socketless=True, extra_dict={"hidden": True}),
                 *_grid_split_inputs(),
                 *_custom_split_inputs(),
+                io.String.Input("crop_face_labels", default="{}", socketless=True, optional=True,
+                                extra_dict={"hidden": True}),
+                io.String.Input("grid_face_labels", default="{}", socketless=True, optional=True,
+                                extra_dict={"hidden": True}),
             ],
             # image-batch convention: batch @0, picked single @1 (see GridSplit).
             outputs=[COMFYTV_IMAGES.Output("images"), COMFYTV_IMAGE.Output("image")],
@@ -72,7 +76,8 @@ class CropStage(io.ComfyNode):
                 crop_x=0, crop_y=0, crop_w=0, crop_h=0, crop_boxes="[]",
                 image="", selected_index=1, cut_mode="crop",
                 rows=2, cols=2, border=0, outer_border=False,
-                v_splits="[0.5]", h_splits="[]", cell_labels="[]"):
+                v_splits="[0.5]", h_splits="[]", cell_labels="[]",
+                crop_face_labels="{}", grid_face_labels="{}"):
         import json as _json
         return io.NodeOutput(
             _json.dumps({"images": [image] if image else []}),

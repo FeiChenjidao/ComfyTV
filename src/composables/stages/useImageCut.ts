@@ -1,8 +1,10 @@
-import { computed, onScopeDispose, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, onScopeDispose, ref, shallowRef, watch } from 'vue'
 
 import { clampCropRect, cropToCanvas, defaultCropBox, useCropStage } from '@/composables/stages/useCropStage'
 import {
-  cellsFromSplits, orderByFaceLabels, syncCustomSplitOutputs, useCustomSplit,
+  assignFaceLabel, cellsFromSplits, CUSTOM_SPLIT_MAX_TILES, ensureFaceLabels,
+  FACE_LABELS, isFaceLabel, orderByFaceLabels, syncCustomSplitOutputs, useCustomSplit,
+  type FaceLabel,
 } from '@/composables/stages/useCustomSplit'
 import { gridCells, useGridSplit } from '@/composables/stages/useGridSplit'
 import type { LGraphNode } from '@/lib/comfyApp'
@@ -13,6 +15,19 @@ import { bindWidgetCallback, markNodeChanged, onNodeConfigure, readWidgetNum, re
 export const IMAGE_CUT_MODES = ['crop', 'grid', 'custom'] as const
 type CutMode = typeof IMAGE_CUT_MODES[number]
 const FIRST_TILE_SLOT = 2
+const FACE_WIDGETS = { crop: 'crop_face_labels', grid: 'grid_face_labels' }
+type FaceMap = Record<string, FaceLabel>
+
+function parseFaceMap(raw: unknown): FaceMap {
+  try {
+    const parsed: unknown = JSON.parse(String(raw))
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {}
+    return Object.fromEntries(Object.entries(parsed).filter(([, face]) =>
+      typeof face === 'string' && isFaceLabel(face)))
+  } catch {
+    return {}
+  }
+}
 
 function cutMode(value: unknown): CutMode {
   return value === 'grid' || value === 'custom' ? value : 'crop'
@@ -23,35 +38,43 @@ export function useImageCut(node: LGraphNode, state: StageState) {
   const crop = useCropStage(node, state, false)
   const grid = useGridSplit(node, state, false)
   const custom = useCustomSplit(node, state, false)
+  const { annotating, selectedFace, toggleAnnotating } = custom
   const { sourceImageUrl } = crop
   const mode = ref(cutMode(readWidgetStr(node, 'cut_mode', 'crop')))
   const selected = ref(readWidgetNum(node, 'selected_index', 1) - 1)
   const image = shallowRef<HTMLImageElement | null>(null)
   const busy = ref(false)
   const failed = ref(false)
+  const generatingModel = ref(false)
+  const labels = {
+    crop: ref(parseFaceMap(readWidgetStr(node, FACE_WIDGETS.crop, '{}'))),
+    grid: ref(parseFaceMap(readWidgetStr(node, FACE_WIDGETS.grid, '{}'))),
+  }
   let timer: number | undefined
   let revision = 0
-  let output: { revision: number; urls: string[]; batch: string } | null = null
+  let output: { revision: number; urls: string[]; batch: string; tileUrls: Array<string | null> } | null = null
 
   const tiles = computed(() => {
     const img = image.value
     if (!img) return []
     const { naturalWidth: width, naturalHeight: height } = img
-    const slices = mode.value === 'grid'
+    const activeMode = mode.value
+    const slices = activeMode === 'grid'
       ? gridCells(width, height, grid.rows.value, grid.cols.value, grid.border.value, grid.outerBorder.value)
-      : mode.value === 'custom'
+      : activeMode === 'custom'
         ? cellsFromSplits(custom.vSplits.value, custom.hSplits.value, width, height)
-          .map((cell, i) => ({ ...cell, label: custom.cellLabels.value[i] || cell.label }))
         : crop.boxes.value.filter(box => box.width > 0 && box.height > 0)
           .map((box, i) => ({ x: box.x, y: box.y, w: box.width, h: box.height, label: `${i + 1}`, id: box.id }))
     return slices.map((slice, index) => {
       const { sx, sy, sw, sh } = clampCropRect({
         x: slice.x, y: slice.y, width: slice.w, height: slice.h,
       }, width, height)
-      return {
-        index, id: 'id' in slice ? String(slice.id) : '',
-        x: sx, y: sy, width: sw, height: sh, label: slice.label,
-      }
+      const id = 'id' in slice ? String(slice.id) : slice.label
+      const face = activeMode === 'custom'
+        ? custom.cellLabels.value[index]
+        : labels[activeMode].value[id]
+      const faceLabel = face && isFaceLabel(face) ? face : undefined
+      return { index, id, x: sx, y: sy, width: sw, height: sh, faceLabel, label: faceLabel ?? slice.label }
     })
   })
   const columns = computed(() => {
@@ -80,11 +103,52 @@ export function useImageCut(node: LGraphNode, state: StageState) {
     markNodeChanged(node)
   }
 
+  function setFaceMap(activeMode: 'crop' | 'grid', value: FaceMap) {
+    labels[activeMode].value = value
+    writeWidget(node, FACE_WIDGETS[activeMode], JSON.stringify(value), { fireCallback: false })
+    markNodeChanged(node)
+  }
+
+  function setFaceLabels(activeMode: 'crop' | 'grid', faces: string[]) {
+    setFaceMap(activeMode, Object.fromEntries(tiles.value.flatMap((tile, i) => {
+      const face = faces[i]
+      return face && isFaceLabel(face) ? [[tile.id, face]] : []
+    })))
+  }
+
+  function stampTile(index: number) {
+    const tile = tiles.value[index]
+    if (!annotating.value || !tile) return
+    const activeMode = mode.value
+    if (activeMode === 'custom') {
+      custom.stampCell(index)
+      markNodeChanged(node)
+      return
+    }
+    select(index)
+    const face = tile.faceLabel === selectedFace.value ? '' : selectedFace.value
+    setFaceLabels(activeMode, assignFaceLabel(tiles.value.map(tile => tile.faceLabel ?? ''), index, face))
+  }
+
+  for (const kind of ['crop', 'grid'] as const) {
+    bindWidgetCallback(node, FACE_WIDGETS[kind], value => { labels[kind].value = parseFaceMap(value) })
+  }
+
   bindWidgetCallback(node, 'cut_mode', value => { mode.value = cutMode(value) })
   bindWidgetCallback(node, 'selected_index', value => select(Number(value) - 1))
   onNodeConfigure(node, () => {
     mode.value = cutMode(readWidgetStr(node, 'cut_mode', 'crop'))
     selected.value = readWidgetNum(node, 'selected_index', 1) - 1
+    labels.crop.value = parseFaceMap(readWidgetStr(node, FACE_WIDGETS.crop, '{}'))
+    labels.grid.value = parseFaceMap(readWidgetStr(node, FACE_WIDGETS.grid, '{}'))
+  })
+
+  watch(crop.boxes, boxes => {
+    const ids = new Set(boxes.map(box => box.id))
+    const entries = Object.entries(labels.crop.value)
+    if (entries.some(([id]) => !ids.has(id))) {
+      setFaceMap('crop', Object.fromEntries(entries.filter(([id]) => ids.has(id))))
+    }
   })
 
   watch(sourceImageUrl, (url, _, onCleanup) => {
@@ -111,18 +175,37 @@ export function useImageCut(node: LGraphNode, state: StageState) {
 
   function publish() {
     if (!output || output.revision !== revision || !selectedTile.value) return
-    const { batch, urls } = output
+    const { batch, urls, tileUrls } = output
     const picked = urls[selectedTile.value.index]
     if (!picked) return
-    const ordered = mode.value === 'custom' ? orderByFaceLabels(tiles.value, tile => tile.label) : []
-    const tileSlots = (node.outputs ?? []).slice(FIRST_TILE_SLOT)
-    const slots = [batch, picked, ...tileSlots.map((_, i) => {
-      const tile = ordered[i]
-      return tile ? urls[tile.index]! : null
-    })]
+    const slots = [batch, picked, ...tileUrls]
     state.pickedIndex = selectedTile.value.index + 1
     store.setOutputSlots(state, Array.from({ length: Math.max(state.outputs.length, slots.length) },
       (_, i) => slots[i] ?? null))
+  }
+
+  function individualOutputs(items: Array<{ label: string; image_url: string }>, activeMode: CutMode) {
+    const candidates = activeMode === 'custom' ? items : items.filter(item => isFaceLabel(item.label))
+    const pending = new Map(orderByFaceLabels(candidates, item => item.label)
+      .map(item => [item.label, item] as const))
+    const slots = new Map<number, { label: string; image_url?: string }>()
+    const reservedFaces = new Set<FaceLabel>()
+    // A wired face keeps its socket number, even in a mode where that face is absent.
+    for (const [i, slot] of (node.outputs ?? []).slice(FIRST_TILE_SLOT, FIRST_TILE_SLOT + CUSTOM_SPLIT_MAX_TILES).entries()) {
+      const label = slot.name
+      if (!slot.links?.length || !isFaceLabel(label) || reservedFaces.has(label)) continue
+      reservedFaces.add(label)
+      slots.set(i, pending.get(label) ?? { label })
+      pending.delete(label)
+    }
+    let i = 0
+    for (const item of pending.values()) {
+      while (slots.has(i)) i++
+      if (i >= CUSTOM_SPLIT_MAX_TILES) break
+      slots.set(i++, item)
+    }
+    const count = Math.max(0, ...Array.from(slots.keys(), slot => slot + 1))
+    return Array.from({ length: count }, (_, slot) => slots.get(slot) ?? { label: '' })
   }
 
   async function render(current: number) {
@@ -151,11 +234,12 @@ export function useImageCut(node: LGraphNode, state: StageState) {
       const items = slices.map(tile => ({
         index: String(tile.index + 1), label: tile.label, image_url: urls[tile.index]!,
       }))
-      // Keep the batch in spatial order; the named custom sockets follow the established face order.
-      if (activeMode === 'custom') {
-        syncCustomSplitOutputs(node, orderByFaceLabels(items, item => item.label), FIRST_TILE_SLOT)
+      const outputs = individualOutputs(items, activeMode)
+      syncCustomSplitOutputs(node, outputs, FIRST_TILE_SLOT)
+      output = {
+        revision: current, urls, batch: JSON.stringify({ images: items }),
+        tileUrls: outputs.map(view => view.image_url ?? null),
       }
-      output = { revision: current, urls, batch: JSON.stringify({ images: items }) }
       publish()
       return true
     } catch (error) {
@@ -173,7 +257,6 @@ export function useImageCut(node: LGraphNode, state: StageState) {
     busy.value = false
     if (nextMode !== prevMode || nextUrl !== prevUrl || !nextTiles.length) {
       output = null
-      if (nextMode !== 'custom') syncCustomSplitOutputs(node, [], FIRST_TILE_SLOT)
       store.setOutputSlots(state, state.outputs.map(() => null))
     }
     if (nextTiles.length) timer = window.setTimeout(() => void render(current), 250)
@@ -188,15 +271,32 @@ export function useImageCut(node: LGraphNode, state: StageState) {
   })
 
   async function generateModel() {
-    custom.applyAutoFaceLabels()
-    // Let the label watcher invalidate the previous cut before rendering for Model3D.
-    await Promise.resolve()
-    window.clearTimeout(timer)
-    if (await render(++revision)) {
+    if (generatingModel.value || !tiles.value.length) return
+    generatingModel.value = true
+    const activeMode = mode.value
+    try {
+      if (!tiles.value.some(tile => tile.faceLabel)) {
+        if (activeMode === 'custom') custom.applyAutoFaceLabels()
+        else setFaceLabels(activeMode, ensureFaceLabels([], tiles.value.length))
+      }
+      await nextTick()
+      if (mode.value !== activeMode || !tiles.value.length) return
+      window.clearTimeout(timer)
+      const current = revision
+      if (output?.revision !== current && !await render(current)) return
       const { spawnModel3DFromCustomSplit } = await import('@/composables/stages/spawnFollowUp')
-      if (mode.value === 'custom' && output?.revision === revision) spawnModel3DFromCustomSplit(node)
+      if (current === revision) {
+        const faces = FACE_LABELS.filter(face => tiles.value.some(tile => tile.faceLabel === face))
+        spawnModel3DFromCustomSplit(node, faces)
+      }
+    } finally {
+      generatingModel.value = false
     }
   }
 
-  return { crop, grid, custom, sourceImageUrl, image, mode, setMode, tiles, columns, selectedTile, select, busy, failed, generateModel }
+  return {
+    crop, grid, custom, sourceImageUrl, image, mode, setMode, tiles, columns,
+    selectedTile, select, busy, failed, annotating, selectedFace, toggleAnnotating,
+    stampTile, generateModel, generatingModel,
+  }
 }
