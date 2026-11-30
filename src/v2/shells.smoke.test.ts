@@ -71,7 +71,7 @@ const SHELL_META: Record<string, Meta> = {
   'ComfyTV.CustomStage': { kind: 'custom' },
   'ComfyTV.VideoPickerStage': { kind: 'video-picker' },
   'ComfyTV.AudioPickerStage': { kind: 'audio-picker' },
-  'ComfyTV.CropStage': { kind: 'image', variant: 'transform' },
+  'ComfyTV.CropStage': { kind: 'image-batch', variant: 'transform' },
   'ComfyTV.RotateStage': { kind: 'image', variant: 'transform' },
   'ComfyTV.MirrorStage': { kind: 'image', variant: 'transform' },
   'ComfyTV.ColorGradeStage': { kind: 'image', variant: 'transform' },
@@ -248,6 +248,7 @@ const SHELL_META: Record<string, Meta> = {
 }
 
 const EXTRA_WIDGETS: Record<string, Array<[string, string]>> = {
+  'ComfyTV.CropStage': [['cut_mode', 'combo'], ['selected_index', 'number']],
   'ComfyTV.ImageStage': [['resolution', 'combo'], ['aspect_ratio', 'combo'], ['batch_size', 'number'], ['selected_index', 'number']],
   'ComfyTV.BatchImageStage': [['resolution', 'combo'], ['aspect_ratio', 'combo'], ['outputs_per_image', 'number'], ['start_index', 'number'], ['max_items', 'number'], ['continue_on_error', 'toggle'], ['selected_index', 'number']],
   'ComfyTV.VideoToFramesStage': [['mode', 'combo'], ['every_n', 'number'], ['target_fps', 'number'], ['start_s', 'number'], ['end_s', 'number'], ['max_frames', 'number'], ['image_format', 'combo'], ['jpeg_quality', 'number']],

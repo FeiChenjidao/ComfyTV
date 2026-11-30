@@ -159,6 +159,7 @@ export async function listComfyTVNodes(): Promise<NodeCatalogEntry[]> {
   const out: NodeCatalogEntry[] = []
   for (const nodeId of nodeIds) {
     if (!nodeId.startsWith('ComfyTV.') || nodeId === 'ComfyTV.ProjectStage') continue
+    if (nodeId === 'ComfyTV.GridSplitStage' || nodeId === 'ComfyTV.CustomSplitStage') continue
     out.push(buildCatalogEntry(nodeId, stages.get(nodeId)))
   }
   return out.sort((a, b) => a.label.localeCompare(b.label, undefined, { sensitivity: 'base' }))
@@ -176,7 +177,8 @@ export function filterNodes(
   const q = query.trim().toLowerCase()
   if (!q) return list
   return list.filter((n) => {
-    const hay = `${n.label} ${n.classType} ${n.kind || ''} ${n.category}`.toLowerCase()
+    const aliases = n.classType === 'ComfyTV.CropStage' ? 'Grid Split Custom Split 宫格分割 自定义分割' : ''
+    const hay = `${n.label} ${n.classType} ${n.kind || ''} ${n.category} ${aliases}`.toLowerCase()
     return hay.includes(q)
   })
 }

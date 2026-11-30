@@ -276,7 +276,7 @@ export const useStageStore = defineStore('comfytv-stage', () => {
 
   /** Slot-0 batch of a stage that emitted no picked still → resolve the still on demand. */
   function pickedStillFromBatch(srcState: StageState, srcSlot: number): string | null {
-    if (srcSlot <= 0) return null
+    if (srcSlot !== 1) return null
     if (srcState.kind !== 'image-batch' && srcState.outputType !== 'COMFYTV_IMAGES') return null
     const batch = srcState.outputs?.[0] ?? srcState.output
     if (!batch) return null

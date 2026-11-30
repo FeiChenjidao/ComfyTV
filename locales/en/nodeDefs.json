@@ -76,7 +76,7 @@
       "display_name": "Compare"
     },
     "CropStage": {
-      "display_name": "Crop"
+      "display_name": "Crop & Split"
     },
     "CustomSplitStage": {
       "display_name": "Custom Split"
@@ -815,7 +815,7 @@
     "outputs": {}
   },
   "ComfyTV_CropStage": {
-    "display_name": "Crop",
+    "display_name": "Crop & Split",
     "inputs": {
       "crop_boxes": {
         "name": "Crop boxes"

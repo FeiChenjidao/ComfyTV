@@ -1,10 +1,10 @@
-import { computed, ref, watch } from 'vue'
+import { computed, onScopeDispose, ref, watch } from 'vue'
 
 import type { LGraphNode } from '@/lib/comfyApp'
 import { computeFit } from '@/composables/widgets/useVideoViewport'
 import { useStageStore, type StageState } from '@/stores/stageStore'
 import { uploadCanvas } from '@/utils/uploadCanvas'
-import { getWidget, readWidgetNum, writeWidget } from '@/utils/widget'
+import { bindWidgetCallback, getWidget, onNodeConfigure, readWidgetNum, writeWidget } from '@/utils/widget'
 
 const SCHEDULE_DELAY_MS = 250
 const MIN_GRID = 1
@@ -79,7 +79,25 @@ export function dividerBands(
         })
 }
 
-export function useGridSplit(node: LGraphNode, state: StageState) {
+export function gridCells(width: number, height: number, rows: number, cols: number, border: number, outer: boolean) {
+  const margin = outer ? border : 0
+  const cellW = Math.floor((width - (cols - 1) * border - 2 * margin) / cols)
+  const cellH = Math.floor((height - (rows - 1) * border - 2 * margin) / rows)
+  if (!(cellW > 0 && cellH > 0)) return []
+  return Array.from({ length: rows * cols }, (_, index) => {
+    const row = Math.floor(index / cols)
+    const col = index % cols
+    return {
+      x: margin + col * (cellW + border),
+      y: margin + row * (cellH + border),
+      w: cellW,
+      h: cellH,
+      label: `R${row + 1}C${col + 1}`,
+    }
+  })
+}
+
+export function useGridSplit(node: LGraphNode, state: StageState, publish = true) {
   const store = useStageStore()
 
   const sourceImageUrl = computed<string | null>(() => {
@@ -105,38 +123,15 @@ export function useGridSplit(node: LGraphNode, state: StageState) {
     outerBorder.value = !!v
   }
 
-  function wireWidget(name: string, apply: (v: number) => void) {
-    const w = getWidget(node, name)
-    if (!w) return
-    const orig = w.callback
-    w.callback = (v: unknown) => { orig?.call(w, v); apply(Number(v)) }
-  }
-  wireWidget('rows', (v) => { if (v !== rows.value) rows.value = v })
-  wireWidget('cols', (v) => { if (v !== cols.value) cols.value = v })
-  wireWidget('border', (v) => { if (v !== border.value) border.value = Math.max(MIN_BORDER, v) })
-
-  {
-    const w = getWidget(node, 'outer_border')
-    if (w) {
-      const orig = w.callback
-      w.callback = (v: unknown) => { orig?.call(w, v); outerBorder.value = !!v }
-    }
-  }
-
-  if (node) {
-    const orig = node.onConfigure
-    node.onConfigure = function (info: any) {
-      orig?.call(this, info)
-      const r = readWidgetNum(node, 'rows', rows.value)
-      const c = readWidgetNum(node, 'cols', cols.value)
-      const b = readWidgetNum(node, 'border', border.value)
-      const o = !!getWidget(node, 'outer_border')?.value
-      if (r !== rows.value) rows.value = r
-      if (c !== cols.value) cols.value = c
-      if (b !== border.value) border.value = Math.max(MIN_BORDER, b)
-      if (o !== outerBorder.value) outerBorder.value = o
-    }
-  }
+  bindWidgetCallback(node, 'rows', value => setGrid(Number(value) || MIN_GRID, cols.value))
+  bindWidgetCallback(node, 'cols', value => setGrid(rows.value, Number(value) || MIN_GRID))
+  bindWidgetCallback(node, 'border', value => setBorder(Number(value)))
+  bindWidgetCallback(node, 'outer_border', value => setOuterBorder(Boolean(value)))
+  onNodeConfigure(node, () => {
+    setGrid(readWidgetNum(node, 'rows', rows.value), readWidgetNum(node, 'cols', cols.value))
+    setBorder(readWidgetNum(node, 'border', border.value))
+    setOuterBorder(Boolean(getWidget(node, 'outer_border')?.value))
+  })
 
   const splitting = ref(false)
   let timer: number | null = null
@@ -158,7 +153,7 @@ export function useGridSplit(node: LGraphNode, state: StageState) {
   }
 
   function schedule() {
-    if (!sourceImageUrl.value) return
+    if (!publish || !sourceImageUrl.value) return
     if (timer != null) window.clearTimeout(timer)
     timer = window.setTimeout(() => { timer = null; void run() }, SCHEDULE_DELAY_MS)
   }
@@ -174,36 +169,29 @@ export function useGridSplit(node: LGraphNode, state: StageState) {
       const img = await getSourceImage(url)
       if (mySeq !== seq) return
       const b = Math.max(0, Math.round(border.value))
-      const o = outerBorder.value ? 1 : 0
-      const cellW = Math.floor((img.naturalWidth  - (c - 1 + 2 * o) * b) / c)
-      const cellH = Math.floor((img.naturalHeight - (r - 1 + 2 * o) * b) / r)
-      if (cellW < 1 || cellH < 1) return
+      const cells = gridCells(img.naturalWidth, img.naturalHeight, r, c, b, outerBorder.value)
+      if (!cells.length) return
 
       const items: { index: string; label: string; image_url: string }[] = []
-      let n = 0
       const nodeId = String(node?.id ?? 'unknown')
-      for (let row = 0; row < r; row++) {
-        for (let col = 0; col < c; col++) {
-          if (mySeq !== seq) return
-          n++
-          const canvas = document.createElement('canvas')
-          canvas.width = cellW
-          canvas.height = cellH
-          const ctx = canvas.getContext('2d')
-          if (!ctx) throw new Error('2d context unavailable')
-          ctx.drawImage(img, o * b + col * (cellW + b), o * b + row * (cellH + b), cellW, cellH, 0, 0, cellW, cellH)
-
+      for (const [i, cell] of cells.entries()) {
+        if (mySeq !== seq) return
+        const { x, y, w, h, label } = cell
+        const canvas = document.createElement('canvas')
+        canvas.width = w
+        canvas.height = h
+        const ctx = canvas.getContext('2d')
+        if (!ctx) throw new Error('2d context unavailable')
+        ctx.drawImage(img, x, y, w, h, 0, 0, w, h)
+        try {
           const imageUrl = await uploadCanvas(canvas, {
             subfolder: 'comfytv/gridsplit',
-            filename: `comfytv-grid-${nodeId}-${Date.now()}-${n}.png`,
+            filename: `comfytv-grid-${nodeId}-${Date.now()}-${i + 1}.png`,
           })
           if (mySeq !== seq) return
-
-          items.push({
-            index: String(n),
-            label: `R${row + 1}C${col + 1}`,
-            image_url: imageUrl,
-          })
+          items.push({ index: String(i + 1), label, image_url: imageUrl })
+        } finally {
+          canvas.width = 0
         }
       }
       if (mySeq !== seq) return
@@ -223,6 +211,11 @@ export function useGridSplit(node: LGraphNode, state: StageState) {
     schedule()
   })
   watch(sourceImageUrl, () => schedule(), { immediate: true })
+
+  onScopeDispose(() => {
+    if (timer != null) window.clearTimeout(timer)
+    seq++
+  }, true)
 
   return {
     sourceImageUrl,

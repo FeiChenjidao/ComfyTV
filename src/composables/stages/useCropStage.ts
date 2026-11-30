@@ -1,4 +1,4 @@
-import { computed, ref, watch } from 'vue'
+import { computed, onScopeDispose, ref, watch } from 'vue'
 
 import type { LGraphNode } from '@/lib/comfyApp'
 import { pickSourceImageUrl } from '@/composables/stages/stageInputs'
@@ -125,7 +125,7 @@ export function defaultCropBox(natW: number, natH: number, offset = 0): CropBox 
   }
 }
 
-export function useCropStage(node: LGraphNode, state: StageState) {
+export function useCropStage(node: LGraphNode, state: StageState, publish = true) {
   const store = useStageStore()
   // Upstream value → a src the browser can load (batch JSON unwrapped, /api prefixed).
   const sourceImageUrl = computed(() => resolveMediaSrc(pickSourceImageUrl(state.inputs)))
@@ -139,7 +139,11 @@ export function useCropStage(node: LGraphNode, state: StageState) {
   }
 
   const boxes = ref<CropBox[]>(readInitialBoxes())
-  const selectedId = ref<string>(boxes.value[0]?.id ?? '')
+  const selectedId = ref<string>(readSelectedId(boxes.value))
+
+  function readSelectedId(restored: CropBox[]) {
+    return restored[readWidgetNum(node, 'selected_index', 1) - 1]?.id ?? restored[0]?.id ?? ''
+  }
 
   const selectedBox = computed(() =>
     boxes.value.find(b => b.id === selectedId.value) ?? boxes.value[0] ?? null)
@@ -161,7 +165,7 @@ export function useCropStage(node: LGraphNode, state: StageState) {
       writeWidget(node, WIDGETS.height, Math.round(b.height), { fireCallback: false })
     }
     const idx = Math.max(1, boxes.value.findIndex(b => b.id === selectedId.value) + 1)
-    if (getWidget(node, 'selected_index')) {
+    if (publish && getWidget(node, 'selected_index')) {
       writeWidget(node, 'selected_index', idx, { fireCallback: false })
     }
   }
@@ -194,6 +198,7 @@ export function useCropStage(node: LGraphNode, state: StageState) {
           width: Math.max(MIN_CROP_BOX, bounds.value.width || 256),
           height: Math.max(MIN_CROP_BOX, bounds.value.height || 256),
         }
+    while (boxes.value.some(box => box.id === created.id)) created.id = nextCropBoxId()
     boxes.value = [...boxes.value, created]
     selectedId.value = created.id
   }
@@ -228,6 +233,7 @@ export function useCropStage(node: LGraphNode, state: StageState) {
   }
 
   function requestRecompute() {
+    if (!publish) return
     if (timer != null) {
       window.clearTimeout(timer)
       timer = null
@@ -324,17 +330,20 @@ export function useCropStage(node: LGraphNode, state: StageState) {
   onNodeConfigure(node, () => {
     const restored = readInitialBoxes()
     boxes.value = restored
-    if (!restored.some(b => b.id === selectedId.value)) {
-      selectedId.value = restored[0]?.id ?? ''
-    }
+    selectedId.value = readSelectedId(restored)
   })
+
+  onScopeDispose(() => {
+    if (timer != null) window.clearTimeout(timer)
+    seq++
+  }, true)
 
   watch(sourceImageUrl, (url, prev) => {
     if (url !== prev) {
       cachedImg = null
       cachedUrl = null
     }
-    if (!url) return
+    if (!url || !publish) return
     if (!boxes.value.length) {
       void getSourceImage(url).then((img) => {
         if (boxes.value.length) return

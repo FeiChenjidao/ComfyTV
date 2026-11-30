@@ -359,7 +359,7 @@ export const RICH_STAGE_MIN_HEIGHTS: Record<string, number> = {
   'ComfyTV.InpaintStage':    640,
   'ComfyTV.CanvasStage':         680,
   'ComfyTV.EraseStage':      640,
-  'ComfyTV.CropStage':       620,
+  'ComfyTV.CropStage':       325,
   'ComfyTV.VideoClipStage':  680,
   'ComfyTV.AudioClipStage':  420,
   'ComfyTV.AudioSplitStage': 420,

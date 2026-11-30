@@ -19,8 +19,12 @@ describe('IMAGE_EDIT_PRESETS', () => {
   it('includes expected stages', () => {
     const ids = new Set(IMAGE_EDIT_PRESETS.map(p => p.id))
     for (const exp of ['hd', 'outpaint', 'inpaint', 'erase', 'cutout',
-                       'crop', 'rotate', 'mirror', 'grid', 'custom-split']) {
+                       'crop', 'rotate', 'mirror']) {
       expect(ids.has(exp)).toBe(true)
     }
+  })
+  it('offers one image slicing entry', () => {
+    const slicing = IMAGE_EDIT_PRESETS.filter(p => /CropStage|GridSplitStage|CustomSplitStage/.test(p.targetClass ?? ''))
+    expect(slicing.map(p => p.targetClass)).toEqual(['ComfyTV.CropStage'])
   })
 })

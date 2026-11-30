@@ -60,6 +60,23 @@
     "restartTitle": "请重启 ComfyUI",
     "restartDetail": "ComfyTV 文件已更新。请重启 ComfyUI（或重新加载自定义节点）后才会生效。"
   },
+  "imageCut": {
+    "title": "裁剪与分割",
+    "edit": "打开编辑器",
+    "close": "关闭",
+    "modeLabel": "裁剪与分割模式",
+    "mode": {
+      "crop": "裁剪",
+      "grid": "宫格分割",
+      "custom": "自定义分割"
+    },
+    "preview": "切块预览",
+    "tileCount": "{n} 个切块",
+    "tileLabel": "{label} · {width} × {height}",
+    "updating": "正在更新输出…",
+    "failed": "无法更新切块",
+    "noTiles": "当前设置无法生成切块"
+  },
   "v2": {
     "meta": {
       "fps": "{n} fps",
@@ -1452,8 +1469,8 @@
         "tooltip": "抠出主体，背景透明 (Cutout / matting)"
       },
       "crop": {
-        "label": "裁剪",
-        "tooltip": "按框裁切 (Crop) — 需要 bbox 拖拽"
+        "label": "裁剪与分割",
+        "tooltip": "裁剪、宫格分割或拖动自定义分割线"
       },
       "rotate": {
         "label": "旋转",

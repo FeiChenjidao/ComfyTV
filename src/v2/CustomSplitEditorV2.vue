@@ -6,6 +6,7 @@
           v-if="sourceImageUrl"
           ref="imgEl"
           :src="sourceImageUrl"
+          :style="displayed ? { width: displayed.w + 'px', height: displayed.h + 'px' } : undefined"
           draggable="false"
           @load="onImgLoad"
           @dragstart.prevent
@@ -34,6 +35,7 @@
           @pointerdown.stop="onLineDown($event, 'v', i)"
           @pointermove="onLineMove"
           @pointerup="onLineUp"
+          @pointercancel="onLineUp"
         />
         <div
           v-for="(t, i) in hSplits"
@@ -44,6 +46,7 @@
           @pointerdown.stop="onLineDown($event, 'h', i)"
           @pointermove="onLineMove"
           @pointerup="onLineUp"
+          @pointercancel="onLineUp"
         />
       </div>
       <div v-if="!sourceImageUrl" class="v2-ed__empty">{{ $t('customSplit.connectImage') }}</div>
@@ -66,7 +69,7 @@
         <button
           type="button"
           class="v2-ed__chip"
-          :disabled="!sourceImageUrl || splitting || generatingModel"
+          :disabled="!sourceImageUrl || splitting || publishing || generatingModel"
           @click="onGenerateModel"
         >
           {{ $t('customSplit.generateModel') }}
@@ -86,7 +89,7 @@
       </div>
     </div>
 
-    <div class="v2-ed__status">
+    <div v-if="!controller" class="v2-ed__status">
       <span class="v2-ed__dims">{{ cellCount }}</span>
       <span class="v2-ed__spacer" />
       <span v-if="!sourceImageUrl">{{ $t('customSplit.connectImage') }}</span>
@@ -120,10 +123,14 @@ import type { StageState } from '@/stores/stageStore'
 const props = defineProps<{
   node: LGraphNode
   state: StageState
+  controller?: ReturnType<typeof useCustomSplit>
+  imageUrl?: string | null
+  generateModel?: () => Promise<unknown>
+  publishing?: boolean
 }>()
 
 const {
-  sourceImageUrl, vSplits, hSplits,
+  sourceImageUrl: legacyImageUrl, vSplits, hSplits,
   selected,
   addV, addH, removeSelected,
   beginLineDrag, moveLineDrag, endLineDrag,
@@ -131,13 +138,14 @@ const {
   cellLabels, annotating, selectedFace,
   toggleAnnotating, stampCell,
   generateMultiViewModel,
-} = useCustomSplit(props.node, props.state)
+} = props.controller ?? useCustomSplit(props.node, props.state)
+const sourceImageUrl = computed(() => props.controller ? props.imageUrl : legacyImageUrl.value)
 
 const generatingModel = ref(false)
 async function onGenerateModel() {
   if (generatingModel.value) return
   generatingModel.value = true
-  try { await generateMultiViewModel() }
+  try { await (props.generateModel ?? generateMultiViewModel)() }
   finally { generatingModel.value = false }
 }
 

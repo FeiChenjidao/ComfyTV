@@ -60,6 +60,23 @@
     "restartTitle": "Restart ComfyUI",
     "restartDetail": "ComfyTV files were updated. Restart ComfyUI (or reload custom nodes) for the new version to load."
   },
+  "imageCut": {
+    "title": "Crop & Split",
+    "edit": "Open editor",
+    "close": "Close",
+    "modeLabel": "Crop and split mode",
+    "mode": {
+      "crop": "Crop",
+      "grid": "Grid Split",
+      "custom": "Custom Split"
+    },
+    "preview": "Tile preview",
+    "tileCount": "Tiles ({n})",
+    "tileLabel": "{label} · {width} × {height}",
+    "updating": "Updating outputs…",
+    "failed": "Could not update tiles",
+    "noTiles": "The current settings do not produce any tiles"
+  },
   "v2": {
     "meta": {
       "fps": "{n} fps",
@@ -1384,8 +1401,8 @@
         "tooltip": "Extract the subject with a transparent background"
       },
       "crop": {
-        "label": "Crop",
-        "tooltip": "Crop to a bounding box"
+        "label": "Crop & Split",
+        "tooltip": "Crop an area, split into a grid, or drag custom dividers"
       },
       "rotate": {
         "label": "Rotate",

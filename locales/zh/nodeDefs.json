@@ -76,7 +76,7 @@
       "display_name": "对比"
     },
     "CropStage": {
-      "display_name": "裁剪"
+      "display_name": "裁剪与分割"
     },
     "CustomSplitStage": {
       "display_name": "自定义分割"
@@ -833,7 +833,7 @@
     "outputs": {}
   },
   "ComfyTV_CropStage": {
-    "display_name": "裁剪",
+    "display_name": "裁剪与分割",
     "inputs": {
       "crop_boxes": {
         "name": "裁剪框"

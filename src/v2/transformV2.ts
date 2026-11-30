@@ -253,7 +253,7 @@ const ICON_IMAGESSPLIT = `<svg viewBox="0 0 24 24" fill="none" stroke="currentCo
 const ICON_IMAGEMERGE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="6" width="11" height="11" rx="1.5"/><rect x="9" y="9" width="11" height="11" rx="1.5"/><path d="M19 4.5h3.5M20.75 2.75v3.5"/></svg>`
 
 let extraCssInstalled = false
-function installCss() {
+export function installTransformEditorCss() {
   installV2ShellCss()
   if (extraCssInstalled) return
   extraCssInstalled = true
@@ -289,7 +289,7 @@ export interface EditorShellConfig {
 
 export function makeEditorShell(config: EditorShellConfig) {
   return function attach(node: ComfyNode, kind: StageKind, variant: StageVariant) {
-    installCss()
+    installTransformEditorCss()
     const anyNode = node as any
 
     const card = el('div', 'v2-card v2-ed-card')

@@ -37,8 +37,9 @@ class CropStage(io.ComfyNode):
     def define_schema(cls):
         return io.Schema(
             node_id="ComfyTV.CropStage",
-            display_name="Crop",
+            display_name="Crop & Split",
             category="ComfyTV/Image",
+            search_aliases=["Grid Split", "Custom Split", "宫格分割", "自定义分割"],
             inputs=[
                 *_standard_stage_inputs(),
                 io.Int.Input("crop_x", default=0, min=0, max=8192,
@@ -55,6 +56,10 @@ class CropStage(io.ComfyNode):
                                         "[{id,x,y,w,h}, …]. Hidden — driven by the Vue panel."),
                 COMFYTV_IMAGE.Input("image", optional=True),
                 _selected_index_input(),
+                io.Combo.Input("cut_mode", options=["crop", "grid", "custom"], default="crop",
+                               socketless=True, extra_dict={"hidden": True}),
+                *_grid_split_inputs(),
+                *_custom_split_inputs(),
             ],
             # image-batch convention: batch @0, picked single @1 (see GridSplit).
             outputs=[COMFYTV_IMAGES.Output("images"), COMFYTV_IMAGE.Output("image")],
@@ -65,7 +70,9 @@ class CropStage(io.ComfyNode):
     @classmethod
     def execute(cls, force_run_token=0, project_id="", parent_output_id=0,
                 crop_x=0, crop_y=0, crop_w=0, crop_h=0, crop_boxes="[]",
-                image="", selected_index=1):
+                image="", selected_index=1, cut_mode="crop",
+                rows=2, cols=2, border=0, outer_border=False,
+                v_splits="[0.5]", h_splits="[]", cell_labels="[]"):
         import json as _json
         return io.NodeOutput(
             _json.dumps({"images": [image] if image else []}),
@@ -161,6 +168,26 @@ class MirrorStage(io.ComfyNode):
         return io.NodeOutput(image)
 
 
+def _grid_split_inputs():
+    return [
+        io.Int.Input("rows", default=2, min=1, max=10, step=1,
+                     socketless=True, extra_dict={"hidden": True},
+                     tooltip="Number of grid rows. Hidden — driven by the Vue panel."),
+        io.Int.Input("cols", default=2, min=1, max=10, step=1,
+                     socketless=True, extra_dict={"hidden": True},
+                     tooltip="Number of grid columns. Hidden — driven by the Vue panel."),
+        io.Int.Input("border", default=0, min=0, max=4096, step=1,
+                     socketless=True, extra_dict={"hidden": True},
+                     tooltip="Width (in source px) of the dividing border cut out between "
+                             "cells. 0 = plain split. Hidden — driven by the Vue panel."),
+        io.Boolean.Input("outer_border", default=False,
+                         socketless=True, extra_dict={"hidden": True},
+                         tooltip="Whether the border is also cut from the outer edges of the "
+                                 "image (a margin around the whole grid). Hidden — driven by "
+                                 "the Vue panel."),
+    ]
+
+
 class GridSplitStage(io.ComfyNode):
 
     @classmethod
@@ -169,23 +196,10 @@ class GridSplitStage(io.ComfyNode):
             node_id="ComfyTV.GridSplitStage",
             display_name="Grid Split",
             category="ComfyTV/Image",
+            is_deprecated=True,
             inputs=[
                 *_standard_stage_inputs(),
-                io.Int.Input("rows", default=2, min=1, max=10, step=1,
-                             socketless=True, extra_dict={"hidden": True},
-                             tooltip="Number of grid rows. Hidden — driven by the Vue panel."),
-                io.Int.Input("cols", default=2, min=1, max=10, step=1,
-                             socketless=True, extra_dict={"hidden": True},
-                             tooltip="Number of grid columns. Hidden — driven by the Vue panel."),
-                io.Int.Input("border", default=0, min=0, max=4096, step=1,
-                             socketless=True, extra_dict={"hidden": True},
-                             tooltip="Width (in source px) of the dividing border cut out between "
-                                     "cells. 0 = plain split. Hidden — driven by the Vue panel."),
-                io.Boolean.Input("outer_border", default=False,
-                                 socketless=True, extra_dict={"hidden": True},
-                                 tooltip="Whether the border is also cut from the outer edges of the "
-                                         "image (a margin around the whole grid). Hidden — driven by "
-                                         "the Vue panel."),
+                *_grid_split_inputs(),
                 COMFYTV_IMAGE.Input("image", optional=True),
                 _selected_index_input(),
             ],
@@ -202,6 +216,23 @@ class GridSplitStage(io.ComfyNode):
         return io.NodeOutput(_json.dumps({"images": [image] if image else []}), image)
 
 
+def _custom_split_inputs():
+    return [
+        io.String.Input("v_splits", default="[0.5]", multiline=False,
+                        socketless=True, extra_dict={"hidden": True},
+                        tooltip="JSON array of vertical split fractions (0–1). "
+                                "Hidden — driven by the Vue panel."),
+        io.String.Input("h_splits", default="[]", multiline=False,
+                        socketless=True, extra_dict={"hidden": True},
+                        tooltip="JSON array of horizontal split fractions (0–1). "
+                                "Hidden — driven by the Vue panel."),
+        io.String.Input("cell_labels", default="[]", multiline=False,
+                        socketless=True, extra_dict={"hidden": True},
+                        tooltip="JSON array of per-cell names (正/左/背/右). "
+                                "Hidden — driven by the Vue panel."),
+    ]
+
+
 class CustomSplitStage(io.ComfyNode):
 
     @classmethod
@@ -210,20 +241,10 @@ class CustomSplitStage(io.ComfyNode):
             node_id="ComfyTV.CustomSplitStage",
             display_name="Custom Split",
             category="ComfyTV/Image",
+            is_deprecated=True,
             inputs=[
                 *_standard_stage_inputs(),
-                io.String.Input("v_splits", default="[0.5]", multiline=False,
-                                socketless=True, extra_dict={"hidden": True},
-                                tooltip="JSON array of vertical split fractions (0–1). "
-                                        "Hidden — driven by the Vue panel."),
-                io.String.Input("h_splits", default="[]", multiline=False,
-                                socketless=True, extra_dict={"hidden": True},
-                                tooltip="JSON array of horizontal split fractions (0–1). "
-                                        "Hidden — driven by the Vue panel."),
-                io.String.Input("cell_labels", default="[]", multiline=False,
-                                socketless=True, extra_dict={"hidden": True},
-                                tooltip="JSON array of per-cell names (正/左/背/右). "
-                                        "Hidden — driven by the Vue panel."),
+                *_custom_split_inputs(),
                 COMFYTV_IMAGE.Input("image", optional=True),
                 _selected_index_input(),
             ],

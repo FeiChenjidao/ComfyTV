@@ -15,7 +15,7 @@
       />
       <div v-if="!sourceImageUrl" class="v2-crop__empty">{{ $t('v2.cropHint') }}</div>
     </div>
-    <div class="v2-crop__status">
+    <div v-if="!controller" class="v2-crop__status">
       <span class="v2-crop__dims">{{ dims }}</span>
       <span class="v2-crop__spacer" />
       <span v-if="computing" class="v2-crop__busy">{{ $t('v2.applying') }}</span>
@@ -36,13 +36,14 @@ import type { StageState } from '@/stores/stageStore'
 const props = defineProps<{
   node: LGraphNode
   state: StageState
+  controller?: ReturnType<typeof useCropStage>
 }>()
 
 const {
   sourceImageUrl, bounds, boxes, selectedId,
   setBounds, selectBox, addBox, removeSelected,
   canAdd, canRemove, computing,
-} = useCropStage(props.node, props.state)
+} = props.controller ?? useCropStage(props.node, props.state)
 
 const dims = computed(() => {
   const n = boxes.value.length

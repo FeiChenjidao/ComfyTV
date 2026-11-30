@@ -1,9 +1,9 @@
-import { computed, ref, watch } from 'vue'
+import { computed, onScopeDispose, ref, watch } from 'vue'
 
 import type { LGraphNode } from '@/lib/comfyApp'
 import { useStageStore, type StageState } from '@/stores/stageStore'
 import { uploadCanvas } from '@/utils/uploadCanvas'
-import { getWidget, readWidgetStr, writeWidget } from '@/utils/widget'
+import { bindWidgetCallback, onNodeConfigure, readWidgetStr, writeWidget } from '@/utils/widget'
 
 import {
   displayedImageRect,
@@ -226,10 +226,11 @@ function uniqueOutputName(label: string, used: Set<string>, fallback: string): s
   return name
 }
 
-/** Slot 0 stays the image-group batch; slots 1..N are per-tile COMFYTV_IMAGE. */
+/** Keep fixed outputs ahead of the per-tile COMFYTV_IMAGE sockets. */
 export function syncCustomSplitOutputs(
   node: any,
   items: Array<{ label: string; image_url?: string }>,
+  firstTileSlot = 1,
 ) {
   if (!node) return
   if (!Array.isArray(node.outputs)) node.outputs = []
@@ -253,14 +254,14 @@ export function syncCustomSplitOutputs(
     batch.type = CUSTOM_SPLIT_IMAGES_TYPE
   }
 
-  const tileOutputs = Array.isArray(node.outputs) ? node.outputs.slice(1) : []
+  const tileOutputs = node.outputs.slice(firstTileSlot)
   let linkedTiles = 0
   for (let i = 0; i < tileOutputs.length; i++) {
     const links = tileOutputs[i]?.links
     if (Array.isArray(links) && links.length > 0) linkedTiles = i + 1
   }
   const n = Math.max(0, Math.min(CUSTOM_SPLIT_MAX_TILES, Math.max(items.length, linkedTiles)))
-  while (node.outputs.length > n + 1) {
+  while (node.outputs.length > n + firstTileSlot) {
     const last = node.outputs[node.outputs.length - 1]
     const links = last?.links
     if (Array.isArray(links) && links.length > 0) break
@@ -272,7 +273,7 @@ export function syncCustomSplitOutputs(
   for (let i = 0; i < n; i++) {
     const fallback = `image${i + 1}`
     const label = uniqueOutputName(items[i]?.label || '', used, fallback)
-    const slot = i + 1
+    const slot = i + firstTileSlot
     if (slot >= node.outputs.length) {
       if (typeof node.addOutput === 'function') {
         node.addOutput(label, CUSTOM_SPLIT_IMAGE_TYPE, { label, localized_name: label })
@@ -430,7 +431,7 @@ function sameSplits(a: number[], b: number[]): boolean {
   return true
 }
 
-export function useCustomSplit(node: LGraphNode, state: StageState) {
+export function useCustomSplit(node: LGraphNode, state: StageState, publish = true) {
   const store = useStageStore()
 
   const sourceImageUrl = computed<string | null>(() => {
@@ -567,49 +568,15 @@ export function useCustomSplit(node: LGraphNode, state: StageState) {
     }
   }
 
-  {
-    const wv = getWidget(node, 'v_splits')
-    if (wv) {
-      const orig = wv.callback
-      wv.callback = (val: unknown) => {
-        orig?.call(wv, val)
-        const next = parseSplits(String(val ?? ''), DEFAULT_V_SPLITS)
-        if (!sameSplits(next, vSplits.value)) vSplits.value = next
-      }
+  bindWidgetCallback(node, 'v_splits', value => applyV(parseSplits(String(value ?? ''), DEFAULT_V_SPLITS)))
+  bindWidgetCallback(node, 'h_splits', value => applyH(parseSplits(String(value ?? ''), DEFAULT_H_SPLITS)))
+  bindWidgetCallback(node, 'cell_labels', value => {
+    const next = parseCellLabels(String(value ?? ''), cellCount.value)
+    if (next.length !== cellLabels.value.length || next.some((x, i) => x !== cellLabels.value[i])) {
+      cellLabels.value = next
     }
-    const wh = getWidget(node, 'h_splits')
-    if (wh) {
-      const orig = wh.callback
-      wh.callback = (val: unknown) => {
-        orig?.call(wh, val)
-        const next = parseSplits(String(val ?? ''), DEFAULT_H_SPLITS)
-        if (!sameSplits(next, hSplits.value)) hSplits.value = next
-      }
-    }
-    const wl = getWidget(node, 'cell_labels')
-    if (wl) {
-      const orig = wl.callback
-      wl.callback = (val: unknown) => {
-        orig?.call(wl, val)
-        const next = parseCellLabels(
-          String(val ?? ''),
-          (vSplits.value.length + 1) * (hSplits.value.length + 1),
-        )
-        if (next.length !== cellLabels.value.length
-            || next.some((x, i) => x !== cellLabels.value[i])) {
-          cellLabels.value = next
-        }
-      }
-    }
-  }
-
-  if (node) {
-    const orig = node.onConfigure
-    node.onConfigure = function (info: any) {
-      orig?.call(this, info)
-      readFromWidgets()
-    }
-  }
+  })
+  onNodeConfigure(node, readFromWidgets)
 
   const splitting = ref(false)
   let timer: number | null = null
@@ -631,7 +598,7 @@ export function useCustomSplit(node: LGraphNode, state: StageState) {
   }
 
   function schedule() {
-    if (!sourceImageUrl.value) return
+    if (!publish || !sourceImageUrl.value) return
     if (timer != null) window.clearTimeout(timer)
     timer = window.setTimeout(() => { timer = null; void run() }, SCHEDULE_DELAY_MS)
   }
@@ -705,6 +672,11 @@ export function useCustomSplit(node: LGraphNode, state: StageState) {
     schedule()
   }, { deep: true })
   watch(sourceImageUrl, () => schedule(), { immediate: true })
+
+  onScopeDispose(() => {
+    if (timer != null) window.clearTimeout(timer)
+    seq++
+  }, true)
 
   return {
     sourceImageUrl,

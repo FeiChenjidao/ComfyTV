@@ -6,6 +6,7 @@
           v-if="sourceImageUrl"
           ref="imgEl"
           :src="sourceImageUrl"
+          :style="displayed ? { width: displayed.w + 'px', height: displayed.h + 'px' } : undefined"
           draggable="false"
           @load="onImgLoad"
           @dragstart.prevent
@@ -47,7 +48,7 @@
       </div>
     </div>
 
-    <div class="v2-ed__status">
+    <div v-if="!controller" class="v2-ed__status">
       <span class="v2-ed__dims">{{ rows }} × {{ cols }}</span>
       <span class="v2-ed__spacer" />
       <span v-if="!sourceImageUrl">{{ $t('gridSplit.connectImage') }}</span>
@@ -80,11 +81,14 @@ const PRESETS = [
 const props = defineProps<{
   node: LGraphNode
   state: StageState
+  controller?: ReturnType<typeof useGridSplit>
+  imageUrl?: string | null
 }>()
 
-const { sourceImageUrl, rows, cols, setGrid, border, setBorder,
+const { sourceImageUrl: legacyImageUrl, rows, cols, setGrid, border, setBorder,
         outerBorder, setOuterBorder, splitting } =
-  useGridSplit(props.node, props.state)
+  props.controller ?? useGridSplit(props.node, props.state)
+const sourceImageUrl = computed(() => props.controller ? props.imageUrl : legacyImageUrl.value)
 
 const controls = computed(() => [
   { label: t('gridSplit.rows'), value: rows.value,
