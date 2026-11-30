@@ -10,6 +10,7 @@ export const PluginUpdateStatusSchema = z.object({
   local_sha: z.string().optional().default(''),
   remote_sha: z.string().optional().default(''),
   behind: z.number().optional().default(0),
+  update_log: z.array(z.object({ sha: z.string(), subject: z.string() })).optional(),
   ahead: z.number().optional().default(0),
   dirty: z.boolean().optional().default(false),
   repair_available: z.boolean().optional().default(false),

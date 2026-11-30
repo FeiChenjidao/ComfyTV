@@ -23,6 +23,7 @@ from .capabilities import VERSION
 
 _log = logging.getLogger(__name__)
 _GIT_TIMEOUT_S = 60
+_UPDATE_LOG_LIMIT = 20
 _UPDATE_LOCK = threading.Lock()
 _UPDATE_STATE = "comfytv-update-state.json"
 _UPDATE_BACKUPS = "comfytv-update-backups"
@@ -404,6 +405,7 @@ def _empty_payload(**extra: Any) -> dict[str, Any]:
         "local_sha": "",
         "remote_sha": "",
         "behind": 0,
+        "update_log": [],
         "ahead": 0,
         "dirty": False,
         "repair_available": False,
@@ -461,8 +463,8 @@ def check_plugin_update(*, fetch: bool = True, root: Optional[Path] = None) -> d
     payload["branch"] = branch
 
     local_sha_p = _run_git(root, "rev-parse", "HEAD")
-    if local_sha_p.returncode == 0:
-        payload["local_sha"] = (local_sha_p.stdout or "").strip()[:12]
+    local_sha = (local_sha_p.stdout or "").strip() if local_sha_p.returncode == 0 else ""
+    payload["local_sha"] = local_sha[:12]
     _attach_recovery_state(payload, root)
 
     dirty_p = _run_git(root, "status", "--porcelain", "--untracked-files=no")
@@ -493,8 +495,10 @@ def check_plugin_update(*, fetch: bool = True, root: Optional[Path] = None) -> d
         payload["error_code"] = "no_remote_tip"
         return payload
 
-    behind_p = _run_git(root, "rev-list", "--count", f"HEAD..{remote_ref}")
-    ahead_p = _run_git(root, "rev-list", "--count", f"{remote_ref}..HEAD")
+    local_ref = local_sha or "HEAD"
+    update_range = f"{local_ref}..{remote_sha}"
+    behind_p = _run_git(root, "rev-list", "--count", update_range)
+    ahead_p = _run_git(root, "rev-list", "--count", f"{remote_sha}..{local_ref}")
     if behind_p.returncode == 0:
         try:
             payload["behind"] = int((behind_p.stdout or "0").strip() or "0")
@@ -506,11 +510,21 @@ def check_plugin_update(*, fetch: bool = True, root: Optional[Path] = None) -> d
         except ValueError:
             payload["ahead"] = 0
 
-    show_p = _run_git(root, "show", f"{remote_ref}:pyproject.toml")
-    if show_p.returncode == 0:
-        payload["remote_version"] = _parse_version(show_p.stdout or "") or payload["remote_version"]
+    payload["remote_version"] = _version_at(root, remote_sha)
 
     payload["update_available"] = payload["behind"] > 0
+    if payload["update_available"]:
+        result = _run_git(
+            root, "log", "--no-show-signature", "--topo-order",
+            f"--max-count={_UPDATE_LOG_LIMIT}", "--format=%h%x00%s", update_range, "--",
+        )
+        if result.returncode == 0:
+            for line in (result.stdout or "").split("\n"):
+                sha, separator, subject = line.partition("\0")
+                if sha and separator:
+                    payload["update_log"].append({"sha": sha, "subject": subject})
+        else:
+            _log.warning("Could not read ComfyTV update log (git exit %s)", result.returncode)
     payload["repair_available"] = bool(payload["dirty"] or payload["ahead"] > 0)
     return payload
 

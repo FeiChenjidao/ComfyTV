@@ -50,6 +50,8 @@
     "message": "A newer ComfyTV is on the remote.\n\nCurrent: v{local}\nLatest: v{remote}\nBehind by {n} commit(s).\n\nThe current commit is kept for rollback. Update now, then restart ComfyUI.",
     "messageDirty": "A newer ComfyTV is on the remote (v{local} → v{remote}, {n} commit(s)).\n\nUpdate now force-overwrites every tracked file, including shipped workflows. Tracked local changes are saved as a patch, and untracked or ignored user workflows are preserved. Restart ComfyUI after updating.",
     "messageRepair": "ComfyTV v{local} has tracked local changes or local commits. Restore the configured remote version now. Local tracked changes are saved as a patch before they are overwritten.",
+    "updateLog": "Update log",
+    "updateLogCount": "Showing the latest {shown} of {total} commits.",
     "updateNow": "Update now",
     "updating": "Updating…",
     "later": "Remind later",

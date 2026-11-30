@@ -7,6 +7,26 @@
       v-if="status.remote_url"
       class="ctv:text-[11px] ctv:text-muted-foreground ctv:break-all"
     >{{ status.remote_url }}</div>
+    <section v-if="status.update_available && status.update_log?.length">
+      <h3 class="ctv:m-0 ctv:mb-1 ctv:text-xs ctv:font-medium">{{ $t('pluginUpdate.updateLog') }}</h3>
+      <ul
+        tabindex="0"
+        :aria-label="$t('pluginUpdate.updateLog')"
+        class="ctv:m-0 ctv:max-h-48 ctv:overflow-y-auto ctv:rounded ctv:border ctv:border-border-subtle ctv:p-2 ctv:list-none"
+      >
+        <li
+          v-for="commit in status.update_log"
+          :key="commit.sha"
+          class="ctv:flex ctv:gap-2 ctv:py-0.5 ctv:text-xs ctv:leading-relaxed"
+        >
+          <code class="ctv:shrink-0 ctv:text-muted-foreground">{{ commit.sha }}</code>
+          <span class="ctv:min-w-0 ctv:break-words">{{ commit.subject }}</span>
+        </li>
+      </ul>
+      <p v-if="status.behind > status.update_log.length" class="ctv:m-0 ctv:mt-1 ctv:text-2xs ctv:text-muted-foreground">
+        {{ $t('pluginUpdate.updateLogCount', { shown: status.update_log.length, total: status.behind }) }}
+      </p>
+    </section>
     <div v-if="error" class="ctv:text-xs ctv:text-red-400 ctv:whitespace-pre-wrap">{{ error }}</div>
     <div class="ctv:flex ctv:flex-wrap ctv:justify-end ctv:gap-2">
       <button v-if="status.update_available" type="button" :class="btnGhost" :disabled="busy" @click="resolve('dismiss')">

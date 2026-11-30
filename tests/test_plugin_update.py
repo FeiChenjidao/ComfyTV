@@ -127,6 +127,23 @@ class TestPluginUpdateCheck:
         assert status["behind"] == 1
         assert status["local_version"] == "1.0.0"
         assert status["remote_version"] == "1.1.0"
+        sha = _git(other, "rev-parse", "--short", "HEAD").stdout.strip()
+        assert status["update_log"] == [{"sha": sha, "subject": "bump"}]
+
+    def test_update_log_contains_only_recent_remote_commits(self, twin_repos, monkeypatch):
+        mod = _load_mod()
+        monkeypatch.setattr(mod, "_UPDATE_LOG_LIMIT", 2)
+        local, other, _remote = twin_repos
+        _git(local, "commit", "--allow-empty", "-m", "Local change")
+        for subject in ["First change", "修复 Alpha 合并", "Latest change"]:
+            _git(other, "commit", "--allow-empty", "-m", subject)
+        _git(other, "push", "origin", "main")
+
+        status = mod.check_plugin_update(fetch=True, root=local)
+
+        assert status["behind"] == 3
+        assert status["ahead"] == 1
+        assert [entry["subject"] for entry in status["update_log"]] == ["Latest change", "修复 Alpha 合并"]
 
     def test_up_to_date(self, twin_repos):
         mod = _load_mod()
@@ -135,6 +152,7 @@ class TestPluginUpdateCheck:
         assert status["ok"] is True
         assert status["update_available"] is False
         assert status["behind"] == 0
+        assert status["update_log"] == []
 
     def test_untracked_files_do_not_offer_repair(self, twin_repos):
         mod = _load_mod()
