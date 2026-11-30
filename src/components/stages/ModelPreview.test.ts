@@ -2,7 +2,7 @@ import { screen, waitFor } from '@testing-library/vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as THREE from 'three'
 import { flushPromises, mount } from '@vue/test-utils'
-import { nextTick } from 'vue'
+import { markRaw, nextTick } from 'vue'
 
 import { makeI18n, renderWithPlugins } from '@/__tests__/renderHelpers'
 import { app, type LGraphNode } from '@/lib/comfyApp'
@@ -152,9 +152,22 @@ describe('ModelPreview', () => {
     vi.useFakeTimers()
     const canvas = (app as any).canvas
     const transform = canvas.ds
+    const processSelect = canvas.processSelect
+    let selected = false
+    const onSelected = vi.fn()
+    const onDeselected = vi.fn()
+    const node = markRaw({
+      get selected() { return selected },
+      onSelected,
+      onDeselected,
+    } as unknown as LGraphNode)
+    canvas.processSelect = (clickedNode: LGraphNode) => {
+      expect(clickedNode).toBe(node)
+      selected = true
+      clickedNode.onSelected?.()
+    }
     canvas.ds = { scale: 1 }
     installV2Lod()
-    const node = { selected: false } as LGraphNode
     const wrapper = mount(ModelPreview, {
       props: { src: '/view?filename=model.glb', controls: true, node },
       global: { plugins: [makeI18n()], stubs: { ModelPreviewControls: true } },
@@ -167,10 +180,11 @@ describe('ModelPreview', () => {
       await vi.advanceTimersByTimeAsync(64)
       expect(renderScene).not.toHaveBeenCalled()
 
-      node.selected = true
+      await wrapper.get('canvas').trigger('pointerdown', { button: 0 })
       await vi.advanceTimersByTimeAsync(64)
-      expect(renderScene.mock.calls.length).toBeGreaterThan(1)
+      expect(onSelected).toHaveBeenCalledTimes(1)
       expect(wrapper.findComponent(ModelPreviewControls).exists()).toBe(true)
+      expect(renderScene.mock.calls.length).toBeGreaterThan(1)
 
       canvas.ds.scale = 0.3
       await vi.advanceTimersByTimeAsync(64)
@@ -182,9 +196,13 @@ describe('ModelPreview', () => {
       canvas.ds.scale = 1
       await vi.advanceTimersByTimeAsync(64)
       expect(renderScene.mock.calls.length).toBeGreaterThan(1)
+      expect(wrapper.findComponent(ModelPreviewControls).exists()).toBe(true)
 
-      node.selected = false
+      selected = false
+      node.onDeselected?.()
       await vi.advanceTimersByTimeAsync(32)
+      expect(onDeselected).toHaveBeenCalledTimes(1)
+      expect(wrapper.findComponent(ModelPreviewControls).exists()).toBe(false)
       renderScene.mockClear()
       await vi.advanceTimersByTimeAsync(64)
       expect(renderScene).not.toHaveBeenCalled()
@@ -193,6 +211,7 @@ describe('ModelPreview', () => {
       wrapper.unmount()
       uninstallV2Lod()
       canvas.ds = transform
+      canvas.processSelect = processSelect
     }
   })
 

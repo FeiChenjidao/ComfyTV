@@ -1,3 +1,5 @@
+import type { LGraphNode } from '@/lib/comfyApp'
+
 const REGISTRY = Symbol('v2PropObservers')
 
 interface Entry {
@@ -56,6 +58,32 @@ export function observeProperty(obj: any, key: string, listener: () => void): ()
   }
   entry.listeners.add(listener)
   return () => { entry!.listeners.delete(listener) }
+}
+
+const selectionListeners = new WeakMap<LGraphNode, Set<() => void>>()
+
+export function observeNodeSelection(node: LGraphNode, listener: () => void): () => void {
+  let listeners = selectionListeners.get(node)
+  if (!listeners) {
+    const callbacks = new Set<() => void>()
+    // LiteGraph updates its selection store directly before firing these hooks.
+    type SelectionHook = NonNullable<LGraphNode['onSelected']>
+    const wrap = (previous: SelectionHook | undefined): SelectionHook =>
+      function (this: LGraphNode, ...args) {
+        previous?.apply(this, args)
+        for (const callback of callbacks) callback()
+      }
+    node.onSelected = wrap(node.onSelected)
+    node.onDeselected = wrap(node.onDeselected)
+    selectionListeners.set(node, callbacks)
+    listeners = callbacks
+  }
+  listeners.add(listener)
+  const stopObservingProperty = observeProperty(node, 'selected', listener)
+  return () => {
+    listeners.delete(listener)
+    stopObservingProperty()
+  }
 }
 
 export function observeWidgetValue(

@@ -70,7 +70,7 @@ import { downloadBlob } from '@/utils/download'
 import { app, type LGraphNode } from '@/lib/comfyApp'
 import { isLodFar, onLodChange } from '@/v2/lodV2'
 import { selectNodeFromPointer } from '@/v2/nodeDrag'
-import { observeProperty } from '@/v2/observeProps'
+import { observeNodeSelection } from '@/v2/observeProps'
 import { guardOrbitControlsDragEnd } from '@/widgets/three/orbitControlsGuard'
 import { RendererView } from '@/widgets/three/RendererView'
 import { buildPrimitiveMesh, parsePrimitiveRecipe } from '@/widgets/three/primitiveGeometry'
@@ -142,7 +142,7 @@ watch(() => props.node, (node, _previous, onCleanup) => {
   nodeSelected.value = !!node?.selected
   lodFar.value = !!node && isLodFar()
   if (node) {
-    onCleanup(observeProperty(node, 'selected', () => { nodeSelected.value = !!node.selected }))
+    onCleanup(observeNodeSelection(node, () => { nodeSelected.value = !!node.selected }))
     onCleanup(onLodChange((far) => { lodFar.value = far }))
   }
 }, { immediate: true })
