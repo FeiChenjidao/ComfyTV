@@ -1,5 +1,5 @@
 <template>
-  <div class="image-cut v2-pop" @pointerdown.stop @pointerup.stop>
+  <div class="image-cut v2-theme" @pointerdown.stop @pointerup.stop>
     <DialogRoot v-model:open="open">
       <div class="image-cut__preview v2-ed__canvas" @dblclick.stop="open = true">
         <ImageCutPreview
@@ -18,7 +18,7 @@
 
       <DialogPortal>
         <DialogOverlay class="image-cut__overlay" />
-        <DialogContent class="image-cut__dialog v2-pop" :aria-describedby="undefined"
+        <DialogContent class="image-cut__dialog v2-theme" :aria-describedby="undefined"
           @pointerdown.stop @dblclick.stop>
           <header class="image-cut__header">
             <DialogTitle>{{ $t('imageCut.title') }}</DialogTitle>
@@ -142,7 +142,7 @@ onMounted(installTransformEditorCss)
 .image-cut__dialog {
   position: fixed;
   z-index: 2801;
-  inset: 3vh 3vw;
+  inset: 2.5dvh 3vw 7.5dvh;
   display: flex;
   flex-direction: column;
   gap: 12px;

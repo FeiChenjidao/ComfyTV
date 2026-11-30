@@ -3,6 +3,7 @@ import { V2_CSS_PANELS } from '@/v2/shellCssPanels'
 const V2_CSS_CHROME = `
 .lg-node[data-v2-shell],
 .v2-lact__backdrop,
+.v2-theme,
 .v2-pop {
   --v2-slab-bg: #232327;
   --v2-slab-border: rgba(255,255,255,.05);
@@ -44,6 +45,7 @@ const V2_CSS_CHROME = `
 }
 html[style*="color-scheme: light"] .lg-node[data-v2-shell],
 html[style*="color-scheme: light"] .v2-lact__backdrop,
+html[style*="color-scheme: light"] .v2-theme,
 html[style*="color-scheme: light"] .v2-pop {
   --v2-slot-halo: rgba(0,0,0,.12);
   --v2-slab-bg: #ffffff;
