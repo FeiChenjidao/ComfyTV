@@ -15,6 +15,7 @@ import {
   type NativeWorkflowGitStatus,
 } from '@/api'
 import { app } from '@/lib/comfyApp'
+import { isComfyTVModalOpen } from '@/utils/modal'
 
 import IconImages from '~icons/lucide/images'
 import IconPlus from '~icons/lucide/plus'
@@ -630,7 +631,7 @@ async function onOpenWorkflow(row: NativeWorkflow, fromTemplate = false) {
 }
 
 function onKeydown(e: KeyboardEvent) {
-  if (e.key === 'Escape' && panel.value) {
+  if (e.key === 'Escape' && panel.value && !isComfyTVModalOpen()) {
     e.stopPropagation()
     panel.value = null
   }

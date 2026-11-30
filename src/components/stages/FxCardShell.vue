@@ -58,6 +58,7 @@
 
 <script setup lang="ts">
 import { onBeforeUnmount, ref, shallowRef } from 'vue'
+import { isComfyTVModalOpen } from '@/utils/modal'
 import IconMaximize from '~icons/lucide/maximize-2'
 import IconMinimize from '~icons/lucide/minimize-2'
 
@@ -73,7 +74,7 @@ const fullscreen = ref(false)
 const scopeNodes = shallowRef<LGraphNode[]>([])
 
 function onKeydown(e: KeyboardEvent): void {
-  if (e.key !== 'Escape' || !fullscreen.value) return
+  if (e.key !== 'Escape' || !fullscreen.value || isComfyTVModalOpen()) return
   e.stopPropagation()
   e.preventDefault()
   toggleFullscreen()

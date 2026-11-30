@@ -4,6 +4,7 @@ import { i18n } from '@/i18n'
 import type { LGraphNode } from '@/lib/comfyApp'
 import type { useScene3dStage } from '@/composables/widgets/useScene3dStage'
 import { useStageStore, type StageState } from '@/stores/stageStore'
+import { isComfyTVModalOpen } from '@/utils/modal'
 import { onNodeConfigure, readWidgetStr } from '@/utils/widget'
 import type { Scene3dGizmoMode } from '@/widgets/three/scene3d/Scene3dViewport'
 import type { LightPresetName } from '@/widgets/three/scene3d/lightPresets'
@@ -29,7 +30,7 @@ export function useScene3dFullscreen() {
   }
 
   function onFullscreenKeydown(event: KeyboardEvent): void {
-    if (event.key === 'Escape' && fullscreen.value) {
+    if (event.key === 'Escape' && fullscreen.value && !isComfyTVModalOpen()) {
       fullscreen.value = false
       event.stopPropagation()
     }

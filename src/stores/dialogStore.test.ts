@@ -51,4 +51,15 @@ describe('dialogStore', () => {
     expect(s.title).toBe('')
     expect(s.props).toEqual({})
   })
+
+  it('keeps a restart prompt opened after the update prompt closes', () => {
+    const s = useDialogStore()
+    s.show({ title: 'Update', component: Cmp })
+    s.close()
+    s.show({ title: 'Restart', component: Cmp })
+    vi.advanceTimersByTime(180)
+    expect(s.open).toBe(true)
+    expect(s.title).toBe('Restart')
+    expect(s.component).toBe(Cmp)
+  })
 })

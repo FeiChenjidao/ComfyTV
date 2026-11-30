@@ -5,6 +5,7 @@
       ref="inputEl"
       v-model="value"
       type="text"
+      autofocus
       :placeholder="placeholder"
       class="ctv:appearance-none ctv:[font-family:inherit] ctv:focus-visible:outline-none
              ctv:w-full ctv:h-8 ctv:px-2.5 ctv:rounded-sm ctv:text-sm

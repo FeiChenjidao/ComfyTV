@@ -6,6 +6,7 @@
  * focus so the canvas delete shortcut can run.
  */
 import { app } from '@/lib/comfyApp'
+import { isComfyTVModalOpen } from '@/utils/modal'
 
 function isRealTextEditing(el: Element | null): boolean {
   if (!(el instanceof HTMLElement)) return false
@@ -35,6 +36,7 @@ function onKeydown(e: KeyboardEvent) {
   if (e.key !== 'Delete' && e.key !== 'Backspace') return
   if (e.defaultPrevented || e.isComposing) return
   if (e.ctrlKey || e.metaKey || e.altKey) return
+  if (isComfyTVModalOpen()) return
   if (selectedNodeCount() <= 0) return
 
   const target = e.target instanceof Element ? e.target : null

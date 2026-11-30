@@ -1,4 +1,5 @@
 import type { StageState } from '@/stores/stageStore'
+import { isComfyTVModalOpen } from '@/utils/modal'
 import { outputImageUrl } from '@/v2/imageToolbar'
 
 type ToastSeverity = 'success' | 'error'
@@ -81,6 +82,7 @@ export function handleClipboardImageCopy(
 ): boolean {
   if (event.defaultPrevented || event.isComposing) return false
   if (!(event.ctrlKey || event.metaKey) || !event.shiftKey || event.altKey || event.key.toLowerCase() !== 'c') return false
+  if (isComfyTVModalOpen()) return false
   if (isTextEditingTarget(event.target) || isTextEditingTarget(document.activeElement)) return false
   if (hasSelectedText()) return false
 
