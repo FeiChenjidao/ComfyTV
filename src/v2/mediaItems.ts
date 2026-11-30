@@ -45,6 +45,7 @@ function slotContent(state: Pick<StageState, 'inputs'>, slot: string): string {
 export interface LodPosterOpts {
   /** Custom Split: keep the full source, not the first crop after execute. */
   preferImageInput?: boolean
+  kind?: 'model'
 }
 
 /** Poster URL when zoomed out: output/pool, else connected still, else first image-group cell. */
@@ -53,6 +54,9 @@ export function lodPosterUrl(
   source: MediaSource,
   opts?: LodPosterOpts,
 ): string {
+  if (opts?.kind === 'model') {
+    return slotContent(state, 'model_in') || pickedMediaItem(state, source)?.url || state.output || ''
+  }
   if (opts?.preferImageInput) {
     const imageIn = slotContent(state, 'image')
     if (imageIn && !imageIn.startsWith('{')) return imageIn

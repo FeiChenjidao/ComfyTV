@@ -31,6 +31,7 @@ const CSS = `
 }
 .v2-card[data-v2-running],
 .lg-node[data-v2-selected] .v2-card { content-visibility: visible; }
+[data-v2-lod-viewport] { position: relative; }
 .v2-lod-poster,
 .v2-lod-poster-bg {
   display: none;
@@ -95,8 +96,8 @@ html[${FILL_ATTR}="image"] .v2-lod-poster-bg {
 .v2-lod-open svg { width: 55%; height: 55%; }
 .v2-lod-open:hover { background: rgba(20,20,24,.95); border-color: #fff; }
 html[${LOD_ATTR}="far"] .v2-card[data-v2-lod-media]:hover .v2-lod-open[data-ready] { display: flex; }
-html[${LOD_ATTR}="far"] .v2-card[data-v2-lod-media] .v2-preview > :not(.v2-lod-poster):not(.v2-lod-poster-bg):not(.v2-lod-glyph):not(.v2-lod-open),
-html[${LOD_ATTR}="far"] .v2-card[data-v2-lod-media] > :not(.v2-label):not(.v2-preview):not(.v2-ring) {
+html[${LOD_ATTR}="far"] .v2-card[data-v2-lod-media] [data-v2-lod-viewport] > :not(.v2-lod-poster):not(.v2-lod-poster-bg):not(.v2-lod-glyph):not(.v2-lod-open),
+html[${LOD_ATTR}="far"] .v2-card[data-v2-lod-media] > :not(.v2-label):not([data-v2-lod-viewport]):not(.v2-ring) {
   display: none !important;
 }
 html[${LOD_ATTR}="far"] .v2-card[data-v2-lod-media] .v2-lod-poster,
@@ -212,6 +213,7 @@ export function bindLodPoster(
   opts?: LodPosterOpts,
 ): void {
   card.setAttribute('data-v2-lod-media', '')
+  preview.setAttribute('data-v2-lod-viewport', '')
   const mk = (cls: string) => {
     const img = document.createElement('img')
     img.className = cls
@@ -232,14 +234,14 @@ export function bindLodPoster(
   open.addEventListener('click', (e) => {
     e.stopPropagation()
     const url = lodPosterUrl(state, source, opts)
-    if (url) openLightbox([{ url, kind: lightboxKind({ url }) }])
+    if (url) openLightbox([{ url, kind: lightboxKind({ url, kind: opts?.kind }) }])
   })
   preview.appendChild(open)
   nodeScope.run(() => {
     watch(
       () => lodPosterUrl(state, source, opts),
       (url) => {
-        const kind = url ? lightboxKind({ url }) : 'image'
+        const kind = opts?.kind ?? (url ? lightboxKind({ url }) : 'image')
         const raster = kind === 'image' || kind === 'video'
         const src = url && raster ? thumbUrl(url, POSTER_MAX) : ''
         for (const img of imgs) {

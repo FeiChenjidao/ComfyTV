@@ -133,6 +133,7 @@
         <ModelPreview
           ref="modelPreviewEl"
           :src="String(content)"
+          :node="node"
           controls
           @view-changed="scheduleModelCapture"
         />
@@ -248,6 +249,7 @@ import {
   useValuePreview,
 } from '@/composables/stages/useValuePreview'
 import { parseFxSpec } from '@/composables/stages/useFxChain'
+import type { LGraphNode } from '@/lib/comfyApp'
 import { parseMaterialState } from '@/widgets/material/types'
 import type { ItemClickPayload } from '@/types/payloads'
 import { downloadFile } from '@/utils/download'
@@ -323,6 +325,7 @@ const props = defineProps<{
     | 'COMFYTV_IMAGES'
     | string
   content?: string | null
+  node?: LGraphNode
   emptyLabel?: string
   selectedIndex?: string | number
   clickMode?: 'refine' | 'pick'

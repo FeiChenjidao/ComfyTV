@@ -41,7 +41,7 @@
     </template>
     <template v-else-if="kind === 'model'">
       <div v-if="url || poolCount > 0" class="v2-mp__model ctv-hover-host" @pointerdown.stop @wheel.stop>
-        <ModelPreview v-if="url" ref="modelPreviewEl" :src="url" controls @view-changed="onModelViewChanged" />
+        <ModelPreview v-if="url" ref="modelPreviewEl" :src="url" :node="node" controls @view-changed="onModelViewChanged" />
         <div
           v-if="url"
           :class="modelActionsClass"
@@ -146,7 +146,7 @@ import ThumbImg from '@/components/widgets/ThumbImg.vue'
 import { askText } from '@/composables/dialog/useTextInputDialog'
 import { useModelViewCapture } from '@/composables/stages/useModelViewCapture'
 import { useOutputAssetTagging } from '@/composables/stages/useOutputAssetTagging'
-import { app } from '@/lib/comfyApp'
+import { app, type LGraphNode } from '@/lib/comfyApp'
 import type { ModelExportFormat } from '@/widgets/three/modelExporter'
 import { THUMB_CELL, THUMB_PREVIEW, thumbUrl } from '@/utils/thumbUrl'
 import { mediaItems, pickedMediaIndex } from '@/v2/mediaItems'
@@ -158,6 +158,7 @@ const props = defineProps<{
   url?: string | null
   text?: string | null
   hint: string
+  node?: LGraphNode
   onCaptureView?: (url: string) => void
   /** Model history pool JSON `{ images: [{ index, image_url }] }` from the stage widget. */
   poolJson?: string | null

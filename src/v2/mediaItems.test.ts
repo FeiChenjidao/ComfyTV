@@ -94,4 +94,16 @@ describe('lodPosterUrl', () => {
   it('returns empty when nothing is connected', () => {
     expect(lodPosterUrl(state({}), 'batch')).toBe('')
   })
+
+  it('uses the linked model or a built-in primitive for model posters', () => {
+    const primitive = '{"__prim__":{"kind":"cube"}}'
+    expect(lodPosterUrl(state({ output: primitive }), 'batch', { kind: 'model' })).toBe(primitive)
+    expect(lodPosterUrl(state({
+      output: primitive,
+      inputs: [{ slot: 'model_in', content: '/view?filename=linked.glb' }],
+    }), 'batch', { kind: 'model' })).toBe('/view?filename=linked.glb')
+    expect(lodPosterUrl(state({
+      inputs: [{ slot: 'image', content: '/view?filename=reference.png' }],
+    }), 'batch', { kind: 'model' })).toBe('')
+  })
 })

@@ -2,8 +2,11 @@ import { screen, waitFor } from '@testing-library/vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as THREE from 'three'
 import { flushPromises, mount } from '@vue/test-utils'
+import { nextTick } from 'vue'
 
 import { makeI18n, renderWithPlugins } from '@/__tests__/renderHelpers'
+import { app, type LGraphNode } from '@/lib/comfyApp'
+import { installV2Lod, uninstallV2Lod } from '@/v2/lodV2'
 
 const h = vi.hoisted(() => ({
   classifyModelBytes: vi.fn(),
@@ -102,7 +105,7 @@ class MockSplatMesh extends THREE.Object3D {
 
 class MockSparkRenderer extends THREE.Object3D {
   static instances: MockSparkRenderer[] = []
-  constructor(public opts: { renderer: unknown }) {
+  constructor(public opts: { renderer: unknown; onDirty?: () => void }) {
     super()
     MockSparkRenderer.instances.push(this)
   }
@@ -145,6 +148,100 @@ afterEach(() => {
 })
 
 describe('ModelPreview', () => {
+  it('draws once while idle and only renders continuously while selected and zoomed in', async () => {
+    vi.useFakeTimers()
+    const canvas = (app as any).canvas
+    const transform = canvas.ds
+    canvas.ds = { scale: 1 }
+    installV2Lod()
+    const node = { selected: false } as LGraphNode
+    const wrapper = mount(ModelPreview, {
+      props: { src: '/view?filename=model.glb', controls: true, node },
+      global: { plugins: [makeI18n()], stubs: { ModelPreviewControls: true } },
+    })
+    try {
+      await vi.advanceTimersByTimeAsync(64)
+      const { renderScene } = h.viewInstances[0]
+      expect(renderScene).toHaveBeenCalled()
+      renderScene.mockClear()
+      await vi.advanceTimersByTimeAsync(64)
+      expect(renderScene).not.toHaveBeenCalled()
+
+      node.selected = true
+      await vi.advanceTimersByTimeAsync(64)
+      expect(renderScene.mock.calls.length).toBeGreaterThan(1)
+      expect(wrapper.findComponent(ModelPreviewControls).exists()).toBe(true)
+
+      canvas.ds.scale = 0.3
+      await vi.advanceTimersByTimeAsync(64)
+      renderScene.mockClear()
+      await vi.advanceTimersByTimeAsync(64)
+      expect(renderScene).not.toHaveBeenCalled()
+      expect(wrapper.findComponent(ModelPreviewControls).exists()).toBe(false)
+
+      canvas.ds.scale = 1
+      await vi.advanceTimersByTimeAsync(64)
+      expect(renderScene.mock.calls.length).toBeGreaterThan(1)
+
+      node.selected = false
+      await vi.advanceTimersByTimeAsync(32)
+      renderScene.mockClear()
+      await vi.advanceTimersByTimeAsync(64)
+      expect(renderScene).not.toHaveBeenCalled()
+      expect(h.loadCustomModelAssets).toHaveBeenCalledTimes(1)
+    } finally {
+      wrapper.unmount()
+      uninstallV2Lod()
+      canvas.ds = transform
+    }
+  })
+
+  it('mounts controls only for a selected canvas node and keeps the same model and view mode', async () => {
+    const node = { selected: false } as LGraphNode
+    const wrapper = mount(ModelPreview, {
+      props: { src: '/view?filename=model.glb', controls: true, node },
+      global: { plugins: [makeI18n()], stubs: { ModelPreviewControls: true } },
+    })
+    try {
+      await flushPromises()
+      expect(wrapper.findComponent(ModelPreviewControls).exists()).toBe(false)
+
+      node.selected = true
+      await nextTick()
+      wrapper.getComponent(ModelPreviewControls).vm.$emit('update:channel', 'clay')
+
+      node.selected = false
+      await nextTick()
+      expect(wrapper.findComponent(ModelPreviewControls).exists()).toBe(false)
+
+      node.selected = true
+      await nextTick()
+      expect(wrapper.getComponent(ModelPreviewControls).props('channel')).toBe('clay')
+      expect(h.loadCustomModelAssets).toHaveBeenCalledTimes(1)
+      expect(h.viewInstances).toHaveLength(1)
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('refreshes a paused splat preview when asynchronous sorting completes', async () => {
+    vi.useFakeTimers()
+    h.classifyModelBytes.mockResolvedValue('splat')
+    const { unmount } = renderWithPlugins(ModelPreview, {
+      props: { src: '/view?filename=model.splat', node: { selected: false } as LGraphNode },
+    })
+    try {
+      await vi.advanceTimersByTimeAsync(64)
+      const { renderScene } = h.viewInstances[0]
+      renderScene.mockClear()
+      MockSparkRenderer.instances[0].opts.onDirty?.()
+      await vi.advanceTimersByTimeAsync(64)
+      expect(renderScene).toHaveBeenCalledTimes(1)
+    } finally {
+      unmount()
+    }
+  })
+
   it.each(['phong', 'lambert'] as const)('shows embedded maps from native FBX %s materials', async (type) => {
     const map = new THREE.Texture({ src: 'blob:diffuse', width: 2, height: 2 } as HTMLImageElement)
     const material = type === 'phong'

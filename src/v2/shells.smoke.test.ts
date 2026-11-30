@@ -366,6 +366,22 @@ describe('V2 shell smoke', () => {
     }
   })
 
+  it.each([
+    ['ComfyTV.Model3DStage', 'generator'],
+    ['ComfyTV.ModelLoaderStage', 'loader'],
+    ['ComfyTV.AssetModelLoaderStage', 'loader'],
+  ] as const)('%s uses the common zoomed-out model viewport', (className, variant) => {
+    const node = makeNode(className)
+    try {
+      V2_SHELLS[className](node as any, 'model', variant)
+      const card = node.widgets.find((w: any) => w.name === 'v2_shell')?.element as HTMLElement
+      expect(card.hasAttribute('data-v2-lod-media')).toBe(true)
+      expect(card.querySelector(':scope > [data-v2-lod-viewport] > .v2-lod-glyph svg')).not.toBeNull()
+    } finally {
+      node.onRemoved?.()
+    }
+  })
+
   it('covers every registered shell with meta', () => {
     const missing = shellEntries.map(([cls]) => cls).filter(cls => !SHELL_META[cls])
     expect(missing, `add SHELL_META entries for: ${missing.join(', ')}`).toEqual([])

@@ -5,7 +5,7 @@ import { t } from '@/i18n'
 import { app, type ComfyNode } from '@/lib/comfyApp'
 import { isPoolPickerKind, useStageStore, type StageState } from '@/stores/stageStore'
 import { createIslandGroup } from '@/v2/islands'
-import { pickedMediaItem, type MediaSource } from '@/v2/mediaItems'
+import { pickedMediaItem, type LodPosterOpts, type MediaSource } from '@/v2/mediaItems'
 import MediaMetaV2 from '@/v2/MediaMetaV2.vue'
 import { bindClusterHoverIntent, nudgeSlotAnchors } from '@/v2/nodeDrag'
 import { observeProperty } from '@/v2/observeProps'
@@ -30,7 +30,7 @@ export function bindShellChrome(node: ComfyNode, opts: {
   socketBox?: () => HTMLElement | null | undefined
   socketY?: 'center' | { frac: number; cap: number }
   state?: StageState
-  media?: { source: MediaSource; host?: HTMLElement; preferImageInput?: boolean }
+  media?: LodPosterOpts & { source: MediaSource; host?: HTMLElement }
   lod?: boolean
   manageHeight?: { min: number }
 }) {
@@ -125,9 +125,7 @@ export function bindShellChrome(node: ComfyNode, opts: {
     })
     bindMediaMeta(state, opts.media, socketAnchor, scope)
     if (opts.lod && opts.media) {
-      bindLodPoster(card, socketAnchor, state, opts.media.source, scope, {
-        preferImageInput: opts.media.preferImageInput,
-      })
+      bindLodPoster(card, socketAnchor, state, opts.media.source, scope, opts.media)
     }
   }
 

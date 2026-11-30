@@ -231,6 +231,7 @@ function attach(node: ComfyNode, kind: StageKind, variant: StageVariant) {
     islands.mount(mediaAnchor, {
       render: () => h(MediaPreviewV2, {
         kind: previewKind.value,
+        node,
         url: previewKind.value === 'text' ? null : previewUrl(),
         text: previewKind.value === 'text' ? stageState.output : null,
         hint: io.value.outputs.length ? t('v2.generatorHint') : t('v2.custom.hint'),

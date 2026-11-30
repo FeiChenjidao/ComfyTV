@@ -12,6 +12,7 @@
         <div class="v2-al__preview" @pointerdown.stop @click="mediaType !== 'model' && (open = true)">
           <MediaPreviewV2
             :kind="mediaType"
+            :node="node"
             :url="previewUrl"
             :text="previewText"
             :hint="$t('v2.assetLoaderHint')"

@@ -170,6 +170,7 @@ function makeGeneratorShell(config: GeneratorConfig) {
           text: config.preview === 'text' ? stageState.output : null,
           hint,
           ...(config.preview === 'model' ? {
+            node,
             poolJson: stageState.pool ?? null,
             pickedIndex: stageState.pickedIndex ?? 1,
             onPickIndex: (idx: number) => onAction('pick-item', { index: String(idx) }),
@@ -282,7 +283,9 @@ function makeGeneratorShell(config: GeneratorConfig) {
     bindNodeDrag(node, preview)
     bindShellChrome(node, {
       scope, card, socketAnchor: preview, state: stageState,
-      media: config.preview === 'text' ? undefined : { source: 'batch' },
+      media: config.preview === 'text' ? undefined : {
+        source: 'batch', kind: config.preview === 'model' ? 'model' : undefined,
+      },
       lod: true,
       manageHeight: { min: 170 },
     })

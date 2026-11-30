@@ -229,6 +229,7 @@
       >
         <ValuePreview
           class="ctv:flex-1 ctv:min-h-0"
+          :node="node"
           :type="state.outputType"
           :content="state.output"
           :empty-label="state.running ? $t('stage.empty.generating') : $t('stage.empty.no_output')"

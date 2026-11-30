@@ -1,7 +1,7 @@
 import { useEventListener, useTimeoutFn } from '@vueuse/core'
 import { effectScope, type EffectScope } from 'vue'
 
-import { app, type ComfyNode } from '@/lib/comfyApp'
+import { app, type ComfyNode, type LGraphNode } from '@/lib/comfyApp'
 
 const nudgeScope = effectScope(true)
 const nudgePending = new Set<HTMLElement>()
@@ -75,15 +75,15 @@ function draggedItems(node: ComfyNode, canvas: any, e: PointerEvent): Iterable<a
   return all
 }
 
-function selectForPointer(node: ComfyNode, canvas: any, e: PointerEvent) {
+function selectForPointer(node: LGraphNode, canvas: any, e: PointerEvent) {
   if (typeof canvas?.processSelect === 'function') canvas.processSelect(node, e)
   else canvas?.selectNode(node, e.shiftKey || e.ctrlKey || e.metaKey)
 }
 
 /** Select the LiteGraph node without starting a canvas drag (for stopPropagation surfaces). */
-export function selectNodeFromPointer(node: ComfyNode, e: PointerEvent) {
+export function selectNodeFromPointer(node: LGraphNode, e: PointerEvent) {
   const canvas = (app as any).canvas
-  if ((node as any).selected) {
+  if (node.selected) {
     // Programmatic spawn can set node.selected without filling selectedItems.
     // Re-click must still repair that, or Delete stays dead until canvas deselect.
     const items = canvas?.selectedItems as Set<any> | undefined

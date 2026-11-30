@@ -4,6 +4,7 @@
     data-capture-wheel="true"
     tabindex="-1"
     @pointerenter="onHostEnter"
+    @pointerdown.capture="selectPreviewNode"
     class="ctv:relative ctv:w-full ctv:h-full ctv:min-h-[220px] ctv:overflow-hidden ctv:rounded-sm ctv:bg-black ctv:touch-none ctv:outline-none"
   >
     <div
@@ -18,7 +19,7 @@
     </div>
 
     <ModelPreviewControls
-      v-if="controls && !loading && !loadError && modelReady"
+      v-if="showControls && !loading && !loadError && modelReady"
       :channel="activeChannel"
       :normal-mode="normalPreviewMode"
       :has-normal-map="hasNormalMap"
@@ -66,7 +67,10 @@ import { exportModelObject, type ModelExportFormat } from '@/widgets/three/model
 import { exportSourceModel } from '@/widgets/three/sourceModelExport'
 import { texturePng } from '@/widgets/three/modelTextures'
 import { downloadBlob } from '@/utils/download'
-import { app } from '@/lib/comfyApp'
+import { app, type LGraphNode } from '@/lib/comfyApp'
+import { isLodFar, onLodChange } from '@/v2/lodV2'
+import { selectNodeFromPointer } from '@/v2/nodeDrag'
+import { observeProperty } from '@/v2/observeProps'
 import { guardOrbitControlsDragEnd } from '@/widgets/three/orbitControlsGuard'
 import { RendererView } from '@/widgets/three/RendererView'
 import { buildPrimitiveMesh, parsePrimitiveRecipe } from '@/widgets/three/primitiveGeometry'
@@ -98,6 +102,8 @@ const props = withDefaults(defineProps<{
   channel?: ViewChannel
   /** Show view-mode / lighting / texture / PBR overlay controls. */
   controls?: boolean
+  /** Canvas owner. Standalone previews can show controls without a selection. */
+  node?: LGraphNode
 }>(), {
   controls: false,
 })
@@ -126,6 +132,26 @@ const viewerStats = ref<ModelViewerStats>({
   size: [0, 0, 0],
 })
 const isFullscreen = ref(false)
+const nodeSelected = ref(false)
+const lodFar = ref(false)
+const previewVisible = computed(() => !props.node || !lodFar.value || isFullscreen.value)
+const livePreview = computed(() => previewVisible.value && (!props.node || nodeSelected.value || isFullscreen.value))
+const showControls = computed(() => props.controls && livePreview.value)
+
+watch(() => props.node, (node, _previous, onCleanup) => {
+  nodeSelected.value = !!node?.selected
+  lodFar.value = !!node && isLodFar()
+  if (node) {
+    onCleanup(observeProperty(node, 'selected', () => { nodeSelected.value = !!node.selected }))
+    onCleanup(onLodChange((far) => { lodFar.value = far }))
+  }
+}, { immediate: true })
+
+function selectPreviewNode(e: PointerEvent): void {
+  if (e.button === 0 && props.node && !nodeSelected.value) {
+    selectNodeFromPointer(props.node, e)
+  }
+}
 
 const overrideTextures = new Map<MaterialMapKey, THREE.Texture>()
 const embeddedTextures = new Map<MaterialMapKey, THREE.Texture>()
@@ -164,7 +190,7 @@ let disposeDragGuard: (() => void) | null = null
 let modelRoot: THREE.Object3D | null = null
 let modelDispose: (() => void) | null = null
 let sparkRenderer: THREE.Object3D | null = null
-let animationId: number | null = null
+let frameId: number | null = null
 
 const previewEmit: typeof emit = ((event: any, ...args: any[]) => {
   if (event === 'part-materials-ready') {
@@ -172,9 +198,10 @@ const previewEmit: typeof emit = ((event: any, ...args: any[]) => {
       refreshEmbeddedMaps()
       applyMaterialAdjustments()
     }
-    emit('view-changed')
+    emitViewChanged()
     return
   }
+  if (event === 'view-changed') return emitViewChanged()
   if (event === 'model-stats') {
     const stats = args[0] as ModelStats
     viewerStats.value = { ...viewerStats.value, ...stats }
@@ -316,7 +343,7 @@ function applyShading(): void {
     applyMaterialAdjustments()
     if (props.selectedPart) mp.setHighlight(props.selectedPart)
   }
-  emit('view-changed')
+  emitViewChanged()
 }
 
 function onChannelChange(ch: ViewChannel): void {
@@ -333,14 +360,14 @@ function onNormalModeChange(mode: NormalPreviewMode): void {
 function onLightingChange(mode: PreviewLighting): void {
   lightingMode.value = mode
   syncLighting()
-  emit('view-changed')
+  emitViewChanged()
 }
 
 function onPbrChange(key: PreviewPbrKey, value: number): void {
   pbr[key] = value
   if (modelRoot && activeChannel.value === 'material') {
     applyMaterialAdjustments()
-    emit('view-changed')
+    emitViewChanged()
   }
 }
 
@@ -348,7 +375,7 @@ function resetPbr(): void {
   Object.assign(pbr, DEFAULT_PREVIEW_PBR)
   if (modelRoot && activeChannel.value === 'material') {
     applyMaterialAdjustments()
-    emit('view-changed')
+    emitViewChanged()
   }
 }
 
@@ -408,7 +435,7 @@ async function onDownloadMap(key: MaterialMapKey): Promise<void> {
 function resetView(): void {
   if (!modelRoot) return
   frameModel(modelRoot)
-  emit('view-changed')
+  emitViewChanged()
 }
 
 async function toggleFullscreen(): Promise<void> {
@@ -439,7 +466,7 @@ async function ensureSparkRenderer(): Promise<void> {
   if (sparkRenderer || !scene || !view) return
   const { SparkRenderer } = await loadSpark()
   if (sparkRenderer || !scene || !view) return
-  sparkRenderer = new SparkRenderer({ renderer: view.renderer })
+  sparkRenderer = new SparkRenderer({ renderer: view.renderer, onDirty: requestRender })
   scene.add(sparkRenderer)
 }
 
@@ -462,14 +489,14 @@ function onHostEnter(): void {
 }
 
 function syncSize(): void {
-  if (!view || !hostEl.value || !camera) return
+  if (!view || !hostEl.value || !camera || !previewVisible.value) return
   const w = hostEl.value.clientWidth || 300
   const h = hostEl.value.clientHeight || 220
   const scale = Math.min(window.devicePixelRatio || 1, 2)
   view.setSize(w * scale, h * scale)
   camera.aspect = w / h
   camera.updateProjectionMatrix()
-  if (scene) view.renderScene(scene, camera)
+  requestRender()
 }
 
 function frameModel(root: THREE.Object3D): void {
@@ -546,6 +573,7 @@ async function loadModelObject(url: string): Promise<LoadedModel> {
 async function loadModel(url: string): Promise<void> {
   const mySeq = mp.beginLoad()
   disposeModelRoot()
+  requestRender()
   if (!url) {
     loading.value = false
     loadError.value = false
@@ -578,12 +606,35 @@ async function loadModel(url: string): Promise<void> {
   }
 }
 
-function animate(): void {
-  animationId = requestAnimationFrame(animate)
-  if (!view || !scene || !camera) return
-  controlsOrbit?.update()
-  view.renderScene(scene, camera)
+function requestRender(): void {
+  if (frameId !== null || !view || !previewVisible.value) return
+  frameId = requestAnimationFrame(() => {
+    frameId = null
+    if (!view || !scene || !camera || !previewVisible.value) return
+    if (livePreview.value) controlsOrbit?.update()
+    view.renderScene(scene, camera)
+    if (livePreview.value) requestRender()
+  })
 }
+
+function cancelRender(): void {
+  if (frameId !== null) cancelAnimationFrame(frameId)
+  frameId = null
+}
+
+function emitViewChanged(): void {
+  requestRender()
+  emit('view-changed')
+}
+
+watch(livePreview, (live) => {
+  if (controlsOrbit) controlsOrbit.enabled = live
+  if (live) requestRender()
+}, { flush: 'sync' })
+watch(previewVisible, (visible) => {
+  if (visible) syncSize()
+  else cancelRender()
+}, { flush: 'sync' })
 
 onMounted(() => {
   if (!hostEl.value) return
@@ -600,8 +651,9 @@ onMounted(() => {
 
   controlsOrbit = new OrbitControls(camera, view.canvas)
   controlsOrbit.enableDamping = true
+  controlsOrbit.enabled = livePreview.value
   disposeDragGuard = guardOrbitControlsDragEnd(controlsOrbit, view.canvas)
-  controlsOrbit.addEventListener('end', () => emit('view-changed'))
+  controlsOrbit.addEventListener('end', emitViewChanged)
 
   view.canvas.addEventListener('pointerdown', mp.onPickDown)
   view.canvas.addEventListener('pointerup', mp.onPickUp)
@@ -609,7 +661,6 @@ onMounted(() => {
 
   syncSize()
   view.observeResize(hostEl.value, syncSize)
-  animate()
 
   void loadModel(props.src)
 })
@@ -640,11 +691,11 @@ watch(() => props.partMaterials, () => {
   if (!modelRoot || activeChannel.value !== 'material') return
   applyShading()
 }, { deep: true })
+watch(() => props.selectedPart, requestRender)
 
 onBeforeUnmount(() => {
   mp.teardown()
-  if (animationId != null) cancelAnimationFrame(animationId)
-  animationId = null
+  cancelRender()
   view?.canvas.removeEventListener('pointerdown', mp.onPickDown)
   view?.canvas.removeEventListener('pointerup', mp.onPickUp)
   document.removeEventListener('fullscreenchange', onFullscreenChange)

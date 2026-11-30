@@ -58,6 +58,7 @@
         v-if="modelSrc"
         ref="previewEl"
         :src="modelSrc"
+        :node="node"
         pickable
         controls
         :part-materials="partMaterials"

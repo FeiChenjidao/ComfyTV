@@ -350,7 +350,11 @@ function attachAssetLoader(node: ComfyNode, kind: StageKind, variant: StageVaria
     prevRemoved?.apply(this, args)
   }
 
-  bindShellChrome(node, { scope, card, socketAnchor: embedAnchor, state: stageState })
+  bindShellChrome(node, {
+    scope, card, socketAnchor: embedAnchor, state: stageState,
+    media: mediaKind === 'model' ? { source: 'batch', kind: 'model' } : undefined,
+    lod: mediaKind === 'model',
+  })
   return stageApi
 }
 

@@ -41,6 +41,7 @@ export interface FxShellConfig {
   minW?: number
   minH?: number
   hostClass?: string
+  modelLod?: boolean
   videoToolbar?: VideoToolbarFlavor
 }
 
@@ -446,7 +447,9 @@ function attach(node: ComfyNode, kind: StageKind, variant: StageVariant, config:
 
   bindShellChrome(node, {
     scope, card, socketAnchor: embedAnchor, socketY: { frac: 0.3, cap: 160 }, state: stageState,
-    media: outputMetaHost ? { source: 'batch', host: outputMetaHost } : undefined,
+    media: config.modelLod ? { source: 'batch', kind: 'model' }
+      : outputMetaHost ? { source: 'batch', host: outputMetaHost } : undefined,
+    lod: config.modelLod,
   })
 
   if (promptAnchor) bindPromptResize(node, promptAnchor, scope)
