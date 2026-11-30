@@ -188,7 +188,7 @@ const gitHintTone = computed(() => {
   return 'muted'
 })
 
-const canGitActions = computed(() => !!gitStatus.value?.is_repo && !gitBusy.value)
+const canGitActions = computed(() => !!gitStatus.value?.is_repo && !gitBusy.value && !gitChecking.value)
 const canGitSetup = computed(
   () => !!gitStatus.value?.has_git && !gitStatus.value?.is_repo && !gitBusy.value && !gitChecking.value,
 )
@@ -328,7 +328,9 @@ watch(panel, async (next) => {
 })
 
 async function refreshGitStatusInBackground() {
+  if (gitChecking.value || gitBusy.value) return
   gitChecking.value = true
+  let updateAvailable = false
   try {
     // 1) Local porcelain only — badges for 未提交/已改动, no network
     const local = await fetchNativeWorkflowGitStatus(false).catch(() => null)
@@ -347,13 +349,12 @@ async function refreshGitStatusInBackground() {
         if (!setup.ok || !setup.is_repo) {
           return
         }
-        if (setup.ok && setup.is_repo) {
-          gitFlash.value = t('v2.bottomBar.gitConnectOk')
-          ;[templates.value, workflows.value] = await Promise.all([
-            listBottomBarTemplates(),
-            listBottomBarWorkflows(),
-          ])
-        }
+        gitFlash.value = t('v2.bottomBar.gitConnectOk')
+        ;[templates.value, workflows.value] = await Promise.all([
+          listBottomBarTemplates(),
+          listBottomBarWorkflows(),
+        ])
+        return
       } catch (e: any) {
         gitStatus.value = { ...local, ok: false, error: String(e?.message || e) }
         return
@@ -367,18 +368,11 @@ async function refreshGitStatusInBackground() {
     if (remote) gitStatus.value = remote
 
     // Cloud templates behind → overwrite locally without asking
-    if (
-      remote?.ok
-      && remote.is_repo
-      && remote.behind > 0
-      && !gitBusy.value
-      && panel.value === 'workflows'
-    ) {
-      void onGitUpdate()
-    }
+    updateAvailable = Boolean(remote?.ok && remote.is_repo && !remote.fetch_error && remote.behind > 0)
   } finally {
     gitChecking.value = false
   }
+  if (updateAvailable && panel.value === 'workflows') void onGitUpdate()
 }
 
 async function refreshWorkflowsPanel() {
@@ -682,7 +676,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown, true))
           {{ gitBusy === 'pull' ? t('v2.bottomBar.gitUpdating')
             : gitBusy === 'push' ? t('v2.bottomBar.gitPushing')
               : gitBusy === 'setup' ? t('v2.bottomBar.gitConnecting')
-                : gitChecking && !gitFlash ? (gitHint || t('v2.bottomBar.gitChecking'))
+                : gitChecking ? t('v2.bottomBar.gitChecking')
                   : (gitFlash || gitHint) }}
         </div>
         <button

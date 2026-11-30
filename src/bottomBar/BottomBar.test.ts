@@ -102,24 +102,26 @@ describe('team repository connection status', () => {
   })
 
   it('shows remote fetch failures instead of claiming the repository is synced', async () => {
-    mocks.fetchNativeWorkflowGitStatus.mockResolvedValue({
-      ...disconnected, is_repo: true, ahead: 0, behind: 0, dirty: false,
+    const connected = { ...disconnected, is_repo: true, ahead: 0, behind: 1, dirty: false }
+    mocks.fetchNativeWorkflowGitStatus.mockResolvedValueOnce(connected).mockResolvedValue({
+      ...connected,
       fetch_error: 'Failed to connect to github.com',
     })
     renderWithPlugins(BottomBar)
     await userEvent.click(screen.getByRole('button', { name: 'Workflows' }))
     expect(await screen.findByText('Failed to connect to github.com')).toBeInTheDocument()
     expect(mocks.setupNativeWorkflowGit).not.toHaveBeenCalled()
+    expect(mocks.pullNativeWorkflowGit).not.toHaveBeenCalled()
   })
 
-  it('refreshes remote status after a successful first clone', async () => {
+  it('uses the first clone result without fetching the remote again', async () => {
     const connected = { ...disconnected, is_repo: true, ahead: 0, behind: 0, dirty: false }
     mocks.setupNativeWorkflowGit.mockResolvedValue(connected)
     mocks.fetchNativeWorkflowGitStatus.mockResolvedValueOnce(disconnected).mockResolvedValue(connected)
     renderWithPlugins(BottomBar)
     await userEvent.click(screen.getByRole('button', { name: 'Workflows' }))
-    await waitFor(() => expect(mocks.fetchNativeWorkflowGitStatus).toHaveBeenLastCalledWith(true))
-    expect(screen.getByRole('button', { name: 'Update templates' })).toBeEnabled()
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Update templates' })).toBeEnabled())
+    expect(mocks.fetchNativeWorkflowGitStatus).toHaveBeenCalledExactlyOnceWith(false)
     expect(screen.queryByRole('button', { name: 'Connect team repo' })).not.toBeInTheDocument()
   })
 

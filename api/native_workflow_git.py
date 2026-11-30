@@ -60,7 +60,8 @@ def _git_bin() -> Optional[str]:
     return git_bin()
 
 
-def _run_git(root: Path, *args: str, check: bool = False) -> subprocess.CompletedProcess[str]:
+def _run_git(root: Path, *args: str, check: bool = False,
+             timeout: float | None = _GIT_TIMEOUT_S) -> subprocess.CompletedProcess[str]:
     git = _git_bin()
     if not git:
         raise RuntimeError("git executable not found on PATH")
@@ -78,7 +79,7 @@ def _run_git(root: Path, *args: str, check: bool = False) -> subprocess.Complete
         text=True,
         encoding="utf-8",
         errors="replace",
-        timeout=_GIT_TIMEOUT_S,
+        timeout=timeout,
         check=check,
         env=env,
     )
@@ -538,18 +539,11 @@ def _is_workflow_rel(rel: str) -> bool:
     return True
 
 
-def _committed_diff_vs_upstream(root: Path, rel: str, upstream: str) -> bool:
-    """True when HEAD's blob for rel differs from upstream (ignores working-tree edits)."""
-    if not upstream:
-        return False
-    ls = _run_git(root, "ls-tree", "--name-only", upstream, "--", rel)
-    if ls.returncode != 0 or not (ls.stdout or "").strip():
-        # Also "diff" if we have it locally committed but remote deleted it
-        local = _run_git(root, "ls-tree", "--name-only", "HEAD", "--", rel)
-        return local.returncode == 0 and bool((local.stdout or "").strip())
-    # Compare trees only — local unsaved/uncommitted edits must not look like "Update available"
-    d = _run_git(root, "diff", "--quiet", "HEAD", upstream, "--", rel)
-    return d.returncode != 0
+def _committed_changes_vs_upstream(root: Path, upstream: str) -> set[str]:
+    result = _run_git(root, "diff", "--name-only", "--no-renames", "-z", "HEAD", upstream, "--")
+    if result.returncode != 0:
+        return set()
+    return set(result.stdout.rstrip("\0").split("\0")) if result.stdout else set()
 
 
 def _ahead_behind(root: Path, upstream: str) -> tuple[int, int]:
@@ -615,9 +609,9 @@ def _apply_git_fail(status: dict[str, Any], detail: str, *, fallback: str) -> No
 
 def _push_current_branch(root: Path, remote: str, branch: str) -> subprocess.CompletedProcess[str]:
     with _authed_origin(root):
-        p = _run_git(root, "push", remote, branch)
+        p = _run_git(root, "push", remote, branch, timeout=None)
         if p.returncode != 0:
-            p = _run_git(root, "push")
+            p = _run_git(root, "push", timeout=None)
     return p
 
 
@@ -630,9 +624,9 @@ def _run_read_git(
     another request. _run_git already disables credential helpers and prompts.
     """
     clean = _normalize_remote_url(_strip_auth(url))
-    public = _run_git(
-        root, "-c", "http.extraHeader=", "-c", f"http.{clean}.extraHeader=", *args,
-    )
+    config = ("-c", "http.extraHeader=", "-c", f"http.{clean}.extraHeader=")
+    # A large repository can take much longer to transfer than local Git commands.
+    public = _run_git(root, *config, *args, timeout=None)
     detail = f"{public.stderr or ''} {public.stdout or ''}".lower()
     denied = _is_auth_error(detail) or any(text in detail for text in (
         "repository not found", "could not read password", "returned error: 401",
@@ -644,12 +638,9 @@ def _run_read_git(
     # Never persist the authenticated URL into origin, even for private reads.
     try:
         return _run_git(
-            root, "-c", "http.extraHeader=", "-c", f"http.{clean}.extraHeader=",
-            *(authed if arg == clean else arg for arg in args),
+            root, *config, *(authed if arg == clean else arg for arg in args), timeout=None,
         )
     except Exception as error:
-        # TimeoutExpired includes its command (and therefore the credential URL)
-        # in str(error), which is returned to the UI by the caller.
         raise RuntimeError(str(error).replace(authed, clean).replace(token, "***")) from None
 
 
@@ -658,9 +649,11 @@ def _fetch_read_remote(root: Path, remote: str) -> subprocess.CompletedProcess[s
     if result.returncode != 0:
         return result
     clean = _normalize_remote_url(_strip_auth((result.stdout or "").strip()))
+    configured = _run_git(root, "config", "--get-all", f"remote.{remote}.fetch")
+    refspecs = (configured.stdout or "").splitlines() if configured.returncode == 0 else []
     return _run_read_git(
-        root, clean, "fetch", "--quiet", "--", clean,
-        f"+refs/heads/*:refs/remotes/{remote}/*",
+        root, clean, "fetch", "--quiet", "--no-tags", "--", clean,
+        *(refspecs or [f"+refs/heads/*:refs/remotes/{remote}/*"]),
         token=_read_token(root),
     )
 
@@ -733,6 +726,7 @@ def collect_status(
 
         upstream = _upstream_ref(root)
         ahead, behind = _ahead_behind(root, upstream)
+        upstream_changes = _committed_changes_vs_upstream(root, upstream) if behind > 0 else set()
         payload["ahead"] = ahead
         payload["behind"] = behind
         porcelain = _porcelain_entries(root)
@@ -772,11 +766,7 @@ def collect_status(
             kind = "template" if on_remote else "local"
             # "可更新" = remote tip changed this file vs our HEAD, and we are behind.
             # Do NOT use working-tree diff — local edits must show as 已改动 only.
-            committed_diff = (
-                False if untracked
-                else _committed_diff_vs_upstream(root, rel, upstream)
-            )
-            remote_diff = bool(on_remote and committed_diff and behind > 0)
+            remote_diff = on_remote and not untracked and rel in upstream_changes
             missing_local = on_remote and not (root / rel).is_file()
             if not dirty and not remote_diff and not missing_local and on_remote:
                 # Synced template — still list for UI split (kind only)
@@ -1296,6 +1286,7 @@ def setup_repo(
         r = _run_read_git(
             parent, clean,
             "clone",
+            "--no-tags",
             "--depth",
             "1",
             clean,
@@ -1335,7 +1326,7 @@ def setup_repo(
         _run_git(root, "reset", "--mixed", "HEAD")
 
         restored = native_workflow_assets.restore_assets(root)
-        status = collect_status(root, fetch_remote=True)
+        status = collect_status(root, fetch_remote=False)
         status["setup"] = True
         status["ok"] = bool(status.get("is_repo"))
         status["assets_restored"] = restored.restored

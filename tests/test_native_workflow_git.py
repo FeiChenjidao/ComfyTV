@@ -274,28 +274,33 @@ class TestNativeWorkflowGit:
     def test_public_fetch_strips_credentials_without_modifying_origin(self, tmp_path, monkeypatch):
         mod = _load_mod()
         calls = []
-        def run(root, *args, **_kwargs):
-            calls.append(args)
-            stdout = (
-                "https://x-access-token:expired-secret@github.com/example/team.git\n"
-                if args == ("remote", "get-url", "origin") else ""
-            )
+        branch_refspec = "+refs/heads/main:refs/remotes/origin/main"
+
+        def run(root, *args, **kwargs):
+            calls.append((args, kwargs))
+            stdout = {
+                ("remote", "get-url", "origin"): "https://x-access-token:expired-secret@github.com/example/team.git\n",
+                ("config", "--get-all", "remote.origin.fetch"): branch_refspec + "\n",
+            }.get(args, "")
             return subprocess.CompletedProcess(args, 0, stdout, "")
         monkeypatch.setattr(mod, "_run_git", run)
         assert mod._fetch_read_remote(tmp_path, "origin").returncode == 0
-        fetch = calls[-1]
+        fetch, kwargs = calls[-1]
         assert "expired-secret" not in " ".join(fetch)
         assert "https://github.com/example/team.git" in fetch
         assert "http.extraHeader=" in fetch
         assert "http.https://github.com/example/team.git.extraHeader=" in fetch
-        assert "+refs/heads/*:refs/remotes/origin/*" in fetch
-        assert not any("set-url" in args for args in calls)
+        assert fetch[-1] == branch_refspec
+        assert "--no-tags" in fetch
+        assert kwargs["timeout"] is None
+        assert not any("set-url" in args for args, _ in calls)
 
     def test_private_read_reuses_server_token_only_after_anonymous_denial(self, tmp_path, monkeypatch):
         mod = _load_mod()
         calls = []
         url = "https://github.com/example/private.git"
-        def run(root, *args, **_kwargs):
+        def run(root, *args, timeout):
+            assert timeout is None
             calls.append(args)
             if len(calls) == 1:
                 return subprocess.CompletedProcess(args, 128, "", "Repository not found")
@@ -436,6 +441,7 @@ class TestNativeWorkflowGit:
         _git(other, "config", "user.email", "test@example.com")
         _git(other, "config", "user.name", "Test")
         (other / "remote-only.json").write_text('{"nodes":[]}', encoding="utf-8")
+        (other / "a.json").write_text('{"nodes":[2]}', encoding="utf-8")
         _git(other, "add", "-A")
         _git(other, "commit", "-m", "remote ahead")
         _git(other, "push")
@@ -444,6 +450,10 @@ class TestNativeWorkflowGit:
         out = mod.push_paths(["local-new.json"], "feat: local", root=root)
         assert out["ok"] is False
         assert out.get("error_code") == "need_update"
+        files = {row["path"]: row for row in out["files"]}
+        assert files["a.json"]["state"] == "outdated"
+        assert files["remote-only.json"]["state"] == "outdated"
+        assert files["local-new.json"]["state"] == "new"
 
     def test_file_states_new_and_modified(self, tmp_path):
         mod = _load_mod()
