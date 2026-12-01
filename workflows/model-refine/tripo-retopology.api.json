@@ -1,0 +1,53 @@
+{
+  "1": {
+    "class_type": "ModelFile3D",
+    "inputs": {
+      "model": ""
+    }
+  },
+  "2": {
+    "class_type": "TripoImportModelNode",
+    "inputs": {
+      "model_3d": [
+        "1",
+        0
+      ]
+    }
+  },
+  "3": {
+    "class_type": "TripoRetopologyNode",
+    "inputs": {
+      "model_task_id": [
+        "2",
+        0
+      ],
+      "face_limit": -1,
+      "quad": false,
+      "bake": true,
+      "part_names": ""
+    }
+  },
+  "4": {
+    "class_type": "File3DFirst",
+    "inputs": {
+      "model_a": [
+        "3",
+        2
+      ],
+      "model_b": [
+        "3",
+        3
+      ]
+    }
+  },
+  "5": {
+    "class_type": "SaveGLB",
+    "inputs": {
+      "mesh": [
+        "4",
+        0
+      ],
+      "filename_prefix": "comfytv/refine/Tripo"
+    }
+  }
+}

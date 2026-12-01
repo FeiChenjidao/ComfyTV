@@ -1,0 +1,931 @@
+{
+  "TripoImageToModelNodeV2": {
+    "model_version": [
+      "COMBO",
+      {
+        "options": [
+          "v3.1-20260211",
+          "v3.0-20250812",
+          "v2.5-20250123"
+        ]
+      }
+    ],
+    "texture": [
+      "BOOLEAN",
+      {
+        "default": true
+      }
+    ],
+    "pbr": [
+      "BOOLEAN",
+      {
+        "default": true
+      }
+    ],
+    "model_seed": [
+      "INT",
+      {
+        "advanced": true,
+        "default": 42,
+        "min": 0,
+        "max": 2147483647
+      }
+    ],
+    "orientation": [
+      "COMBO",
+      {
+        "advanced": true,
+        "default": "default",
+        "options": [
+          "align_image",
+          "default"
+        ]
+      }
+    ],
+    "texture_seed": [
+      "INT",
+      {
+        "advanced": true,
+        "default": 42,
+        "min": 0,
+        "max": 2147483647
+      }
+    ],
+    "texture_quality": [
+      "COMBO",
+      {
+        "advanced": true,
+        "default": "standard",
+        "options": [
+          "standard",
+          "detailed",
+          "extreme"
+        ]
+      }
+    ],
+    "texture_alignment": [
+      "COMBO",
+      {
+        "advanced": true,
+        "default": "original_image",
+        "options": [
+          "original_image",
+          "geometry"
+        ]
+      }
+    ],
+    "face_limit": [
+      "INT",
+      {
+        "advanced": true,
+        "default": -1,
+        "min": -1,
+        "max": 2000000
+      }
+    ],
+    "quad": [
+      "BOOLEAN",
+      {
+        "advanced": true,
+        "default": false
+      }
+    ],
+    "geometry_quality": [
+      "COMBO",
+      {
+        "advanced": true,
+        "default": "standard",
+        "options": [
+          "standard",
+          "detailed"
+        ]
+      }
+    ],
+    "smart_low_poly": [
+      "BOOLEAN",
+      {
+        "advanced": true,
+        "default": false
+      }
+    ],
+    "auto_size": [
+      "BOOLEAN",
+      {
+        "advanced": true,
+        "default": true
+      }
+    ]
+  },
+  "TripoMultiviewToModelNode": {
+    "model_version": [
+      "COMBO",
+      {
+        "options": [
+          "v3.1-20260211",
+          "v3.0-20250812",
+          "v2.5-20250123"
+        ]
+      }
+    ],
+    "orientation": [
+      "COMBO",
+      {
+        "advanced": true,
+        "default": "default",
+        "options": [
+          "align_image",
+          "default"
+        ]
+      }
+    ],
+    "texture": [
+      "BOOLEAN",
+      {
+        "default": true
+      }
+    ],
+    "pbr": [
+      "BOOLEAN",
+      {
+        "default": true
+      }
+    ],
+    "model_seed": [
+      "INT",
+      {
+        "advanced": true,
+        "default": 42,
+        "min": 0,
+        "max": 2147483647
+      }
+    ],
+    "texture_seed": [
+      "INT",
+      {
+        "advanced": true,
+        "default": 42,
+        "min": 0,
+        "max": 2147483647
+      }
+    ],
+    "texture_quality": [
+      "COMBO",
+      {
+        "advanced": true,
+        "default": "standard",
+        "options": [
+          "standard",
+          "detailed",
+          "extreme"
+        ]
+      }
+    ],
+    "texture_alignment": [
+      "COMBO",
+      {
+        "advanced": true,
+        "default": "original_image",
+        "options": [
+          "original_image",
+          "geometry"
+        ]
+      }
+    ],
+    "face_limit": [
+      "INT",
+      {
+        "advanced": true,
+        "default": -1,
+        "min": -1,
+        "max": 2000000
+      }
+    ],
+    "quad": [
+      "BOOLEAN",
+      {
+        "advanced": true,
+        "default": false
+      }
+    ],
+    "geometry_quality": [
+      "COMBO",
+      {
+        "advanced": true,
+        "default": "standard",
+        "options": [
+          "standard",
+          "detailed"
+        ]
+      }
+    ],
+    "smart_low_poly": [
+      "BOOLEAN",
+      {
+        "advanced": true,
+        "default": false
+      }
+    ],
+    "auto_size": [
+      "BOOLEAN",
+      {
+        "advanced": true,
+        "default": false
+      }
+    ]
+  },
+  "TripoPSeriesImageToModelNode": {
+    "model": [
+      "COMFY_DYNAMICCOMBO_V3",
+      {
+        "options": [
+          {
+            "key": "P2",
+            "inputs": {
+              "quad": [
+                "BOOLEAN",
+                {
+                  "default": false
+                }
+              ],
+              "face_limit": [
+                "INT",
+                {
+                  "default": -1,
+                  "min": -1,
+                  "max": 50000
+                }
+              ],
+              "texture": [
+                "COMBO",
+                {
+                  "default": "standard",
+                  "options": [
+                    "standard",
+                    "detailed",
+                    "extreme",
+                    "none"
+                  ]
+                }
+              ],
+              "pbr": [
+                "BOOLEAN",
+                {
+                  "default": true
+                }
+              ],
+              "model_seed": [
+                "INT",
+                {
+                  "default": 42,
+                  "min": 0,
+                  "max": 2147483647
+                }
+              ],
+              "texture_alignment": [
+                "COMBO",
+                {
+                  "advanced": true,
+                  "default": "original_image",
+                  "options": [
+                    "original_image",
+                    "geometry"
+                  ]
+                }
+              ],
+              "orientation": [
+                "COMBO",
+                {
+                  "advanced": true,
+                  "default": "default",
+                  "options": [
+                    "default",
+                    "align_image"
+                  ]
+                }
+              ],
+              "enable_image_autofix": [
+                "BOOLEAN",
+                {
+                  "advanced": true,
+                  "default": false
+                }
+              ],
+              "texture_seed": [
+                "INT",
+                {
+                  "advanced": true,
+                  "default": 42,
+                  "min": 0,
+                  "max": 2147483647
+                }
+              ],
+              "auto_size": [
+                "BOOLEAN",
+                {
+                  "advanced": true,
+                  "default": false
+                }
+              ],
+              "export_uv": [
+                "BOOLEAN",
+                {
+                  "advanced": true,
+                  "default": true
+                }
+              ],
+              "compress_geometry": [
+                "BOOLEAN",
+                {
+                  "advanced": true,
+                  "default": false
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "TripoPSeriesMultiviewToModelNode": {
+    "model": [
+      "COMFY_DYNAMICCOMBO_V3",
+      {
+        "options": [
+          {
+            "key": "P2",
+            "inputs": {
+              "quad": [
+                "BOOLEAN",
+                {
+                  "default": false
+                }
+              ],
+              "face_limit": [
+                "INT",
+                {
+                  "default": -1,
+                  "min": -1,
+                  "max": 50000
+                }
+              ],
+              "texture": [
+                "COMBO",
+                {
+                  "default": "standard",
+                  "options": [
+                    "standard",
+                    "detailed",
+                    "extreme",
+                    "none"
+                  ]
+                }
+              ],
+              "pbr": [
+                "BOOLEAN",
+                {
+                  "default": true
+                }
+              ],
+              "model_seed": [
+                "INT",
+                {
+                  "default": 42,
+                  "min": 0,
+                  "max": 2147483647
+                }
+              ],
+              "texture_alignment": [
+                "COMBO",
+                {
+                  "advanced": true,
+                  "default": "original_image",
+                  "options": [
+                    "original_image",
+                    "geometry"
+                  ]
+                }
+              ],
+              "orientation": [
+                "COMBO",
+                {
+                  "advanced": true,
+                  "default": "default",
+                  "options": [
+                    "default",
+                    "align_image"
+                  ]
+                }
+              ],
+              "texture_seed": [
+                "INT",
+                {
+                  "advanced": true,
+                  "default": 42,
+                  "min": 0,
+                  "max": 2147483647
+                }
+              ],
+              "auto_size": [
+                "BOOLEAN",
+                {
+                  "advanced": true,
+                  "default": false
+                }
+              ],
+              "export_uv": [
+                "BOOLEAN",
+                {
+                  "advanced": true,
+                  "default": true
+                }
+              ],
+              "compress_geometry": [
+                "BOOLEAN",
+                {
+                  "advanced": true,
+                  "default": false
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "MeshyImageToModelNode": {
+    "model": [
+      "COMBO",
+      {
+        "options": [
+          "meshy-7.1",
+          "meshy-7",
+          "meshy-6",
+          "latest"
+        ]
+      }
+    ],
+    "should_remesh": [
+      "COMFY_DYNAMICCOMBO_V3",
+      {
+        "options": [
+          {
+            "key": "true",
+            "inputs": {
+              "topology": [
+                "COMBO",
+                {
+                  "options": [
+                    "triangle",
+                    "quad"
+                  ]
+                }
+              ],
+              "target_polycount": [
+                "INT",
+                {
+                  "default": 300000,
+                  "min": 100,
+                  "max": 300000
+                }
+              ]
+            }
+          },
+          {
+            "key": "false",
+            "inputs": {}
+          }
+        ]
+      }
+    ],
+    "symmetry_mode": [
+      "COMBO",
+      {
+        "options": [
+          "auto",
+          "on",
+          "off"
+        ]
+      }
+    ],
+    "should_texture": [
+      "COMFY_DYNAMICCOMBO_V3",
+      {
+        "options": [
+          {
+            "key": "true",
+            "inputs": {
+              "enable_pbr": [
+                "BOOLEAN",
+                {
+                  "default": false
+                }
+              ],
+              "texture_prompt": [
+                "STRING",
+                {
+                  "default": "",
+                  "multiline": true
+                }
+              ],
+              "texture_resolution": [
+                "COMBO",
+                {
+                  "options": [
+                    "2k",
+                    "4k",
+                    "8k"
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "key": "false",
+            "inputs": {}
+          }
+        ]
+      }
+    ],
+    "pose_mode": [
+      "COMBO",
+      {
+        "advanced": true,
+        "options": [
+          "",
+          "A-pose",
+          "T-pose"
+        ]
+      }
+    ],
+    "seed": [
+      "INT",
+      {
+        "default": 0,
+        "min": 0,
+        "max": 2147483647
+      }
+    ],
+    "ultra_mode": [
+      "BOOLEAN",
+      {
+        "default": false
+      }
+    ],
+    "ultra_resolution": [
+      "COMBO",
+      {
+        "options": [
+          "2k",
+          "4k"
+        ]
+      }
+    ]
+  },
+  "MeshyMultiImageToModelNode": {
+    "model": [
+      "COMBO",
+      {
+        "options": [
+          "meshy-7.1",
+          "meshy-7",
+          "meshy-6",
+          "latest"
+        ]
+      }
+    ],
+    "should_remesh": [
+      "COMFY_DYNAMICCOMBO_V3",
+      {
+        "options": [
+          {
+            "key": "true",
+            "inputs": {
+              "topology": [
+                "COMBO",
+                {
+                  "options": [
+                    "triangle",
+                    "quad"
+                  ]
+                }
+              ],
+              "target_polycount": [
+                "INT",
+                {
+                  "default": 300000,
+                  "min": 100,
+                  "max": 300000
+                }
+              ]
+            }
+          },
+          {
+            "key": "false",
+            "inputs": {}
+          }
+        ]
+      }
+    ],
+    "symmetry_mode": [
+      "COMBO",
+      {
+        "advanced": true,
+        "options": [
+          "auto",
+          "on",
+          "off"
+        ]
+      }
+    ],
+    "should_texture": [
+      "COMFY_DYNAMICCOMBO_V3",
+      {
+        "options": [
+          {
+            "key": "true",
+            "inputs": {
+              "enable_pbr": [
+                "BOOLEAN",
+                {
+                  "default": false
+                }
+              ],
+              "texture_prompt": [
+                "STRING",
+                {
+                  "default": "",
+                  "multiline": true
+                }
+              ],
+              "texture_resolution": [
+                "COMBO",
+                {
+                  "options": [
+                    "2k",
+                    "4k",
+                    "8k"
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "key": "false",
+            "inputs": {}
+          }
+        ]
+      }
+    ],
+    "pose_mode": [
+      "COMBO",
+      {
+        "advanced": true,
+        "options": [
+          "",
+          "A-pose",
+          "T-pose"
+        ]
+      }
+    ],
+    "seed": [
+      "INT",
+      {
+        "default": 0,
+        "min": 0,
+        "max": 2147483647
+      }
+    ],
+    "ultra_mode": [
+      "BOOLEAN",
+      {
+        "default": false
+      }
+    ]
+  },
+  "Rodin3D_Gen25_Image": {
+    "mode": [
+      "COMFY_DYNAMICCOMBO_V3",
+      {
+        "options": [
+          {
+            "key": "Regular",
+            "inputs": {
+              "tier": [
+                "COMBO",
+                {
+                  "default": "Gen-2.5-High",
+                  "options": [
+                    "Gen-2.5-Low",
+                    "Gen-2.5-Medium",
+                    "Gen-2.5-High"
+                  ]
+                }
+              ],
+              "polygon_count": [
+                "COMBO",
+                {
+                  "default": "Default",
+                  "options": [
+                    "Default",
+                    "4K-Quad",
+                    "8K-Quad",
+                    "18K-Quad",
+                    "50K-Quad",
+                    "2K-Triangle",
+                    "20K-Triangle",
+                    "150K-Triangle",
+                    "500K-Triangle",
+                    "1M-Triangle"
+                  ]
+                }
+              ],
+              "creative": [
+                "BOOLEAN",
+                {
+                  "default": false
+                }
+              ]
+            }
+          },
+          {
+            "key": "Fast",
+            "inputs": {
+              "tier": [
+                "COMBO",
+                {
+                  "default": "Gen-2.5-Low",
+                  "options": [
+                    "Gen-2.5-Extreme-Low",
+                    "Gen-2.5-Low",
+                    "Gen-2.5-Medium",
+                    "Gen-2.5-High"
+                  ]
+                }
+              ],
+              "mesh_faces": [
+                "INT",
+                {
+                  "default": 20000,
+                  "min": 1000,
+                  "max": 20000
+                }
+              ]
+            }
+          },
+          {
+            "key": "Extreme-High",
+            "inputs": {
+              "mesh_mode": [
+                "COMBO",
+                {
+                  "default": "Raw",
+                  "options": [
+                    "Raw",
+                    "Quad"
+                  ]
+                }
+              ],
+              "mesh_faces": [
+                "INT",
+                {
+                  "default": 1000000,
+                  "min": 20000,
+                  "max": 2000000
+                }
+              ],
+              "is_micro": [
+                "BOOLEAN",
+                {
+                  "default": false
+                }
+              ],
+              "creative": [
+                "BOOLEAN",
+                {
+                  "default": false
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "material": [
+      "COMBO",
+      {
+        "default": "Shaded",
+        "options": [
+          "PBR",
+          "Shaded",
+          "All",
+          "None"
+        ]
+      }
+    ],
+    "geometry_file_format": [
+      "COMBO",
+      {
+        "default": "glb",
+        "options": [
+          "glb",
+          "fbx",
+          "obj",
+          "stl"
+        ]
+      }
+    ],
+    "texture_mode": [
+      "COMBO",
+      {
+        "default": "Default",
+        "options": [
+          "Default",
+          "legacy",
+          "extreme-low",
+          "low",
+          "medium",
+          "high"
+        ]
+      }
+    ],
+    "seed": [
+      "INT",
+      {
+        "default": 0,
+        "min": 0,
+        "max": 65535
+      }
+    ],
+    "TAPose": [
+      "BOOLEAN",
+      {
+        "advanced": true,
+        "default": false
+      }
+    ],
+    "hd_texture": [
+      "BOOLEAN",
+      {
+        "advanced": true,
+        "default": false
+      }
+    ],
+    "texture_delight": [
+      "BOOLEAN",
+      {
+        "advanced": true,
+        "default": false
+      }
+    ],
+    "use_original_alpha": [
+      "BOOLEAN",
+      {
+        "advanced": true,
+        "default": false
+      }
+    ],
+    "addon_highpack": [
+      "BOOLEAN",
+      {
+        "advanced": true,
+        "default": false
+      }
+    ],
+    "bbox_width": [
+      "INT",
+      {
+        "advanced": true,
+        "default": 0,
+        "min": 0,
+        "max": 300
+      }
+    ],
+    "bbox_height": [
+      "INT",
+      {
+        "advanced": true,
+        "default": 0,
+        "min": 0,
+        "max": 300
+      }
+    ],
+    "bbox_length": [
+      "INT",
+      {
+        "advanced": true,
+        "default": 0,
+        "min": 0,
+        "max": 300
+      }
+    ],
+    "height_cm": [
+      "INT",
+      {
+        "advanced": true,
+        "default": 0,
+        "min": 0,
+        "max": 10000
+      }
+    ]
+  }
+}

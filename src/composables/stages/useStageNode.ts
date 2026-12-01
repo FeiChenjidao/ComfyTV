@@ -147,7 +147,7 @@ export function useStageNode(
   }
 
   function syncModelImageInputs(): void {
-    if (workflowKind !== 'model') return
+    if (workflowKind !== 'model' && workflowKind !== 'model-refine') return
     const wfWidget = node.widgets?.find((w: any) => w.name === 'workflow')
     const label = wfWidget ? String(wfWidget.value ?? '') : ''
     applyModelImageInputProfile(node, null, t)

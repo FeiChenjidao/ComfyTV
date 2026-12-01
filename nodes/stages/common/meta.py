@@ -8,7 +8,7 @@ PENDING_STAGES: frozenset[str] = frozenset({
 
 NON_STAGE_NODES: frozenset[str] = frozenset({
     'MaskCleanup', 'MakeProxyStage', 'BatchLoop', 'File3DFirst', 'SaveWebM',
-    'VP9ToVP8', 'VideoBlackToAlphaVP8',
+    'VP9ToVP8', 'VideoBlackToAlphaVP8', 'ModelFile3D',
 })
 
 STAGE_META: dict[str, dict] = {
@@ -198,14 +198,16 @@ STAGE_META: dict[str, dict] = {
     'PsdLayerTreeStage':            {'kind': 'image',       'variant': 'loader'},
     'StoryboardEditorStage':        {'kind': 'image',       'variant': 'loader'},
     'MaterialStage':                {'kind': 'material',     'workflow_kind': 'material-estimate'},
-    'Model3DStage':                 {'kind': 'model',        'workflow_kind': 'model'},
-    'ModelRetopologyStage':         {'kind': 'model'},
-    'ModelLoaderStage':             {'kind': 'model',       'variant': 'loader'},
-    'AssetModelLoaderStage':        {'kind': 'model',       'variant': 'loader'},
-    'MeshOpStage':                  {'kind': 'model'},
-    'MeshBakeMapsStage':            {'kind': 'model'},
-    'MeshPrimitiveStage':           {'kind': 'model',       'variant': 'loader'},
-    'MeshBooleanStage':             {'kind': 'model'},
+    'Model3DStage':                 {'kind': 'model',        'workflow_kind': 'model', 'family': 'model-generate'},
+    'ModelRetopologyStage':         {'kind': 'model',        'family': 'model-refine'},
+    'ModelRefineStage':             {'kind': 'model',        'workflow_kind': 'model-refine', 'family': 'model-refine'},
+    'ModelSmartUVStage':            {'kind': 'model',        'family': 'model-uv'},
+    'ModelLoaderStage':             {'kind': 'model',       'variant': 'loader', 'family': 'model-loader'},
+    'AssetModelLoaderStage':        {'kind': 'model',       'variant': 'loader', 'family': 'model-loader'},
+    'MeshOpStage':                  {'kind': 'model',        'family': 'model-edit'},
+    'MeshBakeMapsStage':            {'kind': 'model',        'family': 'model-material'},
+    'MeshPrimitiveStage':           {'kind': 'model',       'variant': 'loader', 'family': 'model-loader'},
+    'MeshBooleanStage':             {'kind': 'model',        'family': 'model-edit'},
     'LineArtStage':                 {'kind': 'image'},
     'PosterStage':                  {'kind': 'image'},
     'BlenderSceneStage':            {'kind': 'image',       'variant': 'loader'},

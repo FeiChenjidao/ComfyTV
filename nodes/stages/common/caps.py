@@ -57,6 +57,9 @@ CAPS_BY_KIND: dict[str, dict] = {
                             'option:tapose', 'option:hd_texture', 'option:texture_delight',
                             'option:addon_highpack'],
                            []),
+    'model-refine':  _caps(['model', 'image', 'text'],
+                           ['option:face_limit', 'option:quad', 'option:bake'],
+                           []),
     'custom':        _caps(['image', 'video', 'audio', 'text', 'model'], [],
                            []),
 }
@@ -103,6 +106,7 @@ BUILTIN_OPTION_META: dict[str, tuple[str, str]] = {
     'model_version':  ('Stage 3D model version', 'string'),
     'face_limit':     ('Stage face limit', 'int'),
     'quad':           ('Stage quad mesh', 'boolean'),
+    'bake':           ('Bake source textures', 'boolean'),
     'smart_low_poly': ('Stage smart low-poly', 'boolean'),
     'auto_size':      ('Stage auto real-world size', 'boolean'),
     'orientation':    ('Stage image orientation', 'string'),

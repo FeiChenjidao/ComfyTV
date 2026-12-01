@@ -303,6 +303,9 @@ class TestNodeWidgetMeta:
                 "values": ["default", "custom"],
                 "dynamic_parent": "preset",
                 "dynamic_when": ["preset-a"],
+                "dynamic_options": {
+                    "preset-a": {"type": "COMBO", "values": ["default", "custom"]},
+                },
             },
         }
 

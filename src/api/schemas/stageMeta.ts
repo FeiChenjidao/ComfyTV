@@ -9,6 +9,7 @@ export const StageMetaEntrySchema = z.object({
     z.literal('transform'),
   ]).nullable().optional(),
   workflow_kind: z.string().nullable().optional(),
+  family: z.string().nullable().optional(),
 })
 export type StageMetaEntry = z.infer<typeof StageMetaEntrySchema>
 export const StageMetaResponseSchema = z.object({

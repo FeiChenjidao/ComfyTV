@@ -3,6 +3,7 @@ import { h, watch } from 'vue'
 import MainPromptInput from '@/components/stages/MainPromptInput.vue'
 import StagePresetBar from '@/components/stages/StagePresetBar.vue'
 import { useStageNode } from '@/composables/stages/useStageNode'
+import type { MediaType } from '@/composables/stages/mediaOrder'
 import { t } from '@/i18n'
 import { type ComfyNode } from '@/lib/comfyApp'
 import CustomParamsV2 from '@/v2/CustomParamsV2.vue'
@@ -26,6 +27,7 @@ import { installV2ShellCss } from '@/v2/shellCss'
 import { bindWheelCapture } from '@/v2/wheelCapture'
 import MediaCornerV2 from '@/v2/MediaCornerV2.vue'
 import MediaPreviewV2 from '@/v2/MediaPreviewV2.vue'
+import ModelUVPreviewV2 from '@/v2/ModelUVPreviewV2.vue'
 import ParamsPanelV2 from '@/v2/ParamsPanelV2.vue'
 import MediaStripV2 from '@/v2/MediaStripV2.vue'
 import { V2_SHELLS } from '@/v2/registry'
@@ -45,11 +47,12 @@ const KIND_ICONS: Record<string, string> = {
 interface GeneratorConfig {
   preview: 'image' | 'video' | 'audio' | 'text' | 'model'
   linkKind?: string | null
-  refTypes?: string[]
+  refTypes?: MediaType[]
   corner?: boolean
   footerExtra?: FooterExtra[]
   controls?: ControlSpec[]
   modelOptions?: boolean
+  uvAtlas?: boolean
   noteKey?: string
   /** When true, StageControls only lists widgets bound as option:* on the workflow. */
   boundOnlyControls?: boolean
@@ -125,7 +128,7 @@ function makeGeneratorShell(config: GeneratorConfig) {
     const wfAnchor = el('div', 'v2-panel__selects')
     const serverAnchor = el('div', 'v2-panel__server')
     const run = el('button', 'v2-run', RUN_BUTTON_HTML) as HTMLButtonElement
-    const modeBtn = config.modelOptions
+    const modeBtn = config.modelOptions && config.linkKind === 'model'
       ? el('button', 'v2-model-mode') as HTMLButtonElement
       : null
     if (modeBtn) footer.append(wfAnchor, serverAnchor, modeBtn, run)
@@ -164,18 +167,20 @@ function makeGeneratorShell(config: GeneratorConfig) {
         ...(config.controls ?? []).map(c => c.name),
       ]
       islands.mount(mediaAnchor, {
-        render: () => h(MediaPreviewV2, {
-          kind: config.preview,
-          url: config.preview === 'text' ? null : stageState.output,
-          text: config.preview === 'text' ? stageState.output : null,
-          hint,
-          ...(config.preview === 'model' ? {
-            node,
-            poolJson: stageState.pool ?? null,
-            pickedIndex: stageState.pickedIndex ?? 1,
-            onPickIndex: (idx: number) => onAction('pick-item', { index: String(idx) }),
-          } : {}),
-        }),
+        render: () => config.uvAtlas
+          ? h(ModelUVPreviewV2, { node, state: stageState, hint })
+          : h(MediaPreviewV2, {
+            kind: config.preview,
+            url: config.preview === 'text' ? null : stageState.output,
+            text: config.preview === 'text' ? stageState.output : null,
+            hint,
+            ...(config.preview === 'model' ? {
+              node,
+              poolJson: stageState.pool ?? null,
+              pickedIndex: stageState.pickedIndex ?? 1,
+              onPickIndex: (idx: number) => onAction('pick-item', { index: String(idx) }),
+            } : {}),
+          }),
       })
       const specs: Array<[unknown, Record<string, unknown> | null, HTMLElement]> = [
         [MainPromptInput, { node }, promptAnchor],
@@ -349,19 +354,30 @@ const GENERATORS: Record<string, GeneratorConfig> = {
   'ComfyTV.AudioExtractBgStage':   { preview: 'audio', linkKind: 'audio-bg' },
   'ComfyTV.Model3DStage': {
     preview: 'model', linkKind: 'model',
-    refTypes: ['image', 'text', 'model'],
+    refTypes: ['image'],
     /** Only show a control when the linked workflow binds option:<name>. */
     boundOnlyControls: true,
     modelOptions: true,
   },
   'ComfyTV.ModelRetopologyStage': {
-    preview: 'model', refTypes: ['model'],
+    preview: 'model',
     noteKey: 'retopology.hint',
     controls: [
       { name: 'face_limit', control: 'number', labelKey: 'retopology.faceLimit' },
       { name: 'quad', control: 'toggle', labelKey: 'retopology.quad' },
       { name: 'bake', control: 'toggle', labelKey: 'retopology.bake' },
     ],
+  },
+  'ComfyTV.ModelRefineStage': {
+    preview: 'model', linkKind: 'model-refine',
+    // The saved model comes from its graph socket. MediaStripV2 only handles
+    // image/video/audio references; mounting it here leaves an unusable picker.
+    boundOnlyControls: true, modelOptions: true,
+  },
+  'ComfyTV.ModelSmartUVStage': {
+    preview: 'model', uvAtlas: true,
+    noteKey: 'smartUV.hint',
+    controls: [{ name: 'bake', control: 'toggle', labelKey: 'smartUV.bake' }],
   },
   'ComfyTV.TimelineVideoStage':    { preview: 'video', linkKind: 'timeline' },
 }

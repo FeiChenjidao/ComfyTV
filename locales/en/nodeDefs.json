@@ -222,8 +222,14 @@
     "Model3DStage": {
       "display_name": "3D Model Stage"
     },
+    "ModelRefineStage": {
+      "display_name": "3D Model Refine"
+    },
     "ModelRetopologyStage": {
       "display_name": "3D Retopology (Tripo)"
+    },
+    "ModelSmartUVStage": {
+      "display_name": "3D UV Processing"
     },
     "ModelLoaderStage": {
       "display_name": "Load 3D Model"
@@ -2189,6 +2195,18 @@
       }
     }
   },
+  "ComfyTV_ModelSmartUVStage": {
+    "display_name": "3D UV Processing",
+    "inputs": {
+      "model": { "name": "Model" },
+      "bake": { "name": "Bake source textures", "tooltip": "Bake existing textures onto the new UV layout. Off returns geometry and UVs without colour textures." }
+    },
+    "outputs": {
+      "0": { "name": "Model" },
+      "1": { "name": "UV atlas" }
+    }
+  },
+  "ComfyTV_ModelRefineStage": {"display_name": "3D Model Refine", "inputs": {"workflow": {"name": "Workflow"}, "model": {"name": "Model"}}, "outputs": {"0": {"name": "Model"}}},
   "ComfyTV_ModelRetopologyStage": {
     "display_name": "3D Retopology (Tripo)",
     "inputs": {

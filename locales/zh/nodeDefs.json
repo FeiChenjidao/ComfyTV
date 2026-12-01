@@ -222,8 +222,14 @@
     "Model3DStage": {
       "display_name": "3D 模型阶段"
     },
+    "ModelRefineStage": {
+      "display_name": "3D 模型细化"
+    },
     "ModelRetopologyStage": {
       "display_name": "3D 重拓扑（Tripo）"
+    },
+    "ModelSmartUVStage": {
+      "display_name": "3D UV 处理"
     },
     "ModelLoaderStage": {
       "display_name": "加载 3D 模型"
@@ -2223,6 +2229,19 @@
       }
     }
   },
+  "ComfyTV_ModelSmartUVStage": {
+    "display_name": "3D UV 处理",
+    "description": "使用 Tripo 智能 UV 重新展开模型并输出 UV 图集。输入最多 80,000 等效三角面，四边面按两个三角面计。使用 Comfy 登录账户的付费服务。",
+    "inputs": {
+      "model": { "name": "模型" },
+      "bake": { "name": "烘焙原模型贴图", "tooltip": "将现有贴图烘焙到新 UV 布局。关闭后返回带 UV 的模型，不保留颜色贴图。" }
+    },
+    "outputs": {
+      "0": { "name": "模型" },
+      "1": { "name": "UV 图集" }
+    }
+  },
+  "ComfyTV_ModelRefineStage": {"display_name": "3D 模型细化", "inputs": {"workflow": {"name": "工作流"}, "model": {"name": "模型"}}, "outputs": {"0": {"name": "模型"}}},
   "ComfyTV_ModelRetopologyStage": {
     "display_name": "3D 重拓扑（Tripo）",
     "inputs": {

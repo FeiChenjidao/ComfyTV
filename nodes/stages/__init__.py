@@ -112,7 +112,8 @@ from .loaders import (
 from .geometry import (
     LineArtStage, MeshOpStage, MeshPrimitiveStage, MeshBooleanStage, MeshBakeMapsStage,
 )
-from .retopology import ModelRetopologyStage
+from .retopology import ModelRefineStage, ModelRetopologyStage
+from .smart_uv import ModelSmartUVStage
 from .scene3d import Scene3DStage
 from .blender import BlenderSceneStage, BlenderCameraStage, BlenderAnimationStage
 from .layer_editor import CanvasStage, LayerEditorStage
@@ -124,6 +125,7 @@ from .batch_loop import BatchLoop
 from .custom_stage import CustomStage
 from ..alpha_merge import AlphaMerge
 from ..file3d_first import File3DFirst
+from ..model_file3d import ModelFile3D
 from ..save_webm import SaveWebM
 from ..vp9_to_vp8 import VP9ToVP8
 from ..fast_black import VideoBlackToAlphaVP8
@@ -188,7 +190,7 @@ def stage_classes() -> list:
         AssetImageLoaderStage, AssetVideoLoaderStage, AssetAudioLoaderStage,
         AssetTextLoaderStage,
         PsdLayerTreeStage,
-        Model3DStage, ModelRetopologyStage, ModelLoaderStage, AssetModelLoaderStage,
+        Model3DStage, ModelRefineStage, ModelRetopologyStage, ModelSmartUVStage, ModelLoaderStage, AssetModelLoaderStage,
         MeshOpStage, MeshPrimitiveStage, MeshBooleanStage, MeshBakeMapsStage,
         LineArtStage,
         Scene3DStage,
@@ -199,7 +201,7 @@ def stage_classes() -> list:
         MaterialStage,
         SplitPartStage, MaskCleanup, BatchLoop,
         CustomStage,
-        AlphaMerge, File3DFirst, SaveWebM, VP9ToVP8, VideoBlackToAlphaVP8,
+        AlphaMerge, File3DFirst, ModelFile3D, SaveWebM, VP9ToVP8, VideoBlackToAlphaVP8,
         *_bridge_classes(),
     ]
 

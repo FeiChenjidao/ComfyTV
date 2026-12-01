@@ -53,7 +53,29 @@
       "reference",
       "reference",
       "reference"
-    ]
+    ],
+    "operation": "generate",
+    "provider": "rodin",
+    "input_profile": {
+      "kind": "image_reference",
+      "min_images": 1,
+      "max_images": 5,
+      "supports_single": true,
+      "supports_multiview": true,
+      "slot_roles": [
+        "reference",
+        "reference",
+        "reference",
+        "reference",
+        "reference"
+      ]
+    },
+    "output_profile": {
+      "kind": "mesh",
+      "formats": [
+        "glb"
+      ]
+    }
   },
   "inputs": {
     "1": {

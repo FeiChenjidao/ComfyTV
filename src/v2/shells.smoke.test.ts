@@ -57,10 +57,14 @@ import '@/v2/relightV2'
 import '@/v2/loadersV2'
 import '@/v2/generatorV2'
 import StageControlsV2 from '@/v2/StageControlsV2.vue'
+import TripoOptionsV2 from '@/v2/TripoOptionsV2.vue'
+import FooterSelectsV2 from '@/v2/FooterSelectsV2.vue'
+import MediaStripV2 from '@/v2/MediaStripV2.vue'
 
 interface Meta {
   kind: StageKind
   variant?: StageVariant
+  toolbar?: boolean
 }
 
 const SHELL_META: Record<string, Meta> = {
@@ -77,6 +81,10 @@ const SHELL_META: Record<string, Meta> = {
   'ComfyTV.ColorGradeStage': { kind: 'image', variant: 'transform' },
   'ComfyTV.CompareStage': { kind: 'image', variant: 'transform' },
   'ComfyTV.GridSplitStage': { kind: 'image-batch', variant: 'transform' },
+  'ComfyTV.CustomSplitStage': { kind: 'image-batch', variant: 'transform' },
+  'ComfyTV.ImagesSplitStage': { kind: 'image', variant: 'transform' },
+  'ComfyTV.ImageMergeStage': { kind: 'image', variant: 'transform', toolbar: false },
+  'ComfyTV.PsdLayerTreeStage': { kind: 'image', variant: 'loader' },
   'ComfyTV.VideoColorStage': { kind: 'video' },
   'ComfyTV.VideoCurvesStage': { kind: 'video' },
   'ComfyTV.VideoLUTStage': { kind: 'video' },
@@ -241,6 +249,8 @@ const SHELL_META: Record<string, Meta> = {
   'ComfyTV.DirectorStage': { kind: 'video' },
   'ComfyTV.Model3DStage': { kind: 'model' },
   'ComfyTV.ModelRetopologyStage': { kind: 'model' },
+  'ComfyTV.ModelRefineStage': { kind: 'model' },
+  'ComfyTV.ModelSmartUVStage': { kind: 'model' },
   'ComfyTV.TimelineVideoStage': { kind: 'video' },
   'ComfyTV.UpscaleStage': { kind: 'image' },
   'ComfyTV.ImageEditStage': { kind: 'image' },
@@ -258,6 +268,7 @@ const EXTRA_WIDGETS: Record<string, Array<[string, string]>> = {
   'ComfyTV.AudioPickerStage': [['selected_index', 'number'], ['pool', 'string']],
   'ComfyTV.Model3DStage': [['selected_index', 'number'], ['pool', 'string'], ['append_results', 'toggle']],
   'ComfyTV.ModelRetopologyStage': [['face_limit', 'number'], ['quad', 'toggle'], ['bake', 'toggle']],
+  'ComfyTV.ModelSmartUVStage': [['bake', 'toggle']],
   'ComfyTV.VideoStage': [['mode', 'combo'], ['resolution', 'combo'], ['aspect_ratio', 'combo'], ['duration_s', 'number'], ['generate_audio', 'toggle'], ['batch_size', 'number']],
   'ComfyTV.AudioStage': [['lyrics', 'customtext'], ['duration_s', 'number'], ['bpm', 'number'], ['timesignature', 'combo'], ['keyscale', 'combo'], ['language', 'combo']],
   'ComfyTV.SpeechStage': [['voice', 'string'], ['language', 'combo'], ['speed', 'number'], ['reference_text', 'customtext']],
@@ -350,6 +361,25 @@ describe('V2 shell smoke', () => {
     document.body.innerHTML = ''
   })
 
+  it('ModelRefineStage uses bound workflow parameters and hides the history mode button', () => {
+    const node = makeNode('ComfyTV.ModelRefineStage')
+    vi.stubGlobal('IntersectionObserver', undefined)
+    try {
+      V2_SHELLS[node.comfyClass](node as any, 'model', 'generator')
+      const options = mounts.find(m => m.component === TripoOptionsV2)
+      expect(options?.props.workflowKind).toBe('model-refine')
+      const footer = mounts.find(m => m.component === FooterSelectsV2)
+      expect(footer?.props.linkKind).toBe('model-refine')
+      const refs = mounts.find(m => m.component === MediaStripV2)
+      expect(refs).toBeUndefined()
+      const shell = node.widgets.find((w: any) => w.name === 'v2_shell')?.element as HTMLElement
+      expect(shell.querySelector('.v2-model-mode')).toBeNull()
+    } finally {
+      node.onRemoved?.()
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('ModelRetopologyStage exposes native controls and the paid-service note', () => {
     const node = makeNode('ComfyTV.ModelRetopologyStage')
     node.widgets.splice(0, 3)
@@ -358,8 +388,28 @@ describe('V2 shell smoke', () => {
       V2_SHELLS[node.comfyClass](node as any, 'model', 'generator')
       const controls = mounts.find(m => m.component === StageControlsV2)
       expect(controls?.props.controls.map((c: any) => c.name)).toEqual(['face_limit', 'quad', 'bake'])
+      expect(mounts.some(m => m.component === MediaStripV2)).toBe(false)
       const shell = node.widgets.find((w: any) => w.name === 'v2_shell')?.element as HTMLElement
       expect(shell.querySelector('.v2-panel__note')?.textContent).toContain('Tripo')
+    } finally {
+      node.onRemoved?.()
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('ModelSmartUVStage uses the model generator shell with its bake control', () => {
+    const node = makeNode('ComfyTV.ModelSmartUVStage')
+    node.widgets.splice(0, 3)
+    vi.stubGlobal('IntersectionObserver', undefined)
+    try {
+      V2_SHELLS[node.comfyClass](node as any, 'model', 'generator')
+      const controls = mounts.find(m => m.component === StageControlsV2)
+      expect(controls?.props.controls.map((c: any) => c.name)).toEqual(['bake'])
+      expect(mounts.some(m => m.component === MediaStripV2)).toBe(false)
+      const shell = node.widgets.find((w: any) => w.name === 'v2_shell')?.element as HTMLElement
+      expect(shell.querySelector('.v2-panel__note')?.textContent).toContain('80,000')
+      expect(shell.querySelector('.v2-run')).toBeTruthy()
+      expect(shell.querySelector('.v2-mp-host')).toBeTruthy()
     } finally {
       node.onRemoved?.()
       vi.unstubAllGlobals()
@@ -599,7 +649,7 @@ describe('V2 shell smoke', () => {
         `${cls}: shell root missing v2-card`,
       ).toBe(true)
 
-      if (hasOutputToolbar(meta.kind)) {
+      if (hasOutputToolbar(meta.kind) && meta.toolbar !== false) {
         expect(card.querySelector('.v2-toolbar'), `${cls}: output toolbar missing`).toBeTruthy()
       }
 

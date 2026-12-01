@@ -1,0 +1,258 @@
+{
+  "last_node_id": 5,
+  "last_link_id": 5,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "ModelFile3D",
+      "pos": [
+        0,
+        100
+      ],
+      "size": [
+        300,
+        220
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "model_3d",
+          "type": "FILE_3D",
+          "links": [
+            1
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ModelFile3D"
+      },
+      "widgets_values": [
+        ""
+      ],
+      "widgets_values_named": {
+        "model": ""
+      }
+    },
+    {
+      "id": 2,
+      "type": "TripoImportModelNode",
+      "pos": [
+        340,
+        100
+      ],
+      "size": [
+        300,
+        220
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model_3d",
+          "type": "FILE_3D",
+          "link": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "model task_id",
+          "type": "MODEL_TASK_ID",
+          "links": [
+            2
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "TripoImportModelNode"
+      },
+      "widgets_values": [],
+      "widgets_values_named": {}
+    },
+    {
+      "id": 3,
+      "type": "TripoRetopologyNode",
+      "pos": [
+        680,
+        100
+      ],
+      "size": [
+        300,
+        220
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model_task_id",
+          "type": "MODEL_TASK_ID",
+          "link": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "model_file",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "name": "model task_id",
+          "type": "MODEL_TASK_ID",
+          "links": null
+        },
+        {
+          "name": "GLB",
+          "type": "FILE_3D_GLB",
+          "links": [
+            3
+          ]
+        },
+        {
+          "name": "FBX",
+          "type": "FILE_3D_FBX",
+          "links": [
+            4
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "TripoRetopologyNode"
+      },
+      "widgets_values": [
+        -1,
+        false,
+        true,
+        ""
+      ],
+      "widgets_values_named": {
+        "face_limit": -1,
+        "quad": false,
+        "bake": true,
+        "part_names": ""
+      }
+    },
+    {
+      "id": 4,
+      "type": "File3DFirst",
+      "pos": [
+        1020,
+        100
+      ],
+      "size": [
+        300,
+        220
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model_a",
+          "type": "FILE_3D",
+          "link": 3
+        },
+        {
+          "name": "model_b",
+          "type": "FILE_3D",
+          "link": 4
+        }
+      ],
+      "outputs": [
+        {
+          "name": "model_3d",
+          "type": "FILE_3D",
+          "links": [
+            5
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "File3DFirst"
+      },
+      "widgets_values": [],
+      "widgets_values_named": {}
+    },
+    {
+      "id": 5,
+      "type": "SaveGLB",
+      "pos": [
+        1360,
+        100
+      ],
+      "size": [
+        300,
+        220
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "mesh",
+          "type": "FILE_3D",
+          "link": 5
+        }
+      ],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "SaveGLB"
+      },
+      "widgets_values": [
+        "comfytv/refine/Tripo"
+      ],
+      "widgets_values_named": {
+        "filename_prefix": "comfytv/refine/Tripo"
+      }
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      2,
+      0,
+      "FILE_3D"
+    ],
+    [
+      2,
+      2,
+      0,
+      3,
+      0,
+      "MODEL_TASK_ID"
+    ],
+    [
+      3,
+      3,
+      2,
+      4,
+      0,
+      "FILE_3D_GLB"
+    ],
+    [
+      4,
+      3,
+      3,
+      4,
+      1,
+      "FILE_3D_FBX"
+    ],
+    [
+      5,
+      4,
+      0,
+      5,
+      0,
+      "FILE_3D"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {},
+  "version": 0.4
+}

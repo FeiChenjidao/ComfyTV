@@ -8,7 +8,7 @@ from ._media_paths import fresh_output_path, path_to_view_url, view_url_to_path
 def _tripo_node(node_id: str, hidden):
     node = nodes.NODE_CLASS_MAPPINGS.get(node_id)
     if node is None:
-        raise RuntimeError(f"{node_id} is unavailable. Update ComfyUI to use Tripo retopology.")
+        raise RuntimeError(f"{node_id} is unavailable. Update ComfyUI to use Tripo 3D processing.")
     clone = node.PREPARE_CLASS_CLONE(None)
     clone.hidden = hidden
     return clone

@@ -10,16 +10,17 @@
         </button>
       </template>
       <div class="v2-tripo__pop" @pointerdown.stop>
-        <div v-for="name in allNames" :key="name" class="v2-tripo__row" :data-wide="kind(name) === 'text' ? '1' : ''">
-          <span class="v2-tripo__label">{{ labelOf(name) }}</span>
+        <div v-for="name in allNames" :key="name" class="v2-tripo__row" :data-option="name" :data-wide="kind(name) === 'text' ? '1' : ''">
+          <span class="v2-tripo__label" :title="metaByKey.get(name)?.tooltip">{{ labelOf(name) }}</span>
           <ComfyTVSelect
             v-if="kind(name) === 'combo'"
             :model-value="sv(name)"
-            :options="optionsOf(name)"
+            :options="displayOptionsOf(name)"
+            :placeholder="name === 'pose_mode' ? t('v2.ctl.noPose') : undefined"
             :filterable="false"
             @update:model-value="v => writeVal(name, v)"
           />
-          <div v-else-if="name === 'seed'" class="v2-tripo__seed">
+          <div v-else-if="isSeed(name)" class="v2-tripo__seed">
             <ComfyTVNumber
               :model-value="numVal(name)"
               :min="num(name, 'min') ?? 0"
@@ -31,7 +32,7 @@
             <button
               type="button"
               class="v2-tripo__seed-rand"
-              title="随机"
+              :title="t('v2.seedream.randomSeed')"
               @pointerdown.stop
               @click.stop="randomizeSeed(name)"
             >
@@ -46,7 +47,7 @@
             :min="num(name, 'min')"
             :max="num(name, 'max')"
             :step="num(name, 'step') ?? 1"
-            :precision="0"
+            :precision="metaByKey.get(name)?.precision"
             @update:model-value="v => writeVal(name, v ?? 0)"
           />
           <label v-else-if="kind(name) === 'toggle'" class="v2-tripo__check">
@@ -64,7 +65,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, toRef, watch } from 'vue'
+import { computed, onScopeDispose, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ComfyTVNumber from '@/components/widgets/ComfyTVNumber.vue'
 import ComfyTVPopover from '@/components/widgets/ComfyTVPopover.vue'
@@ -72,19 +73,23 @@ import ComfyTVSelect from '@/components/widgets/ComfyTVSelect.vue'
 import { parseParamItems, serializeParamItems } from '@/composables/stages/useCustomParams'
 import { useBoundOptionKeys } from '@/composables/stages/useBoundOptionKeys'
 import { useBoundOptionMeta } from '@/composables/stages/useBoundOptionMeta'
+import { currentMediaTable, subscribeMediaTable } from '@/composables/stages/mediaOrder'
+import { mediaEntryUrl } from '@/composables/stages/mediaOrderSync'
 import type { LGraphNode } from '@/lib/comfyApp'
+import { useStageStore } from '@/stores/stageStore'
 import { OPTION_LABEL_KEYS, optionLabelKey } from '@/v2/optionLabels'
 import { useWidgetValues } from '@/v2/useWidgetValues'
 
 /** Soft display order only — unknown bound keys still appear (alpha). */
 const ORDER = [
   'model_version', 'mode', 'material', 'geometry_file_format', 'texture_mode', 'polygon_count',
-  'texture', 'pbr', 'should_remesh', 'should_texture', 'ultra_mode',
-  'tier', 'polygon_count', 'creative', 'mesh_faces', 'mesh_mode', 'is_micro',
+  'texture', 'pbr', 'should_remesh', 'should_texture', 'ultra_mode', 'ultra_resolution',
+  'tier', 'creative', 'mesh_faces', 'mesh_mode', 'is_micro',
   'topology', 'target_polycount', 'symmetry_mode', 'pose_mode', 'texture_prompt', 'texture_resolution', 'output_mode', 'export_uv', 'compress_geometry', 'use_original_alpha', 'bbox_width', 'bbox_height', 'bbox_length', 'height_cm',
-  'seed', 'negative', 'texture_quality', 'geometry_quality', 'face_limit', 'quad',
+  'seed', 'texture_seed', 'negative', 'texture_quality', 'geometry_quality', 'face_limit', 'quad',
   'smart_low_poly', 'auto_size', 'orientation', 'texture_alignment',
-  'tapose', 'hd_texture', 'texture_delight', 'addon_highpack',
+  'enable_image_autofix', 'tapose', 'hd_texture', 'texture_delight', 'addon_highpack',
+  'bake',
 ]
 
 const CHIP_SUMMARY_KEYS = [
@@ -107,7 +112,6 @@ const { t, te } = useI18n()
 const open = ref(false)
 const workflowKind = toRef(props, 'workflowKind')
 const { keys: boundKeys } = useBoundOptionKeys(props.getNode, workflowKind)
-const { metaByKey } = useBoundOptionMeta(props.getNode, workflowKind)
 
 function trackedNames(): string[] {
   const names = new Set<string>(['custom_params', 'workflow', ...Object.keys(OPTION_LABEL_KEYS), ...ORDER])
@@ -119,6 +123,23 @@ function trackedNames(): string[] {
 }
 
 const { values, widgetOf, write } = useWidgetValues(props.getNode, trackedNames())
+const stageStore = useStageStore()
+const mediaVersion = ref(0)
+onScopeDispose(subscribeMediaTable(props.getNode(), () => { mediaVersion.value++ }))
+const { metaByKey } = useBoundOptionMeta(props.getNode, workflowKind, {
+  // Reading values here keeps branch metadata reactive without refetching it.
+  readValue: name => widgetOf(name) ? values[name] : customItems().find(it => it.key === name)?.value,
+  imageSlots: () => {
+    void mediaVersion.value
+    void stageStore.stateTick
+    const node = props.getNode()
+    const slots = new Set<number>()
+    const table = currentMediaTable(node)
+    const resolved = table.image.filter(entry => mediaEntryUrl(node, entry) || entry.src === 'link')
+    resolved.forEach((_, index) => slots.add(index))
+    return slots
+  },
+})
 
 const names = computed(() => {
   void values.custom_params
@@ -130,16 +151,6 @@ const names = computed(() => {
   })
 })
 
-function parentValueMatches(when: string[], raw: unknown): boolean {
-  const candidates = new Set<string>([String(raw ?? '')])
-  if (raw === true || raw === 1) candidates.add('true')
-  if (raw === false || raw === 0) candidates.add('false')
-  const s = String(raw ?? '').toLowerCase()
-  if (s === 'true' || s === '1' || s === 'yes' || s === 'on') candidates.add('true')
-  if (s === 'false' || s === '0' || s === 'no' || s === 'off') candidates.add('false')
-  return when.some(v => candidates.has(String(v)))
-}
-
 function rawOptionValue(name: string): unknown {
   const w = widgetOf(name)
   if (w) return values[name]
@@ -148,39 +159,10 @@ function rawOptionValue(name: string): unknown {
   return metaByKey.value.get(name)?.defaultValue
 }
 
-function isVisibleForParent(name: string): boolean {
-  const meta = metaByKey.value.get(name)
-  if (meta?.dynamicWhen?.length && meta.dynamicParent) {
-    const parentMeta = metaByKey.value.get(meta.dynamicParent)
-    const branches = parentMeta?.dynamicBranches
-    if (branches && Object.keys(branches).length === 1) return true
-    const raw = rawOptionValue(meta.dynamicParent)
-    if (raw == null || raw === '') {
-      return !!(branches && Object.keys(branches).length === 1)
-    }
-    return parentValueMatches(meta.dynamicWhen, raw)
-  }
-  for (const [parentKey, parentMeta] of metaByKey.value) {
-    const branches = parentMeta.dynamicBranches
-    if (!branches) continue
-    const appears = Object.values(branches).some(ks => ks.includes(name))
-    if (!appears) continue
-    if (Object.keys(branches).length === 1) return true
-    const active = String(rawOptionValue(parentKey) ?? '')
-    return (branches[active] ?? []).includes(name)
-  }
-  return true
-}
-
-function isReady(name: string): boolean {
-  if (widgetOf(name)) return true
-  return metaByKey.value.has(name)
-}
-
 const allNames = computed(() => {
   void metaByKey.value
   for (const k of Object.keys(values)) void values[k]
-  return names.value.filter(n => isReady(n) && isVisibleForParent(n))
+  return names.value.filter(n => metaByKey.value.has(n))
 })
 
 function kind(name: string): 'combo' | 'number' | 'toggle' | 'text' {
@@ -216,12 +198,13 @@ const LABELS: Record<string, string> = {
   export_uv: '导出 UV', compress_geometry: '压缩几何',
   use_original_alpha: '保留透明', bbox_width: '包围盒宽', bbox_height: '包围盒高',
   bbox_length: '包围盒长', height_cm: '身高(cm)',
+  texture_seed: '纹理种子', ultra_resolution: 'Ultra 分辨率', enable_image_autofix: '图像自动修复',
 }
 
 function labelOf(name: string): string {
-  if (LABELS[name]) return LABELS[name]
   const key = optionLabelKey(name)
   if (key && te(key)) return String(t(key))
+  if (LABELS[name]) return LABELS[name]
   const metaLabel = metaByKey.value.get(name)?.label
   if (metaLabel && metaLabel !== name) return metaLabel
   return name.replace(/_/g, ' ')
@@ -246,7 +229,7 @@ const chipLabel = computed(() => {
   }
   if (parts.length) return parts.join(' · ')
   const n = allNames.value.length
-  return n ? `参数 · ${n}` : '参数'
+  return n ? `${t('v2.params')} · ${n}` : t('v2.params')
 })
 
 function customItems() {
@@ -259,7 +242,7 @@ function readRaw(name: string): unknown {
 
 function sv(name: string): string {
   const v = readRaw(name)
-  if (v == null || v === '' || v === 'random_int31') {
+  if (v == null || v === 'random_int31' || (v === '' && !optionsOf(name).includes(''))) {
     const fallback = metaByKey.value.get(name)?.defaultValue
     if (fallback != null && fallback !== '' && fallback !== 'random_int31') return String(fallback)
     const opts = optionsOf(name)
@@ -281,27 +264,38 @@ function numVal(name: string): number | null {
 }
 
 function randomizeSeed(name: string) {
-  writeVal(name, Math.floor(Math.random() * 0x7fffffff))
+  const min = Math.max(0, num(name, 'min') ?? 0)
+  const max = Math.min(Number.MAX_SAFE_INTEGER, num(name, 'max') ?? 0x7fffffff)
+  writeVal(name, min + Math.floor(Math.random() * (max - min + 1)))
 }
 
-/** Fill blank combo/seed/number knobs from workflow defaults so the panel is not all "—". Leave free-text empty. */
+function isSeed(name: string): boolean {
+  return name === 'seed' || name.endsWith('_seed')
+}
+
+/** Apply the active branch's constraints to saved values as well as new edits. */
 watch(
   [allNames, metaByKey],
   () => {
     for (const name of allNames.value) {
       const k = kind(name)
       if (k === 'text') continue
-      const raw = rawOptionValue(name)
-      if (raw != null && raw !== '' && raw !== 'random_int31') continue
+      const raw = widgetOf(name) ? values[name] : customItems().find(it => it.key === name)?.value
+      if (k === 'combo' && optionsOf(name).includes(String(raw))) continue
+      if (k !== 'combo' && raw != null && raw !== '' && raw !== 'random_int31') {
+        if (k === 'number') writeVal(name, raw)
+        continue
+      }
       const meta = metaByKey.value.get(name)
       let next: unknown = meta?.defaultValue
+      if (k === 'combo' && !optionsOf(name).includes(String(next))) next = optionsOf(name)[0]
       if (next == null || next === '' || next === 'random_int31') {
         if (k === 'combo') next = optionsOf(name)[0]
-        else if (name === 'seed') next = 0
+        else if (isSeed(name)) next = 0
         else next = undefined
       }
-      if (next == null || next === '') continue
-      if (k === 'number' || name === 'seed') {
+      if (next == null || (next === '' && k !== 'combo')) continue
+      if (k === 'number' || isSeed(name)) {
         const n = Number(next)
         if (!Number.isFinite(n)) continue
         writeVal(name, n)
@@ -324,6 +318,12 @@ function optionsOf(name: string): string[] {
   return []
 }
 
+function displayOptionsOf(name: string): Array<string | { value: string; label: string }> {
+  return optionsOf(name).map(value => name === 'pose_mode' && value === ''
+    ? { value, label: t('v2.ctl.noPose') }
+    : value)
+}
+
 function num(name: string, key: 'min' | 'max' | 'step'): number | undefined {
   void metaByKey.value
   const meta = metaByKey.value.get(name)
@@ -339,13 +339,28 @@ function boolVal(name: string): boolean {
 }
 
 function writeVal(name: string, value: unknown) {
+  const meta = metaByKey.value.get(name)
+  if (kind(name) === 'number') {
+    let number = Number(value)
+    if (!Number.isFinite(number)) return
+    if (meta?.precision === 0) number = Math.round(number)
+    if (meta?.min != null) number = Math.max(meta.min, number)
+    if (meta?.max != null) number = Math.min(meta.max, number)
+    value = number
+  }
   if (widgetOf(name)) {
+    // Meshy's DynamicCombo binds string true/false onto Stage boolean widgets.
+    // bool("false") is True in Python, so keep the native widget's boolean type.
+    if (typeof widgetOf(name)?.value === 'boolean') {
+      value = value === true || value === 'true' || value === 1 || value === '1'
+    }
     write(name, value)
     return
   }
   const items = customItems()
   const idx = items.findIndex(it => it.key === name)
   const stored = value == null ? '' : value
+  if (idx >= 0 && items[idx]!.value === stored) return
   if (idx >= 0) items[idx] = { ...items[idx]!, value: stored }
   else items.push({ key: name, value: stored })
   write('custom_params', serializeParamItems(items))

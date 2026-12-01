@@ -1,0 +1,61 @@
+{
+  "label": "Tripo Retopology",
+  "order": 10,
+  "is_default": true,
+  "description": "Rebuild an existing saved model as a low-poly triangle GLB or quad FBX. Source models may come from any provider. Uses the Comfy.org Tripo API.",
+  "result": {
+    "type": "ui_save_url",
+    "node": "5"
+  },
+  "meta": {
+    "operation": "refine",
+    "provider": "tripo",
+    "capabilities": [
+      "retopology"
+    ],
+    "prompt_required": false,
+    "input_profile": {
+      "kind": "model",
+      "min_models": 1,
+      "max_models": 1,
+      "min_images": 0,
+      "max_images": 0,
+      "slot_roles": []
+    },
+    "output_profile": {
+      "kind": "mesh",
+      "formats": [
+        "glb",
+        "fbx"
+      ]
+    }
+  },
+  "inputs": {
+    "1": {
+      "model": {
+        "from": "upstream_model:value[0]",
+        "required": true
+      }
+    },
+    "3": {
+      "face_limit": {
+        "from": "option:face_limit",
+        "default": "-1",
+        "cast": "int"
+      },
+      "quad": {
+        "from": "option:quad",
+        "default": "false",
+        "cast": "bool"
+      },
+      "bake": {
+        "from": "option:bake",
+        "default": "true",
+        "cast": "bool"
+      },
+      "part_names": {
+        "from": "literal:"
+      }
+    }
+  }
+}

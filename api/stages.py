@@ -19,6 +19,7 @@ def stages_payload() -> list[dict]:
             "kind": meta.get("kind", "image"),
             "variant": meta.get("variant"),
             "workflow_kind": meta.get("workflow_kind"),
+            "family": meta.get("family"),
             "runnable": meta.get("variant") not in NOT_RUNNABLE_VARIANTS,
         }
         for cls_name, meta in STAGE_META.items()

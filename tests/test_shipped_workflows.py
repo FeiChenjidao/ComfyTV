@@ -218,6 +218,39 @@ def test_shipped_model_image_slot_roles_match_bindings():
         )
 
 
+def test_shipped_model_workflows_declare_capability_and_input_profiles():
+    expected = {
+        "tripo_preset.json": ("tripo", 1, 4),
+        "tripo-p2_preset.json": ("tripo", 1, 4),
+        "meshy-multi_preset.json": ("meshy", 1, 4),
+        "rodin-gen25_preset.json": ("rodin", 1, 5),
+    }
+    for name, (provider, minimum, maximum) in expected.items():
+        preset = json.loads((WORKFLOWS_DIR / "model" / name).read_text(encoding="utf-8"))
+        meta = preset.get("meta") or {}
+        profile = meta.get("input_profile") or {}
+        assert meta.get("operation") == "generate"
+        assert meta.get("provider") == provider
+        assert profile.get("kind") == "image_reference"
+        assert profile.get("min_images") == minimum
+        assert profile.get("max_images") == maximum
+        assert profile.get("supports_single") is True
+        assert profile.get("supports_multiview") is True
+
+
+def test_model_stage_families_group_by_user_intent():
+    meta_module = runpy.run_path(
+        str(Path(__file__).resolve().parent.parent / "nodes/stages/common/meta.py")
+    )
+    STAGE_META = meta_module["STAGE_META"]
+
+    assert STAGE_META["Model3DStage"]["family"] == "model-generate"
+    assert STAGE_META["ModelRetopologyStage"]["family"] == "model-refine"
+    assert STAGE_META["ModelRefineStage"]["workflow_kind"] == "model-refine"
+    assert STAGE_META["ModelSmartUVStage"]["family"] == "model-uv"
+    assert STAGE_META["MeshBakeMapsStage"]["family"] == "model-material"
+
+
 def test_shipped_model_versions_are_valid_stage_values():
     constants_path = (
         Path(__file__).resolve().parent.parent

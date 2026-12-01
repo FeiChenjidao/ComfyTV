@@ -37,7 +37,7 @@ ACE_KEYSCALES = [
 # --- 3D Model Stage (Tripo + Meshy + Rodin Gen-2.5 union; Stage INPUT_TYPES must allow
 # every value a bound partner COMBO may hold after syncBoundOptionEnums) ---
 
-MODEL3D_TEXTURE_QUALITIES = ["standard", "detailed", "extreme"]
+MODEL3D_TEXTURE_QUALITIES = ["standard", "detailed", "extreme", "none"]
 MODEL3D_GEOMETRY_QUALITIES = ["standard", "detailed"]
 MODEL3D_MODEL_VERSIONS = [
     # Tripo

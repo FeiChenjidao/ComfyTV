@@ -26,7 +26,7 @@ class MeshOpStage(io.ComfyNode):
         return io.Schema(
             node_id="ComfyTV.MeshOpStage",
             display_name="Mesh Ops",
-            category="ComfyTV/3D",
+            category="ComfyTV/3D/Mesh",
             inputs=[
                 *_standard_stage_inputs(),
                 io.Combo.Input("operation", options=list(MESH_OPERATIONS), default='decimate',
@@ -153,7 +153,7 @@ class MeshPrimitiveStage(io.ComfyNode):
         return io.Schema(
             node_id="ComfyTV.MeshPrimitiveStage",
             display_name="Mesh Primitive",
-            category="ComfyTV/3D",
+            category="ComfyTV/3D/Input",
             inputs=[
                 _project_id_input(),
                 _parent_output_id_input(),
@@ -195,7 +195,7 @@ class MeshBooleanStage(io.ComfyNode):
         return io.Schema(
             node_id="ComfyTV.MeshBooleanStage",
             display_name="Mesh Boolean",
-            category="ComfyTV/3D",
+            category="ComfyTV/3D/Mesh",
             inputs=[
                 *_standard_stage_inputs(),
                 io.Combo.Input("operation", options=['union', 'difference', 'intersect'],
@@ -335,7 +335,7 @@ class MeshBakeMapsStage(io.ComfyNode):
         return io.Schema(
             node_id="ComfyTV.MeshBakeMapsStage",
             display_name="Mesh Bake Maps",
-            category="ComfyTV/3D",
+            category="ComfyTV/3D/Material",
             inputs=[
                 *_standard_stage_inputs(),
                 io.Boolean.Input("bake_normal", default=True,

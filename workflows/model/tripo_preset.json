@@ -73,7 +73,29 @@
       "left",
       "back",
       "right"
-    ]
+    ],
+    "operation": "generate",
+    "provider": "tripo",
+    "input_profile": {
+      "kind": "image_reference",
+      "min_images": 1,
+      "max_images": 4,
+      "supports_single": true,
+      "supports_multiview": true,
+      "slot_roles": [
+        "front",
+        "left",
+        "back",
+        "right"
+      ]
+    },
+    "output_profile": {
+      "kind": "mesh",
+      "formats": [
+        "glb",
+        "fbx"
+      ]
+    }
   },
   "inputs": {
     "47": {
@@ -127,7 +149,7 @@
         "default": "extreme"
       },
       "texture_seed": {
-        "from": "option:seed",
+        "from": "option:texture_seed",
         "default": "random_int31",
         "cast": "int"
       }
@@ -204,7 +226,7 @@
         "default": "extreme"
       },
       "texture_seed": {
-        "from": "option:seed",
+        "from": "option:texture_seed",
         "default": "random_int31",
         "cast": "int"
       }

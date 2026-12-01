@@ -21,7 +21,7 @@ WORKFLOW_KINDS: tuple[str, ...] = (
     'text', 'image', 'shot-images', 'video', 'audio', 'speech',
     'storyboard', 'panorama', 'timeline',
     'upscale', 'outpaint', 'inpaint', 'erase', 'image-edit', 'multiangle',
-    'cutout', 'audio-vocal', 'audio-bg', 'model',
+    'cutout', 'audio-vocal', 'audio-bg', 'model', 'model-refine',
     'split-part', 'material-estimate', 'speech-to-text', 'layer-separation', 'custom',
 )
 

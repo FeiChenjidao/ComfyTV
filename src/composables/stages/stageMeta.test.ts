@@ -47,6 +47,18 @@ describe('stageMeta.loadStageMeta', () => {
     await mod.loadStageMeta()
     expect(mod.getStageMeta('ComfyTV.X')?.kind).toBe('image')
   })
+
+  it('retains model task families independently of workflow kinds', async () => {
+    const fetchImpl = vi.fn(async () => json({ stages: [{
+      node_id: 'ComfyTV.ModelRefineStage', kind: 'model',
+      workflow_kind: 'model-refine', family: 'model-refine',
+    }] }))
+    const mod = await loadModuleWithFetch(fetchImpl)
+    await mod.loadStageMeta()
+    expect(mod.getStageMeta('ComfyTV.ModelRefineStage')).toMatchObject({
+      kind: 'model', workflow_kind: 'model-refine', family: 'model-refine',
+    })
+  })
 })
 
 describe('stageMeta.isStageKind', () => {

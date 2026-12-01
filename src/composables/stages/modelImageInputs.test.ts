@@ -60,7 +60,35 @@ describe('modelImageInputProfileFromConfig', () => {
     expect(profile).toEqual({
       roles: ['front', 'left', 'back', 'right'],
       boundSlots: [0, 2, 3],
+      minImages: undefined,
+      maxImages: undefined,
+      operation: undefined,
+      provider: undefined,
     })
+  })
+
+  it('reads the capability profile shipped with a provider workflow', () => {
+    const profile = modelImageInputProfileFromConfig({
+      meta: {
+        model_image_slots: ['reference', 'reference', 'reference', 'reference', 'reference'],
+        operation: 'generate',
+        provider: 'rodin',
+        input_profile: { min_images: 1, max_images: 5, supports_multiview: true },
+      },
+      exposed_widgets: [binding(0)],
+    } as any)
+    expect(profile).toMatchObject({
+      minImages: 1, maxImages: 5, operation: 'generate', provider: 'rodin',
+    })
+  })
+
+  it('prefers input_profile roles and preserves legacy configurations', () => {
+    const profile = modelImageInputProfileFromConfig({
+      meta: { input_profile: { slot_roles: ['reference'], max_images: null }, model_image_slots: ['front'] },
+      exposed_widgets: [binding(0)],
+    } as any)
+    expect(profile.roles).toEqual(['reference'])
+    expect(profile.maxImages).toBeUndefined()
   })
 })
 
@@ -100,6 +128,23 @@ describe('applyModelImageInputProfile', () => {
     expect(node.inputs.slice(0, 4).map(input => input.hidden)).toEqual([false, false, false, true])
     expect(node.inputs[4]).not.toHaveProperty('label')
     expect(node.setDirtyCanvas).toHaveBeenCalled()
+  })
+
+  it('hides sockets outside the provider profile even when the stage exposes five slots', () => {
+    const inputs: Array<{ name: string; link: number | null; hidden?: boolean }> = [0, 1, 2, 3, 4].map(i => ({
+      name: `images.image${i}`, link: null as number | null,
+    }))
+    applyModelImageInputProfile({ inputs, setDirtyCanvas: vi.fn() }, {
+      roles: ['front', 'left', 'back', 'right'],
+      boundSlots: [0, 1, 2, 3],
+      maxImages: 4,
+    }, translate)
+    expect(inputs.map(input => input.hidden)).toEqual([false, false, false, false, true])
+    inputs[4]!.link = 12
+    applyModelImageInputProfile({ inputs }, {
+      roles: [], boundSlots: [0, 1, 2, 3], maxImages: 4,
+    }, translate)
+    expect(inputs[4]!.hidden).toBe(false)
   })
 })
 

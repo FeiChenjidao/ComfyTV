@@ -6,7 +6,7 @@ from typing import Any, Literal
 StageKind = Literal[
     'text', 'image', 'video', 'speech', 'storyboard', 'shot-images', 'shot-picker',
     'timeline', 'upscale', 'outpaint', 'inpaint', 'erase', 'image-edit', 'multiangle',
-    'cutout', 'audio-vocal', 'audio-bg', 'model',
+    'cutout', 'audio-vocal', 'audio-bg', 'model', 'model-refine',
     'layer-separation', 'custom',
 ]
 

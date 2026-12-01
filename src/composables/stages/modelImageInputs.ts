@@ -8,6 +8,10 @@ const MODEL_IMAGE_INPUT_RE = /^images\.image(\d+)$/
 export interface ModelImageInputProfile {
   roles: string[]
   boundSlots: number[]
+  minImages?: number
+  maxImages?: number
+  operation?: string
+  provider?: string
 }
 
 export type SlotLabelTranslator = (
@@ -18,13 +22,26 @@ export type SlotLabelTranslator = (
 export function modelImageInputProfileFromConfig(
   config: Pick<WorkflowConfig, 'exposed_widgets' | 'meta'>,
 ): ModelImageInputProfile {
-  const rawRoles = config.meta?.model_image_slots
+  const rawInput = config.meta?.input_profile
+  const input = rawInput && typeof rawInput === 'object' && !Array.isArray(rawInput)
+    ? rawInput as Record<string, unknown>
+    : null
+  const rawRoles = input?.slot_roles ?? config.meta?.model_image_slots
   const roles = Array.isArray(rawRoles)
     ? rawRoles.map(role => typeof role === 'string' ? role.trim() : '')
     : []
+  const numberOrUndefined = (value: unknown): number | undefined => {
+    if (typeof value !== 'number') return undefined
+    const n = Number(value)
+    return Number.isInteger(n) && n >= 0 ? n : undefined
+  }
   return {
     roles,
     boundSlots: imageSlotsFromConfig(config.exposed_widgets).map(option => option.slot),
+    minImages: numberOrUndefined(input?.min_images),
+    maxImages: numberOrUndefined(input?.max_images),
+    operation: typeof config.meta?.operation === 'string' ? config.meta.operation : undefined,
+    provider: typeof config.meta?.provider === 'string' ? config.meta.provider : undefined,
   }
 }
 
@@ -64,7 +81,8 @@ export function applyModelImageInputProfile(
       input.localized_name = label
       changed = true
     }
-    const hidden = boundSlots == null ? false : !boundSlots.has(index) && input.link == null
+    const outsideProfile = profile?.maxImages != null && index >= profile.maxImages
+    const hidden = input.link == null && (outsideProfile || (boundSlots != null && !boundSlots.has(index)))
     if (input.hidden !== hidden) {
       input.hidden = hidden
       changed = true

@@ -2,12 +2,12 @@
 
 # `model/` 工作流
 
-本目录中的工作流会出现在 **3D Model Stage** 的下拉框里。输入一张上游图片（可选文本 / 模型输入），产出一个 3D 资产。Stage 的预览视口能渲染工作流保存的任何格式——网格（`.glb`、`.gltf`、`.obj` 等）、高斯泼溅（`.spz`、`.splat`、`.ksplat`、splat 型 `.ply`）和点云（`.ply`）都支持，所以 mesh、splat、点云工作流共用这一个目录。
+本目录中的工作流会出现在 **3D Model Stage** 的下拉框里。这里按用户目标归类为“模型生成”，Tripo、Meshy、Rodin 只是不同的 provider 实现。输入一张或多张上游图片（可选文本 / 模型输入），产出一个 3D 资产。Stage 的预览视口能渲染工作流保存的任何格式——网格（`.glb`、`.gltf`、`.obj` 等）、高斯泼溅（`.spz`、`.splat`、`.ksplat`、splat 型 `.ply`）和点云（`.ply`）都支持，所以 mesh、splat、点云工作流共用这一个目录。
 
 ## Stage 输入
 
 - **提示词** — 可选；内置图生 3D 工作流都不消费它，但文生 3D 类工作流可以绑定。
-- **上游图片** — 内置工作流都把 `images.image0` 提升为 3D。
+- **上游图片** — 统一使用 `images.image0`…`images.image4`。每个 preset 的 `meta.input_profile` 声明最大图片数和槽位角色，面板据此隐藏无效槽位；Tripo / Meshy 会按侧面图是否存在自动切单图或多图节点，Rodin 使用 1–5 张参考图。
 - **上游文本 / 模型**（可选）— 供需要参考输入的工作流使用。
 - **自定义参数** — 每个 preset 暴露的质量旋钮（见下）；未暴露的参数一律保持官方模板默认值。
 
@@ -26,7 +26,16 @@
 - **Tripo P2**（`tripo-p2.json` + `_preset.json`）— 同样自动切换（`TripoPSeriesImageToModelNode` / `TripoPSeriesMultiviewToModelNode` / P2）。参数在 `model` DynamicCombo 下；`File3DFirst` 配合 Stage `quad` 取 GLB/FBX。
 - **Rodin Gen25**（`rodin-gen25.json` + `_preset.json`）— 1–5 张图 → **网格**（`Rodin3D_Gen25_Image` / Rodin Gen-2.5 图生 3D）。Stage 槽位 `images.image0`…`image4` 与 Rodin 节点入口同名一一对应；缺的参考图会 prune。绑定 `material` / `mode` / `polygon_count` / `geometry_file_format` / `texture_mode` / `seed` / `tapose` / `hd_texture` / `texture_delight` / `addon_highpack`。
 - **Meshy**（`meshy-multi.json` + `_preset.json`）— 1 张图 → `MeshyImageToModelNode`；2–4 张 → `MeshyMultiImageToModelNode`（同样按数量自动切换）。`File3DFirst` 取 GLB/FBX。绑定 `seed` / `pbr` 等 Meshy 旋钮。
+
+## 能力归类
+
+- **模型生成**：`ComfyTV.Model3DStage`，当前 provider 是 Tripo、Meshy、Rodin。
+- **模型细化**：`ComfyTV.ModelRefineStage`，从 `model-refine/` 选择工作流，当前内置 Tripo 重拓扑。旧 `ModelRetopologyStage` 保留兼容。
+- **UV 处理**：`ComfyTV.ModelSmartUVStage`。
+- **材质与网格处理**：`MeshBakeMapsStage`、`MeshOpStage`、`MeshBooleanStage` 等保持独立，因为它们改变的是纹理、拓扑或网格结构。
 - **Stage 图像槽位**内部名称保持为 `images.image0`…`image4`，界面标签按所选工作流的 `meta.model_image_slots` 动态显示。Rodin 显示 5 个编号参考图；Tripo / Meshy 的 0–3 显示正 / 左 / 背 / 右。
+
+Meshy 参数按服务端文档补充核对：`symmetry_mode` 在[单图 API](https://docs.meshy.ai/en/api/image-to-3d)和[多图 API](https://docs.meshy.ai/en/api/multi-image-to-3d)均已弃用，不影响输出，因此不提供“对称”控件。ComfyUI 原生节点仍要求这个输入，preset 固定为 `auto` 以兼容节点。`pose_mode` 仍是公开 API 参数，用于角色的 A/T 姿态；面板将空值标为“不指定姿态”。节点 schema 和参数传递测试不代表服务端能力或实际生成效果已验证。
 
 ## 引用的模型
 

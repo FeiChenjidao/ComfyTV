@@ -310,7 +310,7 @@ class Model3DStage(io.ComfyNode):
         return io.Schema(
             node_id="ComfyTV.Model3DStage",
             display_name="3D Model Stage",
-            category="ComfyTV/Generate",
+            category="ComfyTV/3D/Generate",
             inputs=[
                 *_standard_stage_inputs(),
                 io.Combo.Input("workflow", options=labels_for('model') or [""],
@@ -326,7 +326,7 @@ class Model3DStage(io.ComfyNode):
                 io.Boolean.Input("pbr", default=True,
                                  tooltip="Tripo: PBR material maps (requires texture)."),
                 io.Combo.Input("texture_quality", options=MODEL3D_TEXTURE_QUALITIES, default="extreme",
-                               tooltip="Tripo texture quality (standard / detailed / extreme)."),
+                               tooltip="Texture quality (Tripo: standard / detailed / extreme; Tripo P-series also supports none)."),
                 io.Combo.Input("geometry_quality", options=MODEL3D_GEOMETRY_QUALITIES, default="detailed",
                                tooltip="Tripo geometry quality (standard / detailed)."),
                 io.Combo.Input("model_version", options=MODEL3D_MODEL_VERSIONS,

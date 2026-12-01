@@ -1,6 +1,6 @@
 /** Stage defaults / unions for Tripo + Meshy + Rodin Gen-2.5 COMBO sync. */
 
-export const MODEL3D_TEXTURE_QUALITIES = ['standard', 'detailed', 'extreme'] as const
+export const MODEL3D_TEXTURE_QUALITIES = ['standard', 'detailed', 'extreme', 'none'] as const
 export const MODEL3D_GEOMETRY_QUALITIES = ['standard', 'detailed'] as const
 export const MODEL3D_MODEL_VERSIONS = [
   // Tripo

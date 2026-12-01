@@ -263,12 +263,26 @@ def _node_widget_meta(class_type: str) -> list[dict]:
                     options[key] = value
         else:
             continue
+        for key in ("default", "tooltip"):
+            value = getattr(inp, key, None)
+            if value is not None:
+                options[key] = value
         if getattr(inp, "advanced", None):
             options["advanced"] = True
         if dynamic_parent:
             options["dynamic_parent"] = dynamic_parent
         if dynamic_when:
             options["dynamic_when"] = list(dynamic_when)
+            # Keep each branch's limits/defaults before producing the legacy
+            # union row. Fast and Extreme-High may share a name but not a range.
+            options["dynamic_options"] = {
+                key: {
+                    "type": widget_type,
+                    **{k: v for k, v in options.items()
+                       if k not in ("dynamic_parent", "dynamic_when")},
+                }
+                for key in dynamic_when
+            }
         out.append({"name": str(name), "type": widget_type, "options": options})
 
     # Dynamic schemas can expose the same child input in several branches.
@@ -292,7 +306,7 @@ def _node_widget_meta(class_type: str) -> list[dict]:
         new_advanced = bool(item["options"].get("advanced"))
         old_advanced = bool(previous["options"].get("advanced"))
         for key, value in item["options"].items():
-            if key in ("advanced", "dynamic_when", "dynamic_branches"):
+            if key in ("advanced", "dynamic_when", "dynamic_branches", "dynamic_options"):
                 continue
             if key in ("min", "max") and key in previous["options"] and isinstance(value, (int, float)):
                 cur = previous["options"][key]
@@ -304,6 +318,11 @@ def _node_widget_meta(class_type: str) -> list[dict]:
         new_when = item["options"].get("dynamic_when") or []
         if old_when or new_when:
             previous["options"]["dynamic_when"] = list(dict.fromkeys([*old_when, *new_when]))
+        variants = item["options"].get("dynamic_options")
+        if variants:
+            previous["options"]["dynamic_options"] = {
+                **previous["options"].get("dynamic_options", {}), **variants,
+            }
         old_branches = previous["options"].get("dynamic_branches")
         new_branches = item["options"].get("dynamic_branches")
         if isinstance(old_branches, dict) and isinstance(new_branches, dict):

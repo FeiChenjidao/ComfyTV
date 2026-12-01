@@ -54,6 +54,9 @@
 !model/rodin-gen25_preset.json
 !model/meshy-multi.json
 !model/meshy-multi_preset.json
+!model-refine/tripo-retopology.json
+!model-refine/tripo-retopology.api.json
+!model-refine/tripo-retopology_preset.json
 
 !multiangle/qwen-edit-2511-multiangle.json
 !multiangle/qwen-edit-2511-multiangle_preset.json

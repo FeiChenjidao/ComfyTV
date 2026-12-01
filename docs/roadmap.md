@@ -24,7 +24,9 @@ Legend: ✅ done · ⏳ pending.
 | **Video · Local LTX 2.3** (T2V + I2V + FLF2V + IA2V) | Fast; recommended default. T2V from text only; I2V needs an image; FLF2V interpolates between two keyframes; IA2V follows an audio track. |
 | **Video · Local MiniMax H3** (T2V + FLF2V + R2V) | Video **with sound** in one pass. R2V takes multiple image/audio references for identity-locked shots. Lightning LoRAs wired in (~half the render time). |
 | **Audio · Online Sonilo Music 1.5 / MiniMax Music 3** | Online text-to-music by default; local MiniMax fallback. |
-| **3D Model · Tripo / Tripo P2 / Rodin Gen25 / Meshy Multi** | Multiview / multi-image → mesh via Tripo, Rodin Gen-2.5, or Meshy API, as builtin `model` workflows. |
+| **3D Model Generation · Tripo / Tripo P2 / Rodin Gen25 / Meshy Multi** | One `Model3DStage`; each preset declares its provider and input profile, with automatic single-image / multiview adaptation. |
+| **3D Model Refinement · Tripo Retopology** | `ModelRefineStage` selects `model-refine` workflows; Tripo retopology ships first and the old retopology node stays compatible. |
+| **3D UV Processing · Tripo Smart UV** | Kept as a separate UV capability so geometry refinement and material baking stay distinct. |
 | **Director + master timeline** | Shot-by-shot production console: generated clips, per-clip transitions, shared reference cast, content-addressed re-renders, ruler + playhead + unified film preview. |
 | **MCP server + ComfyTV Bot** | 45-tool agent endpoint (stages + native graph) and the embedded sidebar agent with four providers (Claude Code / Codex / Qwen Code / Local LLM), attachments and per-provider models. |
 | **Agent Skills** | SKILL.md instruction packs served to agents via MCP and to the Bot (`/` palette); manage in Settings → Skills. |

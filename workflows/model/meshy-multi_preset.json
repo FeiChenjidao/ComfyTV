@@ -63,7 +63,29 @@
       "left",
       "back",
       "right"
-    ]
+    ],
+    "operation": "generate",
+    "provider": "meshy",
+    "input_profile": {
+      "kind": "image_reference",
+      "min_images": 1,
+      "max_images": 4,
+      "supports_single": true,
+      "supports_multiview": true,
+      "slot_roles": [
+        "front",
+        "left",
+        "back",
+        "right"
+      ]
+    },
+    "output_profile": {
+      "kind": "mesh",
+      "formats": [
+        "glb",
+        "fbx"
+      ]
+    }
   },
   "inputs": {
     "1": {
@@ -113,8 +135,7 @@
         "default": "8k"
       },
       "symmetry_mode": {
-        "from": "option:symmetry_mode",
-        "default": "auto"
+        "from": "literal:auto"
       },
       "ultra_mode": {
         "from": "option:ultra_mode",
@@ -190,8 +211,7 @@
         "default": "8k"
       },
       "symmetry_mode": {
-        "from": "option:symmetry_mode",
-        "default": "auto"
+        "from": "literal:auto"
       },
       "ultra_mode": {
         "from": "option:ultra_mode",
