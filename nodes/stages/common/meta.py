@@ -202,6 +202,7 @@ STAGE_META: dict[str, dict] = {
     'StoryboardEditorStage':        {'kind': 'image',       'variant': 'loader'},
     'MaterialStage':                {'kind': 'material',     'workflow_kind': 'material-estimate'},
     'Model3DStage':                 {'kind': 'model',        'workflow_kind': 'model', 'family': 'model-generate'},
+    'FourViewStage':                {'kind': 'image-batch',  'family': 'model-generate'},
     'ModelRetopologyStage':         {'kind': 'model',        'family': 'model-refine'},
     'ModelRefineStage':             {'kind': 'model',        'workflow_kind': 'model-refine', 'family': 'model-refine'},
     'ModelSmartUVStage':            {'kind': 'model',        'family': 'model-uv'},

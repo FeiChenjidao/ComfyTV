@@ -393,6 +393,7 @@ export const RICH_STAGE_MIN_HEIGHTS: Record<string, number> = {
   'ComfyTV.ModelRetopologyStage':     560,
   'ComfyTV.ModelRefineStage':         560,
   'ComfyTV.ModelSmartUVStage':        560,
+  'ComfyTV.FourViewStage':            500,
   'ComfyTV.ModelLoaderStage':         760,
   'ComfyTV.MeshOpStage':              720,
   'ComfyTV.MeshBakeMapsStage':        720,

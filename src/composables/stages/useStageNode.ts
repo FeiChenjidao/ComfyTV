@@ -2,6 +2,7 @@ import { watch } from 'vue'
 
 
 import { useChainCallback } from '@/composables/functional/useChainCallback'
+import { isFourViewNode } from '@/composables/stages/fourView'
 import {
   applyModelImageInputProfile,
   fetchModelImageInputProfileCached,
@@ -73,6 +74,8 @@ export function useStageNode(
   const state = store.registerStage(node, kind, variant)
 
   const applyPickedIndex = (idx: number) => {
+    // These outputs have fixed directions; selecting a batch item cannot remap front.
+    if (isFourViewNode(node)) return
     if (kind === 'model') {
       pickModelPoolIndex(node, state, store, idx)
       return

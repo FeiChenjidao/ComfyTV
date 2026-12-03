@@ -18,6 +18,7 @@ const store: any = {
 }
 
 import { bindOutputRestore } from './stageRestore'
+import { useStageStore } from '@/stores/stageStore'
 
 function makeState(): any {
   return reactive({ outputId: null as number | null, output: null as string | null, outputs: [null, null] as any[], durationMs: null, pickedIndex: 1, inputs: [] })
@@ -43,6 +44,18 @@ beforeEach(() => {
 })
 
 describe('restoreLatestOutput', () => {
+  it('restores all four direction sockets without applying a saved batch selection to front', async () => {
+    const payload = { images: ['front', 'left', 'back', 'right'].map(role => ({ role, image_url: `/${role}.png` })) }
+    project.fetchLatestOutput.mockResolvedValue({ id: 1900, payload_json: payload, picked_index: 4 })
+    const node = makeNode(false)
+    node.comfyClass = 'ComfyTV.FourViewStage'
+    const realStore = useStageStore()
+    const state = realStore.registerStage(node, 'image-batch')
+    const stop = bindOutputRestore({ node, state, store: realStore, kind: 'image-batch', variant: 'generator' })
+    await flush()
+    expect(state.outputs.slice(1)).toEqual(['/front.png', '/left.png', '/back.png', '/right.png'])
+    stop()
+  })
   it('restores Smart UV model and atlas outputs together', async () => {
     project.fetchLatestOutput.mockResolvedValue({
       id: 1800, payload_url: '/result.fbx', params_json: { bake: false, uv_atlas: '/atlas.png' },

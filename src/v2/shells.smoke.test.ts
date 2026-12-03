@@ -60,6 +60,7 @@ import StageControlsV2 from '@/v2/StageControlsV2.vue'
 import TripoOptionsV2 from '@/v2/TripoOptionsV2.vue'
 import FooterSelectsV2 from '@/v2/FooterSelectsV2.vue'
 import MediaStripV2 from '@/v2/MediaStripV2.vue'
+import FourViewPreviewV2 from '@/v2/FourViewPreviewV2.vue'
 
 interface Meta {
   kind: StageKind
@@ -255,6 +256,7 @@ const SHELL_META: Record<string, Meta> = {
   'ComfyTV.ModelRetopologyStage': { kind: 'model' },
   'ComfyTV.ModelRefineStage': { kind: 'model' },
   'ComfyTV.ModelSmartUVStage': { kind: 'model' },
+  'ComfyTV.FourViewStage': { kind: 'image-batch' },
   'ComfyTV.TimelineVideoStage': { kind: 'video' },
   'ComfyTV.UpscaleStage': { kind: 'image' },
   'ComfyTV.ImageEditStage': { kind: 'image' },
@@ -396,6 +398,24 @@ describe('V2 shell smoke', () => {
       expect(mounts.some(m => m.component === MediaStripV2)).toBe(false)
       const shell = node.widgets.find((w: any) => w.name === 'v2_shell')?.element as HTMLElement
       expect(shell.querySelector('.v2-panel__note')?.textContent).toContain('Tripo')
+    } finally {
+      node.onRemoved?.()
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('FourViewStage mounts the grid and reference picker without unrelated workflow controls', () => {
+    const node = makeNode('ComfyTV.FourViewStage')
+    vi.stubGlobal('IntersectionObserver', undefined)
+    try {
+      V2_SHELLS[node.comfyClass](node as any, 'image-batch', 'generator')
+      expect(mounts.some(m => (m.component as any).render?.()?.type === FourViewPreviewV2)).toBe(true)
+      expect(mounts.some(m => m.component === MediaStripV2)).toBe(true)
+      expect(mounts.some(m => m.component === FooterSelectsV2)).toBe(false)
+      expect(mounts.some(m => m.component === CustomParamsV2)).toBe(false)
+      const shell = node.widgets.find((w: any) => w.name === 'v2_shell')?.element as HTMLElement
+      expect(shell.querySelector('.v2-panel__note')?.textContent).toContain('Tripo')
+      expect(shell.querySelector('.v2-run')).toBeTruthy()
     } finally {
       node.onRemoved?.()
       vi.unstubAllGlobals()

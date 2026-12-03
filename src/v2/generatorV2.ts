@@ -29,6 +29,7 @@ import { bindWheelCapture } from '@/v2/wheelCapture'
 import MediaCornerV2 from '@/v2/MediaCornerV2.vue'
 import MediaPreviewV2 from '@/v2/MediaPreviewV2.vue'
 import ModelUVPreviewV2 from '@/v2/ModelUVPreviewV2.vue'
+import FourViewPreviewV2 from '@/v2/FourViewPreviewV2.vue'
 import ParamsPanelV2 from '@/v2/ParamsPanelV2.vue'
 import MediaStripV2 from '@/v2/MediaStripV2.vue'
 import { V2_SHELLS } from '@/v2/registry'
@@ -56,6 +57,7 @@ interface GeneratorConfig {
   controls?: ControlSpec[]
   modelOptions?: boolean
   uvAtlas?: boolean
+  fourView?: boolean
   noteKey?: string
   /** When true, StageControls only lists widgets bound as option:* on the workflow. */
   boundOnlyControls?: boolean
@@ -98,7 +100,7 @@ function makeGeneratorShell(config: GeneratorConfig) {
   return function attach(node: ComfyNode, kind: StageKind, variant: StageVariant) {
     installV2ShellCss()
     const anyNode = node as any
-    const icon = KIND_ICONS[config.preview] ?? KIND_ICONS.image
+    const icon = KIND_ICONS[config.fourView ? 'model' : config.preview] ?? KIND_ICONS.image
     const title = String((node.constructor as any)?.title ?? node.comfyClass ?? '')
 
     const card = el('div', 'v2-card')
@@ -172,6 +174,8 @@ function makeGeneratorShell(config: GeneratorConfig) {
       islands.mount(mediaAnchor, {
         render: () => stageState.textEditing
           ? h(TextOutputEditorV2, { state: stageState })
+          : config.fourView
+          ? h(FourViewPreviewV2, { payload: stageState.output })
           : config.uvAtlas
           ? h(ModelUVPreviewV2, { node, state: stageState, hint })
           : h(MediaPreviewV2, {
@@ -188,7 +192,7 @@ function makeGeneratorShell(config: GeneratorConfig) {
             } : {}),
           }),
       })
-      const specs: Array<[unknown, Record<string, unknown> | null, HTMLElement]> = [
+      const specs: Array<[unknown, Record<string, unknown> | null, HTMLElement]> = config.fourView ? [] : [
         [MainPromptInput, { node }, promptAnchor],
         [StagePresetBar, { node }, presetAnchor],
         [CustomParamsV2, { node, state: stageState }, customAnchor],
@@ -199,7 +203,7 @@ function makeGeneratorShell(config: GeneratorConfig) {
         }, wfAnchor],
         [ServerSelectV2, { getNode: () => node, state: stageState }, serverAnchor],
       ]
-      if (!config.modelOptions) {
+      if (!config.modelOptions && !config.fourView) {
         specs.splice(3, 0, [ParamsPanelV2, {
           getNode: () => node,
           exclude: promoted,
@@ -365,6 +369,9 @@ const GENERATORS: Record<string, GeneratorConfig> = {
     /** Only show a control when the linked workflow binds option:<name>. */
     boundOnlyControls: true,
     modelOptions: true,
+  },
+  'ComfyTV.FourViewStage': {
+    preview: 'image', fourView: true, refTypes: ['image'], noteKey: 'fourView.hint',
   },
   'ComfyTV.ModelRetopologyStage': {
     preview: 'model',

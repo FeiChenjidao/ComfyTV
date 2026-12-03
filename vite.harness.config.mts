@@ -31,6 +31,7 @@ export default defineConfig({
         scene3d: fileURLToPath(new URL('./e2e/harness/scene3d.html', import.meta.url)),
         material: fileURLToPath(new URL('./e2e/harness/material.html', import.meta.url)),
         modelviewer: fileURLToPath(new URL('./e2e/harness/modelviewer.html', import.meta.url)),
+        fourview: fileURLToPath(new URL('./e2e/harness/fourview.html', import.meta.url)),
       },
     },
   },

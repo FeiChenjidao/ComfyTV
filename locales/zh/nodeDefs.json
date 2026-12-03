@@ -225,6 +225,9 @@
     "Model3DStage": {
       "display_name": "3D 模型阶段"
     },
+    "FourViewStage": {
+      "display_name": "四视图（Tripo）"
+    },
     "ModelRefineStage": {
       "display_name": "3D 模型细化"
     },
@@ -2256,6 +2259,12 @@
       "0": { "name": "模型" },
       "1": { "name": "UV 图集" }
     }
+  },
+  "ComfyTV_FourViewStage": {
+    "display_name": "四视图（Tripo）",
+    "description": "使用 Tripo 图像转多视图生成四张图片。四宫格依次为前方、右侧、左侧、后方；输出口按前、左、后、右排列，便于接入建模节点。",
+    "inputs": {"image": {"name": "参考图"}},
+    "outputs": {"0": {"name": "四视图图组"}, "1": {"name": "前方"}, "2": {"name": "左侧"}, "3": {"name": "后方"}, "4": {"name": "右侧"}}
   },
   "ComfyTV_ModelRefineStage": {"display_name": "3D 模型细化", "inputs": {"workflow": {"name": "工作流"}, "model": {"name": "模型"}}, "outputs": {"0": {"name": "模型"}}},
   "ComfyTV_ModelRetopologyStage": {

@@ -27,6 +27,27 @@ function freshState(overrides: Partial<StageState> = {}): StageState {
 describe('stageStore.registerStage', () => {
   beforeEach(() => setActivePinia(createPinia()))
 
+  it('publishes fixed four-view direction slots on execution, restore and clear', () => {
+    const store = useStageStore()
+    const node = { comfyClass: 'ComfyTV.FourViewStage' }
+    const state = store.registerStage(node, 'image-batch')
+    const payload = JSON.stringify({ images: ['right', 'back', 'left', 'front'].map(role => ({ role, image_url: `/${role}.png` })) })
+    store.applyExecutedPayload(state, { output: [payload], picked: ['/right.png'] })
+    expect(state.outputs).toEqual([payload, '/front.png', '/left.png', '/back.png', '/right.png'])
+    store.setOutputSlot(state, 0, null)
+    expect(state.outputs).toEqual([null, null, null, null, null])
+    store.setOutputSlot(state, 0, payload)
+    expect(state.outputs).toEqual([payload, '/front.png', '/left.png', '/back.png', '/right.png'])
+    store.setOutputSlot(state, 0, JSON.stringify({ images: [{ role: 'front', image_url: '/new-front.png' }] }))
+    expect(state.outputs.slice(1)).toEqual(['/new-front.png', null, null, null])
+    const consumer = { inputs: [{ name: 'images.image3', type: 'COMFYTV_IMAGE', link: 1 }] }
+    store.setOutputSlot(state, 0, payload)
+    store.refreshStageInputs(consumer, store.registerStage(consumer, 'model'), {
+      graph: { links: { 1: { origin_id: 42, origin_slot: 4 } }, getNodeById: () => node },
+    })
+    expect(store.getStage(consumer)?.inputs[0].content).toBe('/right.png')
+  })
+
   it('creates state keyed on node object', () => {
     const store = useStageStore()
     const node = {}

@@ -3609,6 +3609,14 @@
     "processing": "Extracting…",
     "done": "Frame extracted — ready for downstream"
   },
+  "fourView": {
+    "title": "Four Views",
+    "front": "Front",
+    "right": "Right",
+    "left": "Left",
+    "back": "Back",
+    "hint": "Tripo · Image to Multiview. Connect one reference image to generate four views."
+  },
   "imageConcat": {
     "connectImages": "Connect images or an image batch to concat",
     "noInputs": "No input images — connect images upstream",

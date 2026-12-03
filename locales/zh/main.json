@@ -3615,6 +3615,14 @@
     "processing": "抽帧中…",
     "done": "抽帧完成 — 下游可直接使用"
   },
+  "fourView": {
+    "title": "四视图",
+    "front": "前方",
+    "right": "右侧",
+    "left": "左侧",
+    "back": "后方",
+    "hint": "Tripo · 图像转多视图。连接一张参考图，生成前、左、后、右四个视图。"
+  },
   "imageConcat": {
     "connectImages": "请连接图片或图片批次以拼接",
     "noInputs": "没有输入图片 — 请在上游连接图片",

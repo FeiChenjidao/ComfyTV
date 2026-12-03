@@ -5,6 +5,7 @@ import { outputTypeForKind } from '@/composables/stages/stageOutputType'
 import { readWidgetStr } from '@/utils/widget'
 import { useProjectStore } from '@/stores/projectStore'
 import { IMAGES_SPLIT_CLASS } from '@/composables/stages/imagesSplit'
+import { isFourViewNode } from '@/composables/stages/fourView'
 import {
   computePickedFromBatch,
   imagePoolCount,
@@ -69,7 +70,7 @@ export function bindOutputRestore(opts: {
       store.applyCustomOutputs(state, (pj as any).multi)
       store.notifyConsumers(state)
     }
-    if (kind === 'image-batch' && restored) {
+    if (kind === 'image-batch' && restored && !isFourViewNode(node)) {
       const widget = node.widgets?.find((wi: any) => wi.name === 'selected_index')
       const fromDb = Number(latest.picked_index)
       const fromWidget = Number(widget?.value)

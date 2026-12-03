@@ -3,6 +3,7 @@ import { reactive, ref } from 'vue'
 import { autoProxyOutput } from '@/composables/widgets/useProxiedVideoUrl'
 import { claimStageUid, stageInstanceKey } from '@/composables/stages/stageIdentity'
 import { OUTPUT_SLOTS, parseMultiOutputs } from '@/v2/customIo'
+import { FOUR_VIEW_ROLES, fourViewUrls, isFourViewNode } from '@/composables/stages/fourView'
 
 export type StageKind =
   | 'text'
@@ -355,6 +356,7 @@ export const useStageStore = defineStore('comfytv-stage', () => {
     }
     const customRaw = Array.isArray(msg?.custom_outputs) ? msg.custom_outputs[0] : msg?.custom_outputs
     if (customRaw != null) applyCustomOutputs(state, customRaw)
+    syncFourViewOutputs(state)
     const directorClips = Array.isArray(msg?.director_clips)
       ? msg.director_clips[0]
       : msg?.director_clips
@@ -394,8 +396,17 @@ export const useStageStore = defineStore('comfytv-stage', () => {
     while (state.outputs.length <= slot) state.outputs.push(null)
     if (state.outputs[slot] === value) return
     state.outputs[slot] = value
-    if (slot === 0) state.output = value
+    if (slot === 0) {
+      state.output = value
+      syncFourViewOutputs(state)
+    }
     notifyConsumers(state)
+  }
+
+  function syncFourViewOutputs(state: StageState) {
+    if (!isFourViewNode(nodeOf.get(state))) return
+    const urls = fourViewUrls(state.output)
+    FOUR_VIEW_ROLES.forEach((role, i) => { state.outputs[i + 1] = urls[role] })
   }
 
   function setOutputSlots(state: StageState, values: Array<string | null>) {

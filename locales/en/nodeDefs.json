@@ -225,6 +225,9 @@
     "Model3DStage": {
       "display_name": "3D Model Stage"
     },
+    "FourViewStage": {
+      "display_name": "Four Views (Tripo)"
+    },
     "ModelRefineStage": {
       "display_name": "3D Model Refine"
     },
@@ -2221,6 +2224,12 @@
       "0": { "name": "Model" },
       "1": { "name": "UV atlas" }
     }
+  },
+  "ComfyTV_FourViewStage": {
+    "display_name": "Four Views (Tripo)",
+    "description": "Generate four views with Tripo Image to Multiview. Grid: front / right / left / back. Outputs remain front / left / back / right for 3D generation.",
+    "inputs": {"image": {"name": "Reference image"}},
+    "outputs": {"0": {"name": "All four views"}, "1": {"name": "Front"}, "2": {"name": "Left"}, "3": {"name": "Back"}, "4": {"name": "Right"}}
   },
   "ComfyTV_ModelRefineStage": {"display_name": "3D Model Refine", "inputs": {"workflow": {"name": "Workflow"}, "model": {"name": "Model"}}, "outputs": {"0": {"name": "Model"}}},
   "ComfyTV_ModelRetopologyStage": {
