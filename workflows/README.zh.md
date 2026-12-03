@@ -36,7 +36,7 @@ workflows/
 | `storyboard/`  | Storyboard              | Online GPT Storyboard；Local Qwen3 回退 | [README](storyboard/README.zh.md) |
 | `shot-images/` | Shot Images             | Online Qwen Image 3；Flux / Z-Image 回退 | [README](shot-images/README.zh.md) |
 | `material-estimate/` | Material | Online GPT Material Estimate；Qwen3-VL 回退 | [README](material-estimate/README.zh.md) |
-| `model/` | 3D 模型生成 | Tripo、Tripo P2、Meshy、Rodin Gen25，自动适配单图／多图 | [README](model/README.zh.md) |
+| `model/` | 3D 模型生成 | Tripo、Tripo P2、Meshy、Rodin Gen25、Hunyuan3D 3.6（图生／文生） | [README](model/README.zh.md) |
 | `model-refine/` | 3D 模型细化 | Tripo Retopology，保留 GLB／FBX | [README](model-refine/README.zh.md) |
 | `audio-vocal/` `audio-bg/` `timeline/` | 各种 | *暂无内置* | — |
 

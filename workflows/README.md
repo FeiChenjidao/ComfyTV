@@ -36,7 +36,7 @@ The folder name **is** the runner kind — each stage scans only its own folder 
 | `storyboard/`  | Storyboard               | Online GPT Storyboard; Local Qwen3 fallback | [README](storyboard/README.md) |
 | `shot-images/` | Shot Images              | Online Qwen Image 3; Flux / Z-Image fallbacks | [README](shot-images/README.md) |
 | `material-estimate/` | Material | Online GPT Material Estimate; Qwen3-VL fallback | [README](material-estimate/README.md) |
-| `model/` | 3D Model Generation | Tripo, Tripo P2, Meshy and Rodin Gen25; single/multiple references adapt automatically | [README](model/README.md) |
+| `model/` | 3D Model Generation | Tripo, Tripo P2, Meshy, Rodin Gen25 and Hunyuan3D 3.6 (image/text); single/multiple references adapt automatically | [README](model/README.md) |
 | `model-refine/` | 3D Model Refine | Tripo Retopology, preserving GLB / FBX | [README](model-refine/README.md) |
 | `audio-vocal/` `audio-bg/` `timeline/` | various | *not shipped yet* | — |
 

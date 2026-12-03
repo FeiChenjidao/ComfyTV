@@ -82,8 +82,8 @@ import { useWidgetValues } from '@/v2/useWidgetValues'
 
 /** Soft display order only — unknown bound keys still appear (alpha). */
 const ORDER = [
-  'model_version', 'mode', 'material', 'geometry_file_format', 'texture_mode', 'polygon_count',
-  'texture', 'pbr', 'should_remesh', 'should_texture', 'ultra_mode', 'ultra_resolution',
+  'model_version', 'mode', 'generate_type', 'style', 'face_count', 'material', 'geometry_file_format', 'texture_mode', 'polygon_count',
+  'texture', 'pbr', 'bake_lighting', 'should_remesh', 'should_texture', 'ultra_mode', 'ultra_resolution',
   'tier', 'creative', 'mesh_faces', 'mesh_mode', 'is_micro',
   'topology', 'target_polycount', 'symmetry_mode', 'pose_mode', 'texture_prompt', 'texture_resolution', 'output_mode', 'export_uv', 'compress_geometry', 'use_original_alpha', 'bbox_width', 'bbox_height', 'bbox_length', 'height_cm',
   'seed', 'texture_seed', 'negative', 'texture_quality', 'geometry_quality', 'face_limit', 'quad',
@@ -93,7 +93,7 @@ const ORDER = [
 ]
 
 const CHIP_SUMMARY_KEYS = [
-  'model_version', 'mode', 'material', 'texture', 'should_remesh', 'topology',
+  'model_version', 'mode', 'generate_type', 'material', 'texture', 'should_remesh', 'topology',
   'texture_resolution', 'polygon_count',
 ]
 

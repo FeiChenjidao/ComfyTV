@@ -1,0 +1,122 @@
+{
+  "label": "Hunyuan3D 3.6",
+  "order": 40,
+  "description": "Tencent Hunyuan3D 3.6 via Comfy.org API. One front image plus optional left/back/right views to textured or geometry-only GLB.",
+  "result": {
+    "type": "ui_save_url",
+    "node": "6"
+  },
+  "meta": {
+    "prompt_required": false,
+    "operation": "generate",
+    "provider": "hunyuan",
+    "model_image_slots": [
+      "front",
+      "left",
+      "back",
+      "right"
+    ],
+    "input_profile": {
+      "kind": "image_reference",
+      "min_images": 1,
+      "max_images": 4,
+      "supports_single": true,
+      "supports_multiview": true,
+      "slot_roles": [
+        "front",
+        "left",
+        "back",
+        "right"
+      ]
+    },
+    "output_profile": {
+      "kind": "mesh",
+      "formats": [
+        "glb"
+      ]
+    }
+  },
+  "inputs": {
+    "1": {
+      "image": {
+        "from": "upstream_image:annotated[0]",
+        "required": true,
+        "error": "Hunyuan3D needs a front image."
+      }
+    },
+    "2": {
+      "image": {
+        "from": "upstream_image:annotated[1]"
+      }
+    },
+    "3": {
+      "image": {
+        "from": "upstream_image:annotated[2]"
+      }
+    },
+    "4": {
+      "image": {
+        "from": "upstream_image:annotated[3]"
+      }
+    },
+    "5": {
+      "face_count": {
+        "from": "option:face_count",
+        "default": "500000",
+        "cast": "int"
+      },
+      "generate_type": {
+        "from": "option:generate_type",
+        "default": "Normal"
+      },
+      "generate_type.texture_resolution": {
+        "from": "option:texture_resolution",
+        "default": "8k"
+      },
+      "generate_type.pbr": {
+        "from": "option:pbr",
+        "default": "true",
+        "cast": "bool"
+      },
+      "generate_type.bake_lighting": {
+        "from": "option:bake_lighting",
+        "default": "false",
+        "cast": "bool"
+      },
+      "seed": {
+        "from": "option:seed",
+        "default": "random_int31",
+        "cast": "int"
+      }
+    }
+  },
+  "prune_when_missing": [
+    {
+      "when": "upstream_image:value[1]",
+      "drop_upstream_of": [
+        {
+          "node": "5",
+          "input": "image_left"
+        }
+      ]
+    },
+    {
+      "when": "upstream_image:value[2]",
+      "drop_upstream_of": [
+        {
+          "node": "5",
+          "input": "image_back"
+        }
+      ]
+    },
+    {
+      "when": "upstream_image:value[3]",
+      "drop_upstream_of": [
+        {
+          "node": "5",
+          "input": "image_right"
+        }
+      ]
+    }
+  ]
+}

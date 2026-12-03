@@ -1,0 +1,25 @@
+{
+  "5": {
+    "class_type": "TencentHunyuan3D36TextToModelNode",
+    "inputs": {
+      "prompt": "",
+      "style": "none",
+      "face_count": 500000,
+      "generate_type": "Normal",
+      "generate_type.texture_resolution": "8k",
+      "generate_type.pbr": true,
+      "generate_type.bake_lighting": false,
+      "seed": 42
+    }
+  },
+  "6": {
+    "class_type": "SaveGLB",
+    "inputs": {
+      "mesh": [
+        "5",
+        0
+      ],
+      "filename_prefix": "3d/Hunyuan3D_3.6_Text"
+    }
+  }
+}

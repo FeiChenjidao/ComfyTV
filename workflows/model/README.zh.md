@@ -2,11 +2,11 @@
 
 # `model/` 工作流
 
-本目录中的工作流会出现在 **3D Model Stage** 的下拉框里。这里按用户目标归类为“模型生成”，Tripo、Meshy、Rodin 只是不同的 provider 实现。输入一张或多张上游图片（可选文本 / 模型输入），产出一个 3D 资产。Stage 的预览视口能渲染工作流保存的任何格式——网格（`.glb`、`.gltf`、`.obj` 等）、高斯泼溅（`.spz`、`.splat`、`.ksplat`、splat 型 `.ply`）和点云（`.ply`）都支持，所以 mesh、splat、点云工作流共用这一个目录。
+本目录中的工作流会出现在 **3D Model Stage** 的下拉框里。这里按用户目标归类为“模型生成”，Tripo、Meshy、Rodin、Hunyuan3D 只是不同的 provider 实现。输入一张或多张上游图片（可选文本 / 模型输入），产出一个 3D 资产。Stage 的预览视口能渲染工作流保存的任何格式——网格（`.glb`、`.gltf`、`.obj` 等）、高斯泼溅（`.spz`、`.splat`、`.ksplat`、splat 型 `.ply`）和点云（`.ply`）都支持，所以 mesh、splat、点云工作流共用这一个目录。
 
 ## Stage 输入
 
-- **提示词** — 可选；内置图生 3D 工作流都不消费它，但文生 3D 类工作流可以绑定。
+- **提示词** — **Hunyuan3D 3.6 Text** 必填（最多 1024 字符）；内置图生 3D 工作流不消费提示词。
 - **上游图片** — 统一使用 `images.image0`…`images.image4`。每个 preset 的 `meta.input_profile` 声明最大图片数和槽位角色，面板据此隐藏无效槽位；Tripo / Meshy 会按侧面图是否存在自动切单图或多图节点，Rodin 使用 1–5 张参考图。
 - **上游文本 / 模型**（可选）— 供需要参考输入的工作流使用。
 - **自定义参数** — 每个 preset 暴露的质量旋钮（见下）；未暴露的参数一律保持官方模板默认值。
@@ -14,7 +14,7 @@
 ## 你的工作流需要什么
 
 - 末端一个 `SaveGLB`（或任何输出 `ui["3d"]` 结果的保存节点）——splat 管线经 `SplatToFile3D` 到达。
-- 一个 `LoadImage` 承接上游图片。
+- 图生工作流用 `LoadImage` 承接上游图片；文生工作流无需参考图。
 
 自定义工作流见 [docs/custom-workflows.md](../../docs/custom-workflows.md)；逐节点绑定配置：在画布选中 stage 后打开左侧 **ComfyTV** 侧边栏，见 [docs/sidebar-config-editor.md](../../docs/sidebar-config-editor.md)。
 
@@ -27,9 +27,14 @@
 - **Rodin Gen25**（`rodin-gen25.json` + `_preset.json`）— 1–5 张图 → **网格**（`Rodin3D_Gen25_Image` / Rodin Gen-2.5 图生 3D）。Stage 槽位 `images.image0`…`image4` 与 Rodin 节点入口同名一一对应；缺的参考图会 prune。绑定 `material` / `mode` / `polygon_count` / `geometry_file_format` / `texture_mode` / `seed` / `tapose` / `hd_texture` / `texture_delight` / `addon_highpack`。
 - **Meshy**（`meshy-multi.json` + `_preset.json`）— 1 张图 → `MeshyImageToModelNode`；2–4 张 → `MeshyMultiImageToModelNode`（同样按数量自动切换）。`File3DFirst` 取 GLB/FBX。绑定 `seed` / `pbr` 等 Meshy 旋钮。
 
+- **Hunyuan3D 3.6**（`hunyuan3d-3.6.json` + `.api.json` + `_preset.json`）— 腾讯混元 / Comfy.org API。输入正视图，可选左 / 背 / 右视图；槽位 0–3 保持正 / 左 / 背 / 右语义，缺少的侧视图自动移除。默认 Normal 模式、50 万面、8K 纹理、开启 PBR、关闭光照烘焙；Geometry 纯几何模式隐藏纹理参数。面数可调范围为 1000–200 万。每张图至少 128×128。
+- **Hunyuan3D 3.6 Text**（`hunyuan3d-3.6-text.json` + `.api.json` + `_preset.json`）— 文本生成 GLB，使用相同质量参数，另支持六种风格，无需参考图。
+
+Hunyuan 需要 ComfyUI 包含官方 `TencentHunyuan3D36ImageToModelNode` / `TencentHunyuan3D36TextToModelNode`，并配置 Comfy.org API。接口依据见[官方节点定义](https://github.com/Comfy-Org/ComfyUI/blob/master/comfy_api_nodes/nodes_hunyuan3d.py)。种子用于控制是否重新执行；服务端生成具有随机性，相同种子不保证结果相同。Normal 模式将带材质的模型保存为 GLB。默认工作流仍为 Tripo 3.5。
+
 ## 能力归类
 
-- **模型生成**：`ComfyTV.Model3DStage`，当前 provider 是 Tripo、Meshy、Rodin。
+- **模型生成**：`ComfyTV.Model3DStage`，当前 provider 是 Tripo、Meshy、Rodin、Hunyuan3D。
 - **模型细化**：`ComfyTV.ModelRefineStage`，从 `model-refine/` 选择工作流，当前内置 Tripo 重拓扑。旧 `ModelRetopologyStage` 保留兼容。
 - **UV 处理**：`ComfyTV.ModelSmartUVStage`。
 - **材质与网格处理**：`MeshBakeMapsStage`、`MeshOpStage`、`MeshBooleanStage` 等保持独立，因为它们改变的是纹理、拓扑或网格结构。
@@ -39,6 +44,6 @@ Meshy 参数按服务端文档补充核对：`symmetry_mode` 在[单图 API](htt
 
 ## 引用的模型
 
-内置工作流都是 **API**（Tripo / Rodin / Meshy）——不用下本地 3D 扩散模型。Run 前在 ComfyUI 里配好 Comfy Org API。另见 [docs/models.md](../../docs/models.md)。
+内置工作流都是 **API**（Tripo / Rodin / Meshy / Hunyuan3D）——不用下本地 3D 扩散模型。Run 前在 ComfyUI 里配好 Comfy Org API。另见 [docs/models.md](../../docs/models.md)。
 
 

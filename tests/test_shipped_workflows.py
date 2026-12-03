@@ -201,6 +201,8 @@ def test_shipped_model_image_slot_roles_match_bindings():
         "tripo_preset.json": ["front", "left", "back", "right"],
         "tripo-p2_preset.json": ["front", "left", "back", "right"],
         "rodin-gen25_preset.json": ["reference"] * 5,
+        "hunyuan3d-3.6_preset.json": ["front", "left", "back", "right"],
+        "hunyuan3d-3.6-text_preset.json": [],
     }
     for name, roles in expected.items():
         preset_path = WORKFLOWS_DIR / "model" / name
@@ -224,6 +226,7 @@ def test_shipped_model_workflows_declare_capability_and_input_profiles():
         "tripo-p2_preset.json": ("tripo", 1, 4),
         "meshy-multi_preset.json": ("meshy", 1, 4),
         "rodin-gen25_preset.json": ("rodin", 1, 5),
+        "hunyuan3d-3.6_preset.json": ("hunyuan", 1, 4),
     }
     for name, (provider, minimum, maximum) in expected.items():
         preset = json.loads((WORKFLOWS_DIR / "model" / name).read_text(encoding="utf-8"))

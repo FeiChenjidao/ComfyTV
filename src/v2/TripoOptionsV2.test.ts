@@ -181,6 +181,44 @@ describe('TripoOptionsV2', () => {
     vi.restoreAllMocks()
   })
 
+  it('shows Hunyuan 3.6 parameters and hides texture children in Geometry mode', async () => {
+    const rows = [
+      row('face_count', 'face_count', 'INT', { min: 1000, max: 2000000 }, 500000),
+      row('generate_type', 'generate_type', 'COMBO', { values: ['Normal', 'Geometry'] }, 'Normal'),
+      row('generate_type.texture_resolution', 'texture_resolution', 'COMBO', {
+        values: ['2k', '4k', '8k'], dynamic_parent: 'generate_type', dynamic_when: ['Normal'],
+      }, '8k'),
+      row('generate_type.pbr', 'pbr', 'BOOLEAN', {
+        dynamic_parent: 'generate_type', dynamic_when: ['Normal'],
+      }, true),
+      row('generate_type.bake_lighting', 'bake_lighting', 'BOOLEAN', {
+        dynamic_parent: 'generate_type', dynamic_when: ['Normal'],
+      }, false),
+      row('style', 'style', 'COMBO', { values: ['none', 'cartoon', 'cyberpunk'] }, 'none'),
+    ]
+    const { wrapper, node } = await panel(rows, [
+      { name: 'pbr', type: 'toggle', value: true },
+      { name: 'face_limit', type: 'number', value: -1 },
+      { name: 'model_version', type: 'combo', value: 'v3.5-20261108' },
+    ])
+    expect(wrapper.find('[data-option="model_version"]').exists()).toBe(false)
+    expect(wrapper.find('[data-option="face_limit"]').exists()).toBe(false)
+    const faces = wrapper.get('[data-option="face_count"]').getComponent(ComfyTVNumber)
+    expect(faces.props()).toMatchObject({ min: 1000, max: 2000000, modelValue: 500000 })
+    faces.vm.$emit('update:model-value', 9000000)
+    expect(customValues(node).face_count).toBe(2000000)
+    expect(wrapper.get('[data-option="bake_lighting"] .v2-tripo__label').text()).toBe('Bake lighting')
+    await wrapper.get('[data-option="bake_lighting"] input').setValue(true)
+    expect(customValues(node).bake_lighting).toBe(true)
+    wrapper.get('[data-option="generate_type"]').getComponent(ComfyTVSelect).vm.$emit('update:model-value', 'Geometry')
+    await flushPromises()
+    for (const name of ['texture_resolution', 'pbr', 'bake_lighting']) {
+      expect(wrapper.find(`[data-option="${name}"]`).exists()).toBe(false)
+    }
+    expect(customValues(node).generate_type).toBe('Geometry')
+    expect(wrapper.find('[data-option="style"]').exists()).toBe(true)
+  })
+
   it('exposes 3.5 input upscale, clears it on older models, and allows 5M faces', async () => {
     const rows = [
       row('model_version', 'model_version', 'COMBO', {

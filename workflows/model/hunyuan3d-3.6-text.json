@@ -1,0 +1,186 @@
+{
+  "last_node_id": 6,
+  "last_link_id": 5,
+  "nodes": [
+    {
+      "id": 5,
+      "type": "TencentHunyuan3D36TextToModelNode",
+      "pos": [
+        380,
+        100
+      ],
+      "size": [
+        320,
+        300
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "prompt",
+          "type": "STRING",
+          "widget": {
+            "name": "prompt"
+          },
+          "link": null
+        },
+        {
+          "name": "style",
+          "type": "COMBO",
+          "widget": {
+            "name": "style"
+          },
+          "link": null
+        },
+        {
+          "name": "face_count",
+          "type": "INT",
+          "widget": {
+            "name": "face_count"
+          },
+          "link": null
+        },
+        {
+          "name": "generate_type",
+          "type": "COMFY_DYNAMICCOMBO_V3",
+          "widget": {
+            "name": "generate_type"
+          },
+          "link": null
+        },
+        {
+          "name": "seed",
+          "type": "INT",
+          "widget": {
+            "name": "seed"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "GLB",
+          "type": "FILE_3D_GLB",
+          "links": [
+            5
+          ]
+        },
+        {
+          "name": "OBJ",
+          "type": "FILE_3D_OBJ",
+          "links": null
+        },
+        {
+          "name": "texture_image",
+          "type": "IMAGE",
+          "links": null
+        },
+        {
+          "name": "metallic",
+          "type": "IMAGE",
+          "links": null
+        },
+        {
+          "name": "normal",
+          "type": "IMAGE",
+          "links": null
+        },
+        {
+          "name": "roughness",
+          "type": "IMAGE",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "TencentHunyuan3D36TextToModelNode"
+      },
+      "widgets_values": [
+        "",
+        "none",
+        500000,
+        "Normal",
+        "8k",
+        true,
+        false,
+        42,
+        "randomize"
+      ],
+      "widgets_values_named": {
+        "prompt": "",
+        "style": "none",
+        "face_count": 500000,
+        "generate_type": "Normal",
+        "generate_type.texture_resolution": "8k",
+        "generate_type.pbr": true,
+        "generate_type.bake_lighting": false,
+        "seed": 42,
+        "control_after_generate": "randomize"
+      }
+    },
+    {
+      "id": 6,
+      "type": "SaveGLB",
+      "pos": [
+        760,
+        100
+      ],
+      "size": [
+        320,
+        300
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "mesh",
+          "type": "FILE_3D_GLB",
+          "link": 5
+        },
+        {
+          "name": "filename_prefix",
+          "type": "STRING",
+          "widget": {
+            "name": "filename_prefix"
+          },
+          "link": null
+        },
+        {
+          "name": "image",
+          "type": "PREVIEW_3D",
+          "widget": {
+            "name": "image"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "SaveGLB"
+      },
+      "widgets_values": [
+        "3d/Hunyuan3D_3.6_Text",
+        ""
+      ],
+      "widgets_values_named": {
+        "filename_prefix": "3d/Hunyuan3D_3.6_Text",
+        "image": ""
+      }
+    }
+  ],
+  "links": [
+    [
+      5,
+      5,
+      0,
+      6,
+      0,
+      "FILE_3D_GLB"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {},
+  "version": 0.4
+}

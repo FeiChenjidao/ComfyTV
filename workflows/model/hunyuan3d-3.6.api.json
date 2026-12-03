@@ -1,0 +1,63 @@
+{
+  "1": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": ""
+    }
+  },
+  "2": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": ""
+    }
+  },
+  "3": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": ""
+    }
+  },
+  "4": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": ""
+    }
+  },
+  "5": {
+    "class_type": "TencentHunyuan3D36ImageToModelNode",
+    "inputs": {
+      "image": [
+        "1",
+        0
+      ],
+      "image_left": [
+        "2",
+        0
+      ],
+      "image_right": [
+        "4",
+        0
+      ],
+      "image_back": [
+        "3",
+        0
+      ],
+      "face_count": 500000,
+      "generate_type": "Normal",
+      "generate_type.texture_resolution": "8k",
+      "generate_type.pbr": true,
+      "generate_type.bake_lighting": false,
+      "seed": 42
+    }
+  },
+  "6": {
+    "class_type": "SaveGLB",
+    "inputs": {
+      "mesh": [
+        "5",
+        0
+      ],
+      "filename_prefix": "3d/Hunyuan3D_3.6"
+    }
+  }
+}
