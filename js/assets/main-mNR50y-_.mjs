@@ -59547,7 +59547,7 @@ class ArrayStream {
 }
 let sparkPromise = null;
 function loadSpark() {
-  return sparkPromise ?? (sparkPromise = import("./spark.module-CdCNKgI3.mjs"));
+  return sparkPromise ?? (sparkPromise = import("./spark.module-CA1DdrFk.mjs"));
 }
 const MESH_MODEL_EXTENSIONS = [".glb", ".gltf", ".fbx", ".obj", ".stl", ".dae"];
 const SPLAT_MODEL_EXTENSIONS = [".spz", ".splat", ".ksplat"];
@@ -91714,7 +91714,7 @@ const _sfc_main$4T = /* @__PURE__ */ defineComponent({
       }
     });
     const AgentPanelRoot = /* @__PURE__ */ defineAsyncComponent({
-      loader: () => import("./AgentPanelRoot-K599iKX5.mjs"),
+      loader: () => import("./AgentPanelRoot-3v0TbKHJ.mjs"),
       errorComponent: AgentPanelLoadError,
       onError: (error2, _retry, fail) => {
         reportError(error2, { errorType: "agent_panel_load_failure" });
@@ -157000,7 +157000,7 @@ function hostStores() {
   return [...map2.values()];
 }
 async function tokenFromStore(store2) {
-  var _a2, _b2;
+  var _a2, _b2, _c;
   if (!store2) return void 0;
   try {
     const t2 = await ((_a2 = store2.getWorkspaceAuthToken) == null ? void 0 : _a2.call(store2));
@@ -157008,7 +157008,12 @@ async function tokenFromStore(store2) {
   } catch {
   }
   try {
-    const t2 = await ((_b2 = store2.getAuthToken) == null ? void 0 : _b2.call(store2));
+    const t2 = await ((_b2 = store2.getIdToken) == null ? void 0 : _b2.call(store2));
+    if (typeof t2 === "string" && t2) return t2;
+  } catch {
+  }
+  try {
+    const t2 = await ((_c = store2.getAuthToken) == null ? void 0 : _c.call(store2));
     if (typeof t2 === "string" && t2) return t2;
   } catch {
   }
@@ -157037,7 +157042,9 @@ async function resolveAuthToken(api2) {
   } catch {
   }
   try {
-    const t2 = await tokenFromStore(api2.authStoreComposable);
+    const composable = api2.authStoreComposable;
+    const store2 = typeof composable === "function" ? composable(findHostPinia() ?? void 0) : composable;
+    const t2 = await tokenFromStore(store2);
     if (t2) return t2;
   } catch {
   }
@@ -157046,7 +157053,7 @@ async function resolveAuthToken(api2) {
     if (t2) return t2;
   }
   for (const store2 of hostStores()) {
-    if (typeof (store2 == null ? void 0 : store2.getWorkspaceAuthToken) !== "function" && typeof (store2 == null ? void 0 : store2.getAuthToken) !== "function") continue;
+    if (typeof (store2 == null ? void 0 : store2.getWorkspaceAuthToken) !== "function" && typeof (store2 == null ? void 0 : store2.getIdToken) !== "function" && typeof (store2 == null ? void 0 : store2.getAuthToken) !== "function") continue;
     const t2 = await tokenFromStore(store2);
     if (t2) return t2;
   }
@@ -157083,7 +157090,7 @@ async function attachComfyOrgAuth(api2) {
     if (key) api2.apiKey = key;
   }
 }
-async function readComfyOrgAuthSnapshot(api2) {
+async function readComfyOrgAuthSnapshot(api2, options) {
   var _a2;
   if (!api2 || typeof api2 !== "object") return {};
   try {
@@ -157092,15 +157099,15 @@ async function readComfyOrgAuthSnapshot(api2) {
   }
   const attachedToken = typeof api2.authToken === "string" && api2.authToken ? api2.authToken : void 0;
   const attachedKey = typeof api2.apiKey === "string" && api2.apiKey ? api2.apiKey : void 0;
-  const token = attachedToken ?? await resolveAuthToken(api2);
-  const apiKey = attachedKey ?? resolveApiKey();
+  const token = (options == null ? void 0 : options.preferCurrentSession) ? await resolveAuthToken(api2) ?? attachedToken : attachedToken ?? await resolveAuthToken(api2);
+  const apiKey = (options == null ? void 0 : options.preferCurrentSession) ? resolveApiKey() ?? attachedKey : attachedKey ?? resolveApiKey();
   return {
     ...token ? { token } : {},
     ...apiKey ? { apiKey } : {}
   };
 }
 async function comfyOrgExecutionExtraData(api2) {
-  const auth = await readComfyOrgAuthSnapshot(api2);
+  const auth = await readComfyOrgAuthSnapshot(api2, { preferCurrentSession: true });
   return {
     comfy_usage_source: "comfyui-frontend",
     ...auth.token ? { auth_token_comfy_org: auth.token } : {},
@@ -172433,7 +172440,7 @@ function matchingMtlFiles(objFile, objText, resources2) {
 async function parseToObject(file, resources2, manager) {
   const lower = file.name.toLowerCase();
   if (resources2.some((resource) => resource.name.toLowerCase().endsWith(".tga"))) {
-    const { TGALoader } = await import("./TGALoader-BilTHHlE.mjs");
+    const { TGALoader } = await import("./TGALoader-DjSakNfX.mjs");
     manager.addHandler(/\.tga$/i, new TGALoader(manager));
   }
   if (lower.endsWith(".fbx")) {
@@ -172446,7 +172453,7 @@ async function parseToObject(file, resources2, manager) {
     const loader = new OBJLoader2(manager);
     const mtlFiles = matchingMtlFiles(file, text, resources2);
     if (mtlFiles.length) {
-      const { MTLLoader } = await import("./MTLLoader-CZnth2Mf.mjs");
+      const { MTLLoader } = await import("./MTLLoader-Bt0bozin.mjs");
       const mtlText = (await Promise.all(mtlFiles.map((mtl) => mtl.text()))).join("\n");
       const materials = new MTLLoader(manager).parse(mtlText, "");
       materials.preload();
@@ -172455,7 +172462,7 @@ async function parseToObject(file, resources2, manager) {
     return loader.parse(text);
   }
   if (lower.endsWith(".stl")) {
-    const { STLLoader } = await import("./STLLoader-CY5nkUQy.mjs");
+    const { STLLoader } = await import("./STLLoader-zIJUQ69a.mjs");
     const geometry = new STLLoader().parse(await file.arrayBuffer());
     const material = new MeshStandardMaterial({ color: 13421772 });
     const group = new Group();
@@ -172463,7 +172470,7 @@ async function parseToObject(file, resources2, manager) {
     return group;
   }
   if (lower.endsWith(".dae")) {
-    const { ColladaLoader } = await import("./ColladaLoader-BJsCFTUW.mjs");
+    const { ColladaLoader } = await import("./ColladaLoader-Cyx8vBbt.mjs");
     const collada = new ColladaLoader(manager).parse(await file.text(), "");
     if (!(collada == null ? void 0 : collada.scene)) throw new Error(`failed to parse ${file.name}`);
     return collada.scene;
@@ -275464,4 +275471,4 @@ export {
   DropdownMenuRadioItem_default as y,
   DropdownMenuRoot_default as z
 };
-//# sourceMappingURL=main-HitF1hf4.mjs.map
+//# sourceMappingURL=main-mNR50y-_.mjs.map

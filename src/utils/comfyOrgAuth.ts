@@ -1,7 +1,7 @@
 /**
  * Copy the host ComfyUI session onto `api.authToken` / `api.apiKey`.
  *
- * `app.queuePrompt` already sets these from `getWorkspaceAuthToken()` /
+ * `app.queuePrompt` already sets these from the host auth store /
  * `getApiKey()` before calling `api.queuePrompt`. ComfyTV also queues through
  * `api.queuePrompt` directly (stage runs), so those paths need this fill-in —
  * but must not overwrite credentials the host already placed, or API nodes
@@ -42,6 +42,10 @@ async function tokenFromStore(store: any): Promise<string | undefined> {
     if (typeof t === 'string' && t) return t
   } catch { /* store may not expose workspace helper */ }
   try {
+    const t = await store.getIdToken?.()
+    if (typeof t === 'string' && t) return t
+  } catch { /* Firebase may not be ready */ }
+  try {
     const t = await store.getAuthToken?.()
     if (typeof t === 'string' && t) return t
   } catch { /* store may not be ready */ }
@@ -69,7 +73,11 @@ async function resolveAuthToken(api: any): Promise<string | undefined> {
   } catch { /* private / stubbed on some frontends */ }
 
   try {
-    const t = await tokenFromStore(api.authStoreComposable)
+    const composable = api.authStoreComposable
+    const store = typeof composable === 'function'
+      ? composable(findHostPinia() ?? undefined)
+      : composable
+    const t = await tokenFromStore(store)
     if (t) return t
   } catch { /* ignore */ }
 
@@ -80,6 +88,7 @@ async function resolveAuthToken(api: any): Promise<string | undefined> {
   for (const store of hostStores()) {
     if (
       typeof store?.getWorkspaceAuthToken !== 'function'
+      && typeof store?.getIdToken !== 'function'
       && typeof store?.getAuthToken !== 'function'
     ) continue
     const t = await tokenFromStore(store)
@@ -125,7 +134,9 @@ export async function attachComfyOrgAuth(api: any): Promise<void> {
   }
 }
 
-export async function readComfyOrgAuthSnapshot(api: any): Promise<{
+export async function readComfyOrgAuthSnapshot(api: any, options?: {
+  preferCurrentSession?: boolean
+}): Promise<{
   token?: string
   apiKey?: string
 }> {
@@ -139,8 +150,15 @@ export async function readComfyOrgAuthSnapshot(api: any): Promise<{
   const attachedKey = typeof api.apiKey === 'string' && api.apiKey
     ? api.apiKey
     : undefined
-  const token = attachedToken ?? await resolveAuthToken(api)
-  const apiKey = attachedKey ?? resolveApiKey(api)
+  // Standalone stage runs bypass app.queuePrompt, which normally reads the
+  // current workspace login before every submission. api.authToken/apiKey can
+  // still hold credentials from an earlier login or workspace.
+  const token = options?.preferCurrentSession
+    ? await resolveAuthToken(api) ?? attachedToken
+    : attachedToken ?? await resolveAuthToken(api)
+  const apiKey = options?.preferCurrentSession
+    ? resolveApiKey(api) ?? attachedKey
+    : attachedKey ?? resolveApiKey(api)
   return {
     ...(token ? { token } : {}),
     ...(apiKey ? { apiKey } : {}),
@@ -148,7 +166,7 @@ export async function readComfyOrgAuthSnapshot(api: any): Promise<{
 }
 
 export async function comfyOrgExecutionExtraData(api: any): Promise<Record<string, string>> {
-  const auth = await readComfyOrgAuthSnapshot(api)
+  const auth = await readComfyOrgAuthSnapshot(api, { preferCurrentSession: true })
   return {
     comfy_usage_source: 'comfyui-frontend',
     ...(auth.token ? { auth_token_comfy_org: auth.token } : {}),
