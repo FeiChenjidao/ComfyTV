@@ -181,6 +181,29 @@ describe('TripoOptionsV2', () => {
     vi.restoreAllMocks()
   })
 
+  it('exposes 3.5 input upscale, clears it on older models, and allows 5M faces', async () => {
+    const rows = [
+      row('model_version', 'model_version', 'COMBO', {
+        values: ['v3.5-20261108', 'v3.1-20260211', 'v3.0-20250812'],
+      }, 'v3.5-20261108'),
+      row('upscale', 'upscale', 'BOOLEAN', { default: false }, false),
+      row('face_limit', 'face_limit', 'INT', { min: -1, max: 5_000_000 }, -1),
+    ]
+    const { wrapper, node } = await panel(rows)
+    expect(wrapper.get('[data-option="upscale"] .v2-tripo__label').text()).toBe('Upscale input image')
+    await wrapper.get('[data-option="upscale"] input').setValue(true)
+    expect(customValues(node).upscale).toBe(true)
+    const faces = wrapper.get('[data-option="face_limit"]').getComponent(ComfyTVNumber)
+    expect(faces.props('max')).toBe(5_000_000)
+    faces.vm.$emit('update:model-value', 4_700_000)
+    expect(customValues(node).face_limit).toBe(4_700_000)
+    wrapper.get('[data-option="model_version"]').getComponent(ComfyTVSelect)
+      .vm.$emit('update:model-value', 'v3.1-20260211')
+    await flushPromises()
+    expect(wrapper.find('[data-option="upscale"]').exists()).toBe(false)
+    expect(customValues(node).upscale).toBe(false)
+  })
+
   it('keeps pinned Meshy symmetry out of the panel and labels the empty pose', async () => {
     const rows = [...meshy, row('symmetry_mode', 'literal:auto', 'COMBO', {
       values: ['auto', 'on', 'off'],

@@ -276,7 +276,7 @@ export const V2_CSS_PANELS = `
   padding: 0 2px;
 }
 .v2-error__x:hover { color: #fecaca; }
-.v2-meta-host { flex: none; }
+.v2-meta-host { flex: none; contain: inline-size; }
 .v2-handle .v2-id {
   display: none;
   flex: none;
@@ -311,6 +311,7 @@ export const V2_CSS_PANELS = `
 .v2-collapse__info {
   display: none;
   flex: 1;
+  width: 0;
   min-width: 0;
   white-space: nowrap;
   overflow: hidden;

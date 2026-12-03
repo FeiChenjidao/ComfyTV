@@ -2,7 +2,7 @@
   <template v-for="(item, i) in items" :key="itemKey(item, i)">
     <div v-if="isSep(item)" class="v2-toolbar__sep" />
     <button
-      v-else
+      v-else-if="isToolbarAction(item)"
       type="button"
       :class="btnClass(item)"
       :disabled="!!disabled?.[item.id]"

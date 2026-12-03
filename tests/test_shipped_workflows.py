@@ -269,6 +269,37 @@ def test_shipped_model_versions_are_valid_stage_values():
             )
 
 
+def test_tripo_35_version_and_upscale_match_both_generation_branches():
+    workflow = json.loads((WORKFLOWS_DIR / "model/tripo.json").read_text(encoding="utf-8"))
+    preset = json.loads((WORKFLOWS_DIR / "model/tripo_preset.json").read_text(encoding="utf-8"))
+    for node_id in (47, 48):
+        node = next(n for n in workflow["nodes"] if n["id"] == node_id)
+        named = node["widgets_values_named"]
+        assert node["widgets_values"][0] == named["model_version"] == "v3.5-20261108"
+        assert node["widgets_values"][-1] is named["upscale"] is False
+        assert any(i["name"] == "upscale" for i in node["inputs"])
+        bindings = preset["inputs"][str(node_id)]
+        assert bindings["model_version"]["default"] == named["model_version"]
+        assert bindings["upscale"] == {"from": "option:upscale", "default": "false", "cast": "bool"}
+
+
+def test_online_provider_model_defaults_match_gui_api_and_panel_bindings():
+    expected = {
+        "text/online-gpt-text": ("1", "gpt-6.2-sol"),
+        "storyboard/online-gpt-storyboard": ("1", "gpt-6.2-sol"),
+        "material-estimate/online-gpt-material": ("2", "gpt-6.2-sol"),
+        "cutout/birefnet-cutout": ("22", "RMBG3"),
+    }
+    for stem, (node_id, model) in expected.items():
+        gui = json.loads((WORKFLOWS_DIR / f"{stem}.json").read_text(encoding="utf-8"))
+        api = json.loads((WORKFLOWS_DIR / f"{stem}.api.json").read_text(encoding="utf-8"))
+        preset = json.loads((WORKFLOWS_DIR / f"{stem}_preset.json").read_text(encoding="utf-8"))
+        node = next(n for n in gui["nodes"] if str(n["id"]) == node_id)
+        assert node["widgets_values_named"]["model"] == api[node_id]["inputs"]["model"] == model
+        assert model in node["widgets_values"]
+        assert preset["inputs"][node_id]["model"] == {"from": "option:model", "default": model}
+
+
 def test_tripo_p2_branch_selector_is_pinned_and_not_bound_as_model_version():
     preset_path = WORKFLOWS_DIR / "model" / "tripo-p2_preset.json"
     preset = json.loads(preset_path.read_text(encoding="utf-8"))
@@ -277,7 +308,7 @@ def test_tripo_p2_branch_selector_is_pinned_and_not_bound_as_model_version():
         assert preset["inputs"][node_id]["model"] == {"from": "literal:P2"}
 
     assert not list(_bound_defaults(preset, "option:model_version"))
-    assert preset["meta"]["option_enums"]["model_version"][0] == "v3.1-20260211"
+    assert preset["meta"]["option_enums"]["model_version"][0] == "v3.5-20261108"
     assert "P2" not in preset["meta"]["option_enums"]["model_version"]
 
 

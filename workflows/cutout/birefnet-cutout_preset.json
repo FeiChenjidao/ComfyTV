@@ -2,9 +2,14 @@
   "label": "Online Bria Cutout",
   "order": 1,
   "is_default": true,
-  "description": "Online background removal through Bria. Returns a transparent PNG without downloading or loading a local segmentation model.",
-  "result": { "type": "ui_save_url", "node": "18" },
-  "meta": { "prompt_required": false },
+  "description": "Online background removal through Bria RMBG3. Returns a transparent PNG without downloading or loading a local segmentation model.",
+  "result": {
+    "type": "ui_save_url",
+    "node": "18"
+  },
+  "meta": {
+    "prompt_required": false
+  },
   "inputs": {
     "17": {
       "image": {
@@ -14,7 +19,15 @@
       }
     },
     "22": {
-      "seed": { "from": "option:seed", "default": "random_int31", "cast": "int" }
+      "seed": {
+        "from": "option:seed",
+        "default": "random_int31",
+        "cast": "int"
+      },
+      "model": {
+        "from": "option:model",
+        "default": "RMBG3"
+      }
     }
   }
 }

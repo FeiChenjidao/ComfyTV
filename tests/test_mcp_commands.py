@@ -12,13 +12,13 @@ from aiohttp.test_utils import TestClient, TestServer
 def clean_state():
     from ComfyTV.api.canvas_state import clear_canvas_state
     from ComfyTV.api.mcp import _reset_activity
-    from ComfyTV.api.mcp_commands import clear_pending
+    from ComfyTV.api.mcp_commands import RELAY
     clear_canvas_state()
-    clear_pending()
+    RELAY.clear()
     _reset_activity()
     yield
     clear_canvas_state()
-    clear_pending()
+    RELAY.clear()
     _reset_activity()
 
 
@@ -90,10 +90,10 @@ class TestCommandRegistry:
         assert await task == {"graph_node_id": "7", "uid": "u-7"}
 
     async def test_submit_times_out_without_a_tab(self, client, sent):
-        from ComfyTV.api.mcp_commands import pending_count, submit_command
+        from ComfyTV.api.mcp_commands import RELAY, submit_command
         with pytest.raises(ValueError, match="no ComfyTV page"):
             await submit_command("run_stage", {"node": "1"}, timeout=0.05)
-        assert pending_count() == 0
+        assert not RELAY.pending
 
     async def test_frontend_error_becomes_value_error(self, client, sent):
         from ComfyTV.api.mcp_commands import submit_command
@@ -107,6 +107,15 @@ class TestCommandRegistry:
         })
         with pytest.raises(ValueError, match="stage 9 not found"):
             await task
+
+    async def test_non_object_result_is_kept(self, client, sent):
+        from ComfyTV.api.mcp_commands import submit_command
+        task = asyncio.ensure_future(submit_command("get_canvas", {}, timeout=5.0))
+        await asyncio.sleep(0)
+        await client.post("/comfytv/mcp_command_result", json={
+            "command_id": sent[0][1]["id"], "ok": True, "result": ["a", "b"],
+        })
+        assert await task == {"result": ["a", "b"]}
 
     async def test_unknown_result_is_ignored(self, client):
         resp = await client.post("/comfytv/mcp_command_result", json={
@@ -349,3 +358,31 @@ class TestServersTool:
         out = _tool_json(await _call_tool(client, "servers"))
         entry = next(s for s in out["servers"] if s["id"] == row["id"])
         assert entry["status"] is None
+
+
+class TestSyncedHardening:
+    async def test_command_goes_only_to_the_mirroring_tab(self, client, monkeypatch):
+        import server
+        from ComfyTV.api import mcp_commands
+        calls: list[tuple[str, object]] = []
+        monkeypatch.setattr(server.PromptServer.instance, "send_sync",
+                            lambda event, data, sid=None: calls.append((event, sid)))
+        monkeypatch.setattr(mcp_commands, "get_mirror_client_id", lambda _pid: "tab-9")
+        with pytest.raises(ValueError, match="check get_canvas before retrying|no ComfyTV page"):
+            await mcp_commands.submit_command("run_stage", {"node": "1"}, timeout=0.05)
+        assert calls == [("comfytv-mcp-command", "tab-9")]
+
+    async def test_result_body_must_be_an_object(self, client):
+        resp = await client.post("/comfytv/mcp_command_result", json=["not", "an", "object"])
+        assert resp.status == 400
+
+    async def test_only_a_real_chat_unlocks_the_bot_tools(self, client):
+        from ComfyTV import storage
+
+        async def tool_names(query: str) -> set[str]:
+            resp = await client.post(f"/comfytv/mcp{query}", json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
+            return {t["name"] for t in (await resp.json())["result"]["tools"]}
+
+        chat = storage.create_bot_chat(provider="claude-code")
+        assert "ask_user" in await tool_names(f"?bot_chat={chat['id']}")
+        assert "ask_user" not in await tool_names("?bot_chat=forged")

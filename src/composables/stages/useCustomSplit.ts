@@ -1,4 +1,4 @@
-import { computed, onScopeDispose, ref, watch } from 'vue'
+import { computed, onScopeDispose, ref, watch, type Ref } from 'vue'
 
 import type { LGraphNode } from '@/lib/comfyApp'
 import { useStageStore, type StageState } from '@/stores/stageStore'
@@ -323,7 +323,7 @@ export function findModel3DFaceSlot(node: any, face: string): number {
 }
 
 export function cellOverlayStyle(
-  cell: SplitCell,
+  cell: Pick<SplitCell, 'x' | 'y' | 'w' | 'h'>,
   d: DisplayedImage,
   natW: number,
   natH: number,
@@ -431,32 +431,11 @@ function sameSplits(a: number[], b: number[]): boolean {
   return true
 }
 
-export function useCustomSplit(node: LGraphNode, state: StageState, publish = true) {
-  const store = useStageStore()
-
-  const sourceImageUrl = computed<string | null>(() => {
-    const inp = state.inputs.find(i => i.slot === 'image')
-    return inp && inp.source === 'upstream' && inp.content ? inp.content : null
-  })
-
-  const vSplits = ref<number[]>(parseSplits(readWidgetStr(node, 'v_splits', ''), DEFAULT_V_SPLITS))
-  const hSplits = ref<number[]>(parseSplits(readWidgetStr(node, 'h_splits', ''), DEFAULT_H_SPLITS))
+export function useSplitLines(vSplits: Ref<number[]>, hSplits: Ref<number[]>) {
   const selected = ref<SelectedSplit | null>(null)
-  const annotating = ref(false)
-  const selectedFace = ref<FaceLabel>(FACE_LABELS[0])
-
   const cellCount = computed(() => (vSplits.value.length + 1) * (hSplits.value.length + 1))
-  const cellLabels = ref<string[]>(parseCellLabels(
-    readWidgetStr(node, 'cell_labels', ''), cellCount.value))
   const canAddV = computed(() => vSplits.value.length < MAX_SPLITS)
   const canAddH = computed(() => hSplits.value.length < MAX_SPLITS)
-
-  function syncLabels(count: number) {
-    const next = resizeCellLabels(cellLabels.value, count)
-    if (next.length === cellLabels.value.length
-        && next.every((v, i) => v === cellLabels.value[i])) return
-    cellLabels.value = next
-  }
 
   function applyV(next: number[] | null) {
     if (!next) return
@@ -496,6 +475,63 @@ export function useCustomSplit(node: LGraphNode, state: StageState, publish = tr
     selected.value = null
   }
 
+  let lineDrag: SplitDrag | null = null
+
+  function beginLineDrag(axis: SplitAxis, index: number, clientX: number, clientY: number, image: ScreenRect) {
+    const splits = axis === 'v' ? vSplits.value : hSplits.value
+    const startT = splits[index]
+    const span = axis === 'v' ? image.width : image.height
+    if (startT == null || !(span > 0)) return false
+    selectSplit(axis, index)
+    lineDrag = {
+      axis,
+      index,
+      startT,
+      startClient: axis === 'v' ? clientX : clientY,
+      span,
+    }
+    return true
+  }
+
+  function moveLineDrag(clientX: number, clientY: number) {
+    if (!lineDrag) return
+    setSplit(lineDrag.axis, lineDrag.index, splitDelta(lineDrag, clientX, clientY))
+  }
+
+  function endLineDrag() {
+    lineDrag = null
+  }
+
+  return {
+    vSplits, hSplits, selected, selectSplit, setSplit, addV, addH, removeSelected,
+    beginLineDrag, moveLineDrag, endLineDrag, canAddV, canAddH, cellCount, applyV, applyH,
+  }
+}
+
+export function useCustomSplit(node: LGraphNode, state: StageState, publish = true) {
+  const store = useStageStore()
+
+  const sourceImageUrl = computed<string | null>(() => {
+    const inp = state.inputs.find(i => i.slot === 'image')
+    return inp && inp.source === 'upstream' && inp.content ? inp.content : null
+  })
+
+  const vSplits = ref<number[]>(parseSplits(readWidgetStr(node, 'v_splits', ''), DEFAULT_V_SPLITS))
+  const hSplits = ref<number[]>(parseSplits(readWidgetStr(node, 'h_splits', ''), DEFAULT_H_SPLITS))
+  const { applyV, applyH, ...lines } = useSplitLines(vSplits, hSplits)
+  const { cellCount } = lines
+  const annotating = ref(false)
+  const selectedFace = ref<FaceLabel>(FACE_LABELS[0])
+  const cellLabels = ref<string[]>(parseCellLabels(
+    readWidgetStr(node, 'cell_labels', ''), cellCount.value))
+
+  function syncLabels(count: number) {
+    const next = resizeCellLabels(cellLabels.value, count)
+    if (next.length === cellLabels.value.length
+        && next.every((v, i) => v === cellLabels.value[i])) return
+    cellLabels.value = next
+  }
+
   function toggleAnnotating() {
     annotating.value = !annotating.value
   }
@@ -525,32 +561,6 @@ export function useCustomSplit(node: LGraphNode, state: StageState, publish = tr
     await run()
     const { spawnModel3DFromCustomSplit } = await import('@/composables/stages/spawnFollowUp')
     return spawnModel3DFromCustomSplit(node)
-  }
-
-  let lineDrag: SplitDrag | null = null
-
-  function beginLineDrag(axis: SplitAxis, index: number, clientX: number, clientY: number, image: ScreenRect) {
-    const splits = axis === 'v' ? vSplits.value : hSplits.value
-    const startT = splits[index]
-    const span = axis === 'v' ? image.width : image.height
-    if (startT == null || !(span > 0)) return
-    selectSplit(axis, index)
-    lineDrag = {
-      axis,
-      index,
-      startT,
-      startClient: axis === 'v' ? clientX : clientY,
-      span,
-    }
-  }
-
-  function moveLineDrag(clientX: number, clientY: number) {
-    if (!lineDrag) return
-    setSplit(lineDrag.axis, lineDrag.index, splitDelta(lineDrag, clientX, clientY))
-  }
-
-  function endLineDrag() {
-    lineDrag = null
   }
 
   function readFromWidgets() {
@@ -680,11 +690,7 @@ export function useCustomSplit(node: LGraphNode, state: StageState, publish = tr
 
   return {
     sourceImageUrl,
-    vSplits, hSplits,
-    selected, selectSplit, setSplit,
-    addV, addH, removeSelected,
-    beginLineDrag, moveLineDrag, endLineDrag,
-    canAddV, canAddH, cellCount,
+    ...lines,
     splitting,
     FACE_LABELS,
     cellLabels, annotating, selectedFace,

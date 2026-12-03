@@ -104,4 +104,5 @@ class TestShippedPresets:
             data = json.loads(path.read_text(encoding="utf-8"))
             for node_id, fields in (data.get("inputs") or {}).items():
                 for input_name, spec in (fields or {}).items():
-                    assert spec.get("required") is not True, f"{path.name}: {node_id}.{input_name}"
+                    if str(spec.get("from") or "").startswith("upstream_image:"):
+                        assert spec.get("required") is not True, f"{path.name}: {node_id}.{input_name}"

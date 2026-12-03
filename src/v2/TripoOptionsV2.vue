@@ -87,7 +87,7 @@ const ORDER = [
   'tier', 'creative', 'mesh_faces', 'mesh_mode', 'is_micro',
   'topology', 'target_polycount', 'symmetry_mode', 'pose_mode', 'texture_prompt', 'texture_resolution', 'output_mode', 'export_uv', 'compress_geometry', 'use_original_alpha', 'bbox_width', 'bbox_height', 'bbox_length', 'height_cm',
   'seed', 'texture_seed', 'negative', 'texture_quality', 'geometry_quality', 'face_limit', 'quad',
-  'smart_low_poly', 'auto_size', 'orientation', 'texture_alignment',
+  'smart_low_poly', 'auto_size', 'upscale', 'orientation', 'texture_alignment',
   'enable_image_autofix', 'tapose', 'hd_texture', 'texture_delight', 'addon_highpack',
   'bake',
 ]
@@ -162,8 +162,14 @@ function rawOptionValue(name: string): unknown {
 const allNames = computed(() => {
   void metaByKey.value
   for (const k of Object.keys(values)) void values[k]
-  return names.value.filter(n => metaByKey.value.has(n))
+  return names.value.filter(n => metaByKey.value.has(n) && (n !== 'upscale' || supportsInputUpscale.value))
 })
+
+// The native node exposes this toggle for all versions, but Tripo accepts it only on 3.5.
+const supportsInputUpscale = computed(() => String(rawOptionValue('model_version') ?? '').startsWith('v3.5-'))
+watch([supportsInputUpscale, metaByKey], ([supported]) => {
+  if (!supported && metaByKey.value.has('upscale')) writeVal('upscale', false)
+}, { flush: 'post', immediate: true })
 
 function kind(name: string): 'combo' | 'number' | 'toggle' | 'text' {
   void metaByKey.value

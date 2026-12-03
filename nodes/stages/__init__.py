@@ -11,7 +11,7 @@ from .edits import (
     UpscaleStage, OutpaintStage, InpaintStage, ImageEditStage,
     EraseStage, CutoutStage, CropStage, RotateStage, MirrorStage,
     ColorGradeStage,
-    GridSplitStage, CustomSplitStage, ImagesSplitStage, ImageMergeStage, CompareStage, RelightStage,
+    ImageConcatStage, GridSplitStage, CustomSplitStage, ImagesSplitStage, ImageMergeStage, CompareStage, RelightStage,
     MultiangleStage, LayerSeparationStage,
 )
 from .timeline import (
@@ -141,7 +141,7 @@ def stage_classes() -> list:
         MultiangleStage, RelightStage, LayerSeparationStage,
         UpscaleStage, OutpaintStage, InpaintStage, ImageEditStage,
         EraseStage, CutoutStage, CropStage,
-        RotateStage, MirrorStage, ColorGradeStage, CompareStage, GridSplitStage,
+        RotateStage, MirrorStage, ColorGradeStage, CompareStage, GridSplitStage, ImageConcatStage,
         CustomSplitStage, ImagesSplitStage, ImageMergeStage,
         VideoExtractFrameStage, VideoFramesStage, VideoToFramesStage,
         VideoClipStage, VideoCropStage, VideoConcatStage, VideoResizeStage,
@@ -211,7 +211,7 @@ def registered_stage_names() -> set[str]:
 
 
 def _ensure_hidden_pnginfo(cls) -> None:
-    if getattr(cls, "_comfytv_pnginfo_hidden", False):
+    if cls.__dict__.get("_comfytv_pnginfo_hidden", False):
         return
     orig = cls.define_schema
 

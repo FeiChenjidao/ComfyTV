@@ -56,7 +56,7 @@ class TestSchemaDefinitions:
         "ImageEditStage", "LayerSeparationStage", "RelightStage",
         "MultiangleStage", "CutoutStage", "CropStage", "RotateStage",
         "MirrorStage", "CompareStage", "GridSplitStage", "CustomSplitStage",
-        "ImagesSplitStage", "ImageMergeStage",
+        "ImagesSplitStage", "ImageMergeStage", "ImageConcatStage",
         # Panorama
         "PanoramaStage", "PanoramaCurrentViewStage", "PanoramaMultiViewStage",
         # Timeline
@@ -277,7 +277,7 @@ class TestLoaderExecute:
         from ComfyTV.nodes.stages.material import MaterialStage
         out = asyncio.run(MaterialStage.execute(project_id="default",
                                                 material_state=""))
-        assert out.values[0] == "{}"
+        assert json.loads(out.values[0]) == {"version": 1}
 
     def test_extract_material_json(self):
         from ComfyTV.nodes.stages.material import _extract_material_json
@@ -426,7 +426,7 @@ class TestEditStageExecute:
     async def test_inpaint(self, reset_db):
         from ComfyTV.nodes.stages.edits import InpaintStage
         out = await InpaintStage.execute(project_id="default", main_prompt="x",
-                                         image="/view?filename=a.png",
+                                         images={"image0": "/view?filename=a.png"},
                                          mask_data="data:image/png;base64,xxx")
         assert out.values[0]
 
@@ -464,6 +464,22 @@ class TestEditStageExecute:
                                          image="/view?filename=b.png",
                                          mask_data="")
         assert out.values[0] == "/view?filename=b.png"
+
+    @pytest.mark.asyncio
+    async def test_inpaint_keeps_legacy_image_and_accepts_references(self, monkeypatch):
+        from ComfyTV.nodes.stages import model_edits
+
+        async def capture(*args, **kwargs):
+            return kwargs["upstream"]["images"]
+
+        monkeypatch.setattr(model_edits, "run_stage_workflow", capture)
+        legacy = await model_edits.InpaintStage.execute(image="/legacy.png", mask_data="mask")
+        assert legacy == ["/legacy.png"]
+        references = await model_edits.InpaintStage.execute(
+            images={"images.image0": "/source.png", "images.image1": "/reference.png"},
+            mask_data="mask",
+        )
+        assert references == ["/source.png", "/reference.png"]
 
     @pytest.mark.asyncio
     async def test_image_edit(self, reset_db):
@@ -555,6 +571,15 @@ class TestTransformStageExecute:
         data = json.loads(out.values[0])
         assert data["images"] == ["/view?filename=a.png"]
         assert out.values[1] == "/view?filename=a.png"
+
+    def test_image_concat_passes_first_image(self, reset_db):
+        from ComfyTV.nodes.stages.edits import ImageConcatStage
+        out = ImageConcatStage.execute(project_id="default",
+                                       images={"images.image0": "", "images.image1": "/view?b"})
+        assert out.values[0] == "/view?b"
+        batch = json.dumps({"images": [{"index": "1", "image_url": "/view?c"}]})
+        out = ImageConcatStage.execute(project_id="default", batch=batch, images=None)
+        assert out.values[0] == "/view?c"
 
     def test_compare(self, reset_db):
         from ComfyTV.nodes.stages.edits import CompareStage

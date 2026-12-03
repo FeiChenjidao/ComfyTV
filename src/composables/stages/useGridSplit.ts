@@ -11,7 +11,12 @@ const MIN_GRID = 1
 const MAX_GRID = 10
 const MIN_BORDER = 0
 
+export const GRID_SPLIT_PRESETS = [[1, 2], [2, 1], [2, 2], [2, 3], [3, 3]] as const
 export const MIN_DIVIDER_PX = 2
+
+export function clampGridCount(value: number): number {
+  return Math.max(MIN_GRID, Math.min(MAX_GRID, Math.round(Number.isFinite(value) ? value : MIN_GRID)))
+}
 
 export interface DisplayedImage {
   w: number
@@ -79,22 +84,40 @@ export function dividerBands(
         })
 }
 
-export function gridCells(width: number, height: number, rows: number, cols: number, border: number, outer: boolean) {
+function gridAxis(size: number, count: number, border: number, outer: boolean) {
   const margin = outer ? border : 0
-  const cellW = Math.floor((width - (cols - 1) * border - 2 * margin) / cols)
-  const cellH = Math.floor((height - (rows - 1) * border - 2 * margin) / rows)
-  if (!(cellW > 0 && cellH > 0)) return []
-  return Array.from({ length: rows * cols }, (_, index) => {
-    const row = Math.floor(index / cols)
-    const col = index % cols
-    return {
-      x: margin + col * (cellW + border),
-      y: margin + row * (cellH + border),
-      w: cellW,
-      h: cellH,
-      label: `R${row + 1}C${col + 1}`,
-    }
-  })
+  const cell = Math.floor((size - (count - 1) * border - 2 * margin) / count)
+  return { margin, cell, end: margin + count * cell + (count - 1) * border }
+}
+
+export function gridDividerPositions(size: number, count: number, border: number, outer: boolean): number[] {
+  const { margin, cell } = gridAxis(size, count, border, outer)
+  return Array.from({ length: count - 1 }, (_, i) =>
+    cell > 0 ? (margin + (i + 1) * (cell + border) - border / 2) / size : (i + 1) / count)
+}
+
+export type GridDividers = Partial<Record<'v' | 'h', number[]>>
+
+function gridSpans(size: number, count: number, border: number, outer: boolean, dividers?: number[]) {
+  const { margin, cell, end } = gridAxis(size, count, border, outer)
+  if (!dividers) {
+    return cell > 0 ? Array.from({ length: count }, (_, i) => ({ start: margin + i * (cell + border), length: cell })) : []
+  }
+  const centers = dividers.map(position => position * size)
+  const starts = [margin, ...centers.map(center => Math.round(center + border / 2))]
+  const ends = [...centers.map(center => Math.round(center - border / 2)), cell > 0 ? end : size - margin]
+  return starts.map((start, i) => ({ start, length: ends[i]! - start }))
+}
+
+export function gridCells(
+  width: number, height: number, rows: number, cols: number, border: number, outer: boolean, dividers: GridDividers = {},
+) {
+  const xs = gridSpans(width, cols, border, outer, dividers.v)
+  const ys = gridSpans(height, rows, border, outer, dividers.h)
+  if (xs.some(span => span.length <= 0) || ys.some(span => span.length <= 0)) return []
+  return ys.flatMap((y, row) => xs.map((x, col) => ({
+    x: x.start, y: y.start, w: x.length, h: y.length, label: `R${row + 1}C${col + 1}`,
+  })))
 }
 
 export function useGridSplit(node: LGraphNode, state: StageState, publish = true) {
@@ -105,14 +128,14 @@ export function useGridSplit(node: LGraphNode, state: StageState, publish = true
     return inp && inp.source === 'upstream' && inp.content ? inp.content : null
   })
 
-  const rows = ref<number>(readWidgetNum(node, 'rows', 2))
-  const cols = ref<number>(readWidgetNum(node, 'cols', 2))
+  const rows = ref(clampGridCount(readWidgetNum(node, 'rows', 2)))
+  const cols = ref(clampGridCount(readWidgetNum(node, 'cols', 2)))
   const border = ref<number>(Math.max(MIN_BORDER, readWidgetNum(node, 'border', 0)))
   const outerBorder = ref<boolean>(!!getWidget(node, 'outer_border')?.value)
 
   function setGrid(r: number, c: number) {
-    rows.value = Math.max(MIN_GRID, Math.min(MAX_GRID, r))
-    cols.value = Math.max(MIN_GRID, Math.min(MAX_GRID, c))
+    rows.value = clampGridCount(r)
+    cols.value = clampGridCount(c)
   }
 
   function setBorder(v: number) {

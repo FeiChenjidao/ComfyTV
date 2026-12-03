@@ -104,6 +104,14 @@ export function createStageRun(opts: {
 
     if (
       autoPicker
+      && node.comfyClass === 'ComfyTV.ImageEditStage'
+      && !outputHasLinks(node, 0)
+    ) {
+      spawnConsumingNode(node, 'ComfyTV.ImagePickerStage', 'batch')
+    }
+
+    if (
+      autoPicker
       && node.comfyClass === 'ComfyTV.VideoStage'
       && !outputHasLinks(node, 0)
     ) {
@@ -149,7 +157,7 @@ export function createStageRun(opts: {
 
       if (isBridgeIn) {
         ;(pm as any).__comfytvOwnRun = true
-        const queueResp = await a.api.queuePrompt(0, pm, { partialExecutionTargets: [targetId] })
+        const queueResp = await a.api.queuePrompt(0, pm, { partialExecutionTargets: [targetId], previewMethod: a.extensionManager?.setting?.get?.('Comfy.Execution.PreviewMethod') })
         state.runPromptId = queueResp?.prompt_id ? String(queueResp.prompt_id) : null
         return
       }
@@ -259,6 +267,7 @@ export function createStageRun(opts: {
     state.runPromptId = null
     clearWatchdog()
     if (state.running) state.running = false
+    store.setLivePreview(state, null)
   }
 
   const onStatus = async (d: any) => {
@@ -368,6 +377,11 @@ export function createStageRun(opts: {
     }
   }
 
+  const onPreview = (blob: Blob) => {
+    if (!state.running || state.runJobId) return
+    store.setLivePreview(state, URL.createObjectURL(blob))
+  }
+
   const nodeRunHandlers = {
     getNodeId: () => String(node.id),
     getStageUid: () => stageInstanceKey(node),
@@ -379,6 +393,7 @@ export function createStageRun(opts: {
     onStatus,
     onRemoteJob,
     onStageRun,
+    onPreview,
   }
   executionStore.registerNodeHandlers(nodeRunHandlers)
 
@@ -401,6 +416,7 @@ export function createStageRun(opts: {
   const dispose = () => {
     executionStore.unregisterNodeHandlers(nodeRunHandlers)
     clearWatchdog()
+    store.setLivePreview(state, null)
   }
 
   return { onRunRequest, onCancelRequest, registerPreRun, dispose }

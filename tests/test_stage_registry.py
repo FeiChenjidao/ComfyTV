@@ -11,6 +11,7 @@ def registered():
 
 
 def test_registry_and_stage_meta_only_differ_by_the_documented_sets(registered):
+    pytest.importorskip("torch")
     from ComfyTV.nodes.bridges import ALL_BRIDGES
     from ComfyTV.nodes.stages.common.meta import (
         NON_STAGE_NODES, PENDING_STAGES, STAGE_META,
@@ -22,7 +23,9 @@ def test_registry_and_stage_meta_only_differ_by_the_documented_sets(registered):
 
 
 def test_every_registered_stage_builds_a_schema(registered):
+    pytest.importorskip("torch")
     from ComfyTV.nodes.bridges import ALL_BRIDGES
+    from ComfyTV.nodes.stages.common.meta import NON_STAGE_NODES
     bridge_names = {c.__name__ for c in ALL_BRIDGES}
     broken = {}
     for name, cls in registered.items():
@@ -34,7 +37,7 @@ def test_every_registered_stage_builds_a_schema(registered):
             broken[name] = f"{type(e).__name__}: {e}"
             continue
         node_id = getattr(schema, "node_id", None) or getattr(schema, "kw", {}).get("node_id")
-        if node_id != f"ComfyTV.{name}":
+        if name not in NON_STAGE_NODES and node_id != f"ComfyTV.{name}":
             broken[name] = f"node_id {node_id!r}"
     assert broken == {}
 

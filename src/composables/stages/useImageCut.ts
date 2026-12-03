@@ -3,19 +3,21 @@ import { computed, nextTick, onScopeDispose, ref, shallowRef, watch } from 'vue'
 import { clampCropRect, cropToCanvas, defaultCropBox, useCropStage } from '@/composables/stages/useCropStage'
 import {
   assignFaceLabel, cellsFromSplits, CUSTOM_SPLIT_MAX_TILES, ensureFaceLabels,
-  FACE_LABELS, isFaceLabel, orderByFaceLabels, syncCustomSplitOutputs, useCustomSplit,
-  type FaceLabel,
+  FACE_LABELS, isFaceLabel, orderByFaceLabels, sortedUnique, syncCustomSplitOutputs, useCustomSplit, useSplitLines,
+  type FaceLabel, type SplitAxis,
 } from '@/composables/stages/useCustomSplit'
-import { gridCells, useGridSplit } from '@/composables/stages/useGridSplit'
+import { clampGridCount, gridCells, gridDividerPositions, useGridSplit, type GridDividers } from '@/composables/stages/useGridSplit'
 import type { LGraphNode } from '@/lib/comfyApp'
 import { useStageStore, type StageState } from '@/stores/stageStore'
 import { uploadCanvas } from '@/utils/uploadCanvas'
 import { bindWidgetCallback, markNodeChanged, onNodeConfigure, readWidgetNum, readWidgetStr, writeWidget } from '@/utils/widget'
 
-export const IMAGE_CUT_MODES = ['crop', 'grid', 'custom'] as const
-type CutMode = typeof IMAGE_CUT_MODES[number]
+export const IMAGE_CUT_EDITORS = ['crop', 'split'] as const
+type CutMode = 'crop' | 'grid' | 'custom'
 const FIRST_TILE_SLOT = 2
 const FACE_WIDGETS = { crop: 'crop_face_labels', grid: 'grid_face_labels' }
+const GRID_DIVIDERS_PROPERTY = 'comfytv_cut_grid_dividers'
+const SPLIT_MODE_PROPERTY = 'comfytv_cut_split_mode'
 type FaceMap = Record<string, FaceLabel>
 
 function parseFaceMap(raw: unknown): FaceMap {
@@ -33,6 +35,18 @@ function cutMode(value: unknown): CutMode {
   return value === 'grid' || value === 'custom' ? value : 'crop'
 }
 
+function readGridDividers(node: LGraphNode): GridDividers {
+  const saved = node.properties?.[GRID_DIVIDERS_PROPERTY] as GridDividers | undefined
+  return {
+    v: Array.isArray(saved?.v) ? sortedUnique(saved.v) : undefined,
+    h: Array.isArray(saved?.h) ? sortedUnique(saved.h) : undefined,
+  }
+}
+
+function evenlySpaced(dividers: number[]): boolean {
+  return dividers.every((position, i) => Math.abs(position - (i + 1) / (dividers.length + 1)) < 1e-6)
+}
+
 export function useImageCut(node: LGraphNode, state: StageState) {
   const store = useStageStore()
   const crop = useCropStage(node, state, false)
@@ -41,6 +55,9 @@ export function useImageCut(node: LGraphNode, state: StageState) {
   const { annotating, selectedFace, toggleAnnotating } = custom
   const { sourceImageUrl } = crop
   const mode = ref(cutMode(readWidgetStr(node, 'cut_mode', 'crop')))
+  let lastSplitMode: 'grid' | 'custom' = mode.value === 'custom' ||
+    (mode.value === 'crop' && node.properties?.[SPLIT_MODE_PROPERTY] === 'custom') ? 'custom' : 'grid'
+  const editorMode = computed(() => mode.value === 'crop' ? 'crop' : 'split')
   const selected = ref(readWidgetNum(node, 'selected_index', 1) - 1)
   const image = shallowRef<HTMLImageElement | null>(null)
   const busy = ref(false)
@@ -50,6 +67,87 @@ export function useImageCut(node: LGraphNode, state: StageState) {
     crop: ref(parseFaceMap(readWidgetStr(node, FACE_WIDGETS.crop, '{}'))),
     grid: ref(parseFaceMap(readWidgetStr(node, FACE_WIDGETS.grid, '{}'))),
   }
+  const gridDividers = ref(readGridDividers(node))
+  let draggingLine = false
+  let pendingSplitChange = false
+
+  function noteSplitChange() {
+    if (draggingLine) pendingSplitChange = true
+    else void nextTick(() => markNodeChanged(node))
+  }
+
+  function saveGridDividers(dividers: GridDividers) {
+    gridDividers.value = dividers
+    if (dividers.v || dividers.h) {
+      ;(node.properties ??= {})[GRID_DIVIDERS_PROPERTY] = dividers
+    } else if (node.properties) {
+      delete node.properties[GRID_DIVIDERS_PROPERTY]
+    }
+    noteSplitChange()
+  }
+
+  function editorDividers(axis: SplitAxis) {
+    const vertical = axis === 'v'
+    const freeform = vertical ? custom.vSplits : custom.hSplits
+    return computed({
+      get: () => mode.value !== 'grid' ? freeform.value : gridDividers.value[axis] ?? sortedUnique(gridDividerPositions(
+        (vertical ? image.value?.naturalWidth : image.value?.naturalHeight) ?? 0,
+        (vertical ? grid.cols : grid.rows).value, grid.border.value, grid.outerBorder.value,
+      )),
+      set: (positions: number[]) => {
+        if (mode.value === 'grid') saveGridDividers({ ...gridDividers.value, [axis]: positions })
+        else {
+          freeform.value = positions
+          noteSplitChange()
+        }
+      },
+    })
+  }
+
+  const splitLines = useSplitLines(editorDividers('v'), editorDividers('h'))
+  const split = {
+    ...custom, ...splitLines, stampCell: stampTile,
+    beginLineDrag(...args: Parameters<typeof splitLines.beginLineDrag>) {
+      draggingLine = splitLines.beginLineDrag(...args)
+      return draggingLine
+    },
+    endLineDrag() {
+      splitLines.endLineDrag()
+      draggingLine = false
+      if (pendingSplitChange) {
+        pendingSplitChange = false
+        noteSplitChange()
+      }
+    },
+  }
+  const gridPresetActive = computed(() => mode.value === 'grid'
+    ? !gridDividers.value.v && !gridDividers.value.h
+    : evenlySpaced(custom.vSplits.value) && evenlySpaced(custom.hSplits.value))
+  watch(mode, next => {
+    if (next !== 'crop') lastSplitMode = next
+    split.endLineDrag()
+    split.selected.value = null
+  }, { flush: 'sync' })
+
+  function setEditorMode(next: typeof IMAGE_CUT_EDITORS[number]) {
+    setMode(next === 'crop' ? 'crop' : lastSplitMode)
+  }
+
+  function applyGridPreset(rows: number, cols: number) {
+    split.endLineDrag()
+    split.selected.value = null
+    if (mode.value === 'custom') {
+      // Existing custom layouts keep their annotations and per-tile sockets.
+      custom.vSplits.value = sortedUnique(gridDividerPositions(0, clampGridCount(cols), 0, false))
+      custom.hSplits.value = sortedUnique(gridDividerPositions(0, clampGridCount(rows), 0, false))
+      noteSplitChange()
+    } else {
+      grid.setGrid(rows, cols)
+      saveGridDividers({})
+      setMode('grid')
+    }
+  }
+
   let timer: number | undefined
   let revision = 0
   let output: { revision: number; urls: string[]; batch: string; tileUrls: Array<string | null> } | null = null
@@ -60,7 +158,7 @@ export function useImageCut(node: LGraphNode, state: StageState) {
     const { naturalWidth: width, naturalHeight: height } = img
     const activeMode = mode.value
     const slices = activeMode === 'grid'
-      ? gridCells(width, height, grid.rows.value, grid.cols.value, grid.border.value, grid.outerBorder.value)
+      ? gridCells(width, height, grid.rows.value, grid.cols.value, grid.border.value, grid.outerBorder.value, gridDividers.value)
       : activeMode === 'custom'
         ? cellsFromSplits(custom.vSplits.value, custom.hSplits.value, width, height)
         : crop.boxes.value.filter(box => box.width > 0 && box.height > 0)
@@ -94,6 +192,7 @@ export function useImageCut(node: LGraphNode, state: StageState) {
     if (next === mode.value) return
     selected.value = 0
     mode.value = next
+    ;(node.properties ??= {})[SPLIT_MODE_PROPERTY] = lastSplitMode
     writeWidget(node, 'cut_mode', next, { fireCallback: false })
     markNodeChanged(node)
   }
@@ -133,6 +232,8 @@ export function useImageCut(node: LGraphNode, state: StageState) {
   bindWidgetCallback(node, 'selected_index', value => select(Number(value) - 1))
   onNodeConfigure(node, () => {
     mode.value = cutMode(readWidgetStr(node, 'cut_mode', 'crop'))
+    if (mode.value === 'crop') lastSplitMode = node.properties?.[SPLIT_MODE_PROPERTY] === 'custom' ? 'custom' : 'grid'
+    gridDividers.value = readGridDividers(node)
     selected.value = readWidgetNum(node, 'selected_index', 1) - 1
     labels.crop.value = parseFaceMap(readWidgetStr(node, FACE_WIDGETS.crop, '{}'))
     labels.grid.value = parseFaceMap(readWidgetStr(node, FACE_WIDGETS.grid, '{}'))
@@ -266,7 +367,7 @@ export function useImageCut(node: LGraphNode, state: StageState) {
   })
 
   async function generateModel() {
-    if (generatingModel.value || !tiles.value.length) return
+    if (generatingModel.value || !tiles.value.length) return false
     generatingModel.value = true
     const activeMode = mode.value
     try {
@@ -275,22 +376,23 @@ export function useImageCut(node: LGraphNode, state: StageState) {
         else setFaceLabels(activeMode, ensureFaceLabels([], tiles.value.length))
       }
       await nextTick()
-      if (mode.value !== activeMode || !tiles.value.length) return
+      if (mode.value !== activeMode || !tiles.value.length) return false
       window.clearTimeout(timer)
       const current = revision
-      if (output?.revision !== current && !await render(current)) return
+      if (output?.revision !== current && !await render(current)) return false
       const { spawnModel3DFromCustomSplit } = await import('@/composables/stages/spawnFollowUp')
       if (current === revision) {
         const faces = FACE_LABELS.filter(face => tiles.value.some(tile => tile.faceLabel === face))
-        spawnModel3DFromCustomSplit(node, faces)
+        return !!spawnModel3DFromCustomSplit(node, faces)
       }
+      return false
     } finally {
       generatingModel.value = false
     }
   }
 
   return {
-    crop, grid, custom, sourceImageUrl, image, mode, setMode, tiles,
+    crop, grid, split, sourceImageUrl, image, mode, editorMode, setEditorMode, setMode, applyGridPreset, gridPresetActive, tiles,
     selectedTile, select, busy, failed, annotating, selectedFace, toggleAnnotating,
     stampTile, generateModel, generatingModel,
   }

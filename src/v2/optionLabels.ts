@@ -13,6 +13,8 @@ export const OPTION_LABEL_KEYS: Record<string, string> = {
   bake: 'retopology.bake',
   smart_low_poly: 'v2.ctl.smartLowPoly',
   auto_size: 'v2.ctl.autoSize',
+  upscale: 'v2.ctl.inputUpscale',
+  model: 'v2.ctl.modelVersion',
   orientation: 'v2.ctl.orientation',
   texture_alignment: 'v2.ctl.textureAlignment',
   material: 'v2.ctl.material',

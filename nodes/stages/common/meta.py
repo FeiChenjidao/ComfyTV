@@ -9,6 +9,7 @@ PENDING_STAGES: frozenset[str] = frozenset({
 NON_STAGE_NODES: frozenset[str] = frozenset({
     'MaskCleanup', 'MakeProxyStage', 'BatchLoop', 'File3DFirst', 'SaveWebM',
     'VP9ToVP8', 'VideoBlackToAlphaVP8', 'ModelFile3D',
+    'PhotoshopFromPanel', 'SendToPhotoshop', 'SendLayersToPhotoshop', 'SendPromptToPhotoshop',
 })
 
 STAGE_META: dict[str, dict] = {
@@ -46,6 +47,8 @@ STAGE_META: dict[str, dict] = {
     'ImagesSplitStage':             {'kind': 'image',       'variant': 'transform'},
     'ImageMergeStage':              {'kind': 'image',       'variant': 'transform'},
     'AlphaMerge':                   {'kind': 'image'},
+
+    'ImageConcatStage':             {'kind': 'image',       'variant': 'transform'},
     'DirectorTimelineStage':        {'kind': 'timeline',    'variant': 'transform'},
     'TimelineVideoStage':           {'kind': 'video',        'workflow_kind': 'timeline'},
     'LayerSeparationStage':         {'kind': 'image-batch',  'workflow_kind': 'layer-separation'},

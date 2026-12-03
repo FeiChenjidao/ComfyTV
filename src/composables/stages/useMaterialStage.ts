@@ -134,7 +134,7 @@ export function useMaterialStage(node: LGraphNode, opts: UseMaterialStageOptions
     }
   }
 
-  watch(() => ({ ...params }), syncOutputSlots, { deep: true })
+  watch(() => ({ ...params }), () => syncOutputSlots(), { deep: true })
 
   watch(
     () => opts.getState().inputs.map((i) => `${i.slot}:${i.source}:${i.content ?? ''}`).join('|'),

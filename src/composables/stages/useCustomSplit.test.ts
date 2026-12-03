@@ -223,7 +223,7 @@ describe('split math', () => {
   it('cellOverlayStyle maps native cell box onto the displayed image', () => {
     const d = { w: 50, h: 40, ox: 10, oy: 20, scale: 0.5 }
     const style = cellOverlayStyle(
-      { x: 50, y: 0, w: 50, h: 80, row: 0, col: 1, index: 2, label: 'R1C2' },
+      { x: 50, y: 0, w: 50, h: 80 },
       d, 100, 80,
     )
     expect(style).toEqual({ left: '35px', top: '20px', width: '25px', height: '40px' })

@@ -85,6 +85,8 @@ const SHELL_META: Record<string, Meta> = {
   'ComfyTV.ImagesSplitStage': { kind: 'image', variant: 'transform' },
   'ComfyTV.ImageMergeStage': { kind: 'image', variant: 'transform', toolbar: false },
   'ComfyTV.PsdLayerTreeStage': { kind: 'image', variant: 'loader' },
+
+  'ComfyTV.ImageConcatStage': { kind: 'image', variant: 'transform' },
   'ComfyTV.VideoColorStage': { kind: 'video' },
   'ComfyTV.VideoCurvesStage': { kind: 'video' },
   'ComfyTV.VideoLUTStage': { kind: 'video' },
@@ -137,6 +139,8 @@ const SHELL_META: Record<string, Meta> = {
   'ComfyTV.VideoResizeStage': { kind: 'video' },
   'ComfyTV.VideoFramesStage': { kind: 'image-batch' },
   'ComfyTV.VideoToFramesStage': { kind: 'image-batch' },
+
+  'ComfyTV.VideoExtractFrameStage': { kind: 'image' },
   'ComfyTV.TimeRemapStage': { kind: 'video' },
   'ComfyTV.SequenceStage': { kind: 'video' },
   'ComfyTV.SceneDetectStage': { kind: 'image-batch' },
@@ -270,6 +274,7 @@ const EXTRA_WIDGETS: Record<string, Array<[string, string]>> = {
   'ComfyTV.ModelRetopologyStage': [['face_limit', 'number'], ['quad', 'toggle'], ['bake', 'toggle']],
   'ComfyTV.ModelSmartUVStage': [['bake', 'toggle']],
   'ComfyTV.VideoStage': [['mode', 'combo'], ['resolution', 'combo'], ['aspect_ratio', 'combo'], ['duration_s', 'number'], ['generate_audio', 'toggle'], ['batch_size', 'number']],
+  'ComfyTV.DirectorStage': [['resolution', 'combo'], ['aspect_ratio', 'combo'], ['generate_audio', 'toggle']],
   'ComfyTV.AudioStage': [['lyrics', 'customtext'], ['duration_s', 'number'], ['bpm', 'number'], ['timesignature', 'combo'], ['keyscale', 'combo'], ['language', 'combo']],
   'ComfyTV.SpeechStage': [['voice', 'string'], ['language', 'combo'], ['speed', 'number'], ['reference_text', 'customtext']],
   'ComfyTV.UpscaleStage': [['scale', 'combo']],

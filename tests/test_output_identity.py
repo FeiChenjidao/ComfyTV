@@ -113,14 +113,16 @@ class TestPromptUid:
         assert emit._pnginfo_uid(object(), "5") is None
 
     def test_every_registered_stage_declares_extra_pnginfo(self):
+        pytest.importorskip("torch")
         import asyncio
         from comfy_api.latest import io
         from ComfyTV.nodes.stages import ComfyTVExtension
         from ComfyTV.nodes.bridges import ALL_BRIDGES
+        from ComfyTV.nodes.stages.common.meta import NON_STAGE_NODES
         bridges = {c.__name__ for c in ALL_BRIDGES}
         missing = []
         for cls in asyncio.run(ComfyTVExtension().get_node_list()):
-            if cls.__name__ in bridges:
+            if cls.__name__ in bridges or cls.__name__ in NON_STAGE_NODES:
                 continue
             from ComfyTV.api.presets import _schema_field
             hidden = _schema_field(cls.define_schema(), "hidden")
@@ -133,6 +135,7 @@ class TestPromptUid:
         from comfy_api.latest import io
         from ComfyTV.nodes.stages import ComfyTVExtension
         from ComfyTV.nodes.bridges import ALL_BRIDGES
+        from ComfyTV.nodes.stages.common.meta import NON_STAGE_NODES
         bridges = {c.__name__ for c in ALL_BRIDGES}
         missing = []
         needed = (
@@ -140,7 +143,7 @@ class TestPromptUid:
             io.Hidden.api_key_comfy_org,
         )
         for cls in asyncio.run(ComfyTVExtension().get_node_list()):
-            if cls.__name__ in bridges:
+            if cls.__name__ in bridges or cls.__name__ in NON_STAGE_NODES:
                 continue
             from ComfyTV.api.presets import _schema_field
             hidden = _schema_field(cls.define_schema(), "hidden")

@@ -6,7 +6,7 @@ from typing import Optional
 from aiohttp import web
 
 from .. import storage
-from ..bot import get_provider, list_providers
+from ..bot import ProviderStatus, get_provider, list_providers
 from . import bot_turns
 from . import bot_send as send_core
 from ._common import routes
@@ -14,8 +14,6 @@ from .bot_media import _resolve_attachment_assets, _resolve_refs
 from .bot_turns import (  # noqa: F401 — re-exported for callers and tests
     ACTIVE_TURNS,
     QUEUED,
-    _TurnState,
-    _begin_turn,
 )
 
 _log = logging.getLogger(__name__)
@@ -45,7 +43,11 @@ async def bot_status(request: web.Request) -> web.Response:
         return web.json_response({"enabled": False, "providers": []})
     out = []
     for provider in list_providers():
-        st = await provider.probe()
+        try:
+            st = await provider.probe()
+        except Exception as e:
+            _log.exception("[ComfyTV/bot] probe failed for %s", provider.id)
+            st = ProviderStatus(available=False, detail=f"probe failed: {e}")
         caps = provider.capabilities()
         try:
             models = await provider.list_models()
@@ -90,6 +92,8 @@ async def bot_create_chat(request: web.Request) -> web.Response:
         body = await request.json()
     except Exception:
         body = {}
+    if not isinstance(body, dict):
+        return web.json_response({"error": "invalid JSON body"}, status=400)
     provider_id = str(body.get("provider") or "claude-code")
     if get_provider(provider_id) is None:
         return web.json_response({"error": f"unknown provider {provider_id!r}"},
@@ -134,6 +138,8 @@ async def bot_update_chat(request: web.Request) -> web.Response:
     try:
         body = await request.json()
     except Exception:
+        return web.json_response({"error": "invalid JSON body"}, status=400)
+    if not isinstance(body, dict):
         return web.json_response({"error": "invalid JSON body"}, status=400)
     title = body.get("title")
     run_mode = body.get("run_mode")
@@ -180,6 +186,8 @@ async def bot_send(request: web.Request) -> web.Response:
     try:
         body = await request.json()
     except Exception:
+        return web.json_response({"error": "invalid JSON body"}, status=400)
+    if not isinstance(body, dict):
         return web.json_response({"error": "invalid JSON body"}, status=400)
     text = str(body.get("text") or "").strip()
     try:
@@ -240,7 +248,7 @@ async def bot_stop(request: web.Request) -> web.Response:
     state = ACTIVE_TURNS.get(chat["id"])
     if state is None:
         return web.json_response({"error": "no active turn"}, status=409)
-    from . import bot_asks
+    from ..bot import bot_asks
     bot_asks.cancel_chat_asks(chat["id"])
     provider = get_provider(chat["provider"])
     if provider is not None:
@@ -258,6 +266,8 @@ async def bot_branch_chat(request: web.Request) -> web.Response:
     try:
         body = await request.json()
     except Exception:
+        return web.json_response({"error": "invalid JSON body"}, status=400)
+    if not isinstance(body, dict):
         return web.json_response({"error": "invalid JSON body"}, status=400)
     message_id = str(body.get("message_id") or "")
     if not message_id:
@@ -289,6 +299,8 @@ async def bot_answer_ask(request: web.Request) -> web.Response:
         body = await request.json()
     except Exception:
         return web.json_response({"error": "invalid JSON body"}, status=400)
+    if not isinstance(body, dict):
+        return web.json_response({"error": "invalid JSON body"}, status=400)
     ask_id = request.match_info["aid"]
     selected = body.get("selected")
     if not isinstance(selected, list):
@@ -297,7 +309,7 @@ async def bot_answer_ask(request: web.Request) -> web.Response:
     selected = [str(s) for s in selected]
     other_text = str(body.get("other_text") or "")
 
-    from . import bot_asks
+    from ..bot import bot_asks
     ask = bot_asks.PENDING.get(ask_id)
     if ask is None or ask.chat_id != chat["id"]:
         return web.json_response(

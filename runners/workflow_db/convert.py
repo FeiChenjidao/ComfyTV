@@ -48,8 +48,12 @@ def build_object_info() -> dict:
     def _build() -> None:
         for name, cls in mappings.items():
             schema = _node_schema(name, cls)
-            if schema is not None:
-                out[name] = schema
+            if schema is None:
+                continue
+            try:
+                out[name] = json.loads(json.dumps(schema))
+            except (TypeError, ValueError) as e:
+                _log.warning("[ComfyTV/convert] schema of %s is not JSON-serializable: %s", name, e)
 
     if cache_ctx is not None:
         with cache_ctx:
@@ -103,4 +107,11 @@ def convert_workflow(kind: str, label: str) -> dict:
         ).scalar_one_or_none()
         if row is None:
             raise FileNotFoundError(f"workflow not found: {kind}/{label}")
+        from .bindings import _sidecar_api_path
+        sidecar = _sidecar_api_path(row.file_path)
+        if sidecar is not None and sidecar.exists():
+            raise WorkflowConversionError(
+                f"{sidecar.name} supplies this workflow's API prompt; "
+                f"remove it to convert from the workflow file"
+            )
         return convert_row(s, row)

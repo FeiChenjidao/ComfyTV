@@ -93,6 +93,9 @@
     "GridSplitStage": {
       "display_name": "Grid Split"
     },
+    "ImageConcatStage": {
+      "display_name": "Image Concat"
+    },
     "ImageEditStage": {
       "display_name": "Image Edit"
     },
@@ -1037,6 +1040,19 @@
       }
     }
   },
+  "ComfyTV_ImageConcatStage": {
+    "display_name": "Image Concat",
+    "inputs": {
+      "batch": {
+        "name": "Batch"
+      }
+    },
+    "outputs": {
+      "0": {
+        "name": "Image"
+      }
+    }
+  },
   "ComfyTV_ImageEditStage": {
     "display_name": "Image Edit",
     "inputs": {
@@ -1259,8 +1275,8 @@
       "main_prompt": {
         "tooltip": "What should appear in the masked region. Leave blank to use the workflow's default."
       },
-      "image": {
-        "name": "Image"
+      "images": {
+        "name": "Images"
       },
       "workflow": {
         "name": "Workflow"

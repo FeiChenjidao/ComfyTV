@@ -1,3 +1,4 @@
+import { StorageScanSchema, StorageItemsSchema, StorageCleanupResultSchema, StorageRestoreResultSchema } from './schemas/storage'
 import type { z } from 'zod'
 
 import { AssetEnvelopeSchema, type Asset } from './schemas/asset'
@@ -5,6 +6,7 @@ import { app } from '@/lib/comfyApp'
 
 import {
   AdoptAssetsSchema,
+  FavoriteWorkflowsSchema,
   BackupResultSchema,
   ListSettingsSchema,
   MutateSettingsSchema,
@@ -41,6 +43,7 @@ import {
   RemoteRunResultSchema,
   RescanResultSchema,
   SetDefaultWorkflowResultSchema,
+  SetFavoriteWorkflowResultSchema,
   SetHiddenWorkflowResultSchema,
   StageDefaultsSchema,
   StageRunStartSchema,
@@ -88,6 +91,8 @@ import type {
   RescanResult,
   ScoreEditorImport,
   SetDefaultWorkflowResult,
+  SetFavoriteWorkflowResult,
+  FavoriteWorkflows,
   SetHiddenWorkflowResult,
   TestServerResult,
 } from './schemas'
@@ -230,6 +235,17 @@ export function setDefaultWorkflow(
 ): Promise<SetDefaultWorkflowResult> {
   return apiSend(`/comfytv/workflows/${id}/set_default`, 'POST',
     SetDefaultWorkflowResultSchema, { default: isDefault })
+}
+
+export function setFavoriteWorkflow(
+  id: number, isFavorite: boolean,
+): Promise<SetFavoriteWorkflowResult> {
+  return apiSend(`/comfytv/workflows/${id}/set_favorite`, 'POST',
+    SetFavoriteWorkflowResultSchema, { favorite: isFavorite })
+}
+
+export function listFavoriteWorkflows(): Promise<FavoriteWorkflows> {
+  return apiFetch('/comfytv/workflows/favorites', FavoriteWorkflowsSchema)
 }
 
 export function setHiddenWorkflow(
@@ -610,3 +626,20 @@ export function saveIgnisConfigText(text: string): Promise<IgnisToken> {
 }
 
 export * from './schemas'
+
+export function scanStorage(refresh = false) {
+  return apiFetch(`/comfytv/storage/scan?refresh=${refresh ? '1' : '0'}`, StorageScanSchema)
+}
+export function listStorageItems(scanId: string, category: string, offset = 0, limit = 100) {
+  const query = new URLSearchParams({ scan_id: scanId, category, offset: String(offset), limit: String(limit) })
+  return apiFetch(`/comfytv/storage/items?${query}`, StorageItemsSchema)
+}
+export function cleanupStorage(body: { scan_id: string; category: string; item_ids?: string[]; all?: boolean }) {
+  return apiSend('/comfytv/storage/cleanup', 'POST', StorageCleanupResultSchema, body)
+}
+export function restoreStorageItems(scanId: string, itemIds: string[]) {
+  return apiSend('/comfytv/storage/restore', 'POST', StorageRestoreResultSchema, { scan_id: scanId, item_ids: itemIds })
+}
+export function purgeStorageTrash(body: { scan_id: string; item_ids?: string[]; all?: boolean }) {
+  return apiSend('/comfytv/storage/trash/purge', 'POST', StorageCleanupResultSchema, body)
+}

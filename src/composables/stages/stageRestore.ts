@@ -61,6 +61,7 @@ export function bindOutputRestore(opts: {
       state.outputId = Number(latest.id)
     }
     state.durationMs = latest.duration_ms != null ? Number(latest.duration_ms) : null
+    state.textEdited = !!latest.params_json?.edited
     if (restored && restored !== state.output) {
       store.setOutputSlot(state, 0, restored)
     }
@@ -79,6 +80,10 @@ export function bindOutputRestore(opts: {
       if (widget && widget.value !== idx) widget.value = idx
       const picked = computePickedFromBatch(toImagePoolJson(restored), idx)
       store.setOutputSlot(state, 1, picked ?? null)
+    }
+    if (String(node.comfyClass) === 'ComfyTV.ModelSmartUVStage') {
+      const atlas = latest.params_json?.uv_atlas
+      store.setOutputSlot(state, 1, typeof atlas === 'string' && atlas ? atlas : null)
     }
     if (kind === 'model' && restored && imagePoolCount(state.pool) === 0) {
       store.setPickerPool(node, state, toImagePoolJson(restored))

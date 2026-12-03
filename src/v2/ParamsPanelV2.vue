@@ -57,10 +57,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, toRef } from 'vue'
+import { computed, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import { useBoundOptionKeys } from '@/composables/stages/useBoundOptionKeys'
+import { useBoundOptionMeta } from '@/composables/stages/useBoundOptionMeta'
+import { parseParamItems, serializeParamItems } from '@/composables/stages/useCustomParams'
 import { comboOptionsVersion } from '@/composables/stages/workflowCombo'
 import ComfyTVSelect from '@/components/widgets/ComfyTVSelect.vue'
 import type { LGraphNode } from '@/lib/comfyApp'
@@ -105,17 +107,22 @@ function widgetsOf(): any[] {
 const trackedNames = [
   ...Object.keys(OPTION_LABEL_KEYS),
   'workflow',
+  'custom_params',
   ...(props.getNode()?.widgets ?? [])
     .map((w: any) => String(w?.name ?? ''))
     .filter(Boolean),
 ]
 
-const { widgetOf, write: writeRaw } = useWidgetValues(props.getNode, trackedNames)
+const { values, widgetOf, write: writeRaw } = useWidgetValues(props.getNode, trackedNames)
 
 const { keys: boundKeys } = useBoundOptionKeys(
   props.getNode,
   toRef(props, 'workflowKind'),
 )
+const customItems = computed(() => parseParamItems(String(values.custom_params ?? '{}')))
+const { metaByKey } = useBoundOptionMeta(props.getNode, toRef(props, 'workflowKind'), {
+  readValue: name => widgetOf(name) ? values[name] : customItems.value.find(it => it.key === name)?.value,
+})
 
 function labelOf(name: string): string {
   if (props.labels?.[name]) return props.labels[name]
@@ -126,7 +133,15 @@ function labelOf(name: string): string {
 
 function valueOf(name: string): unknown {
   void comboOptionsVersion.value
-  return widgetOf(name)?.value
+  if (widgetOf(name)) return values[name]
+  const value = customItems.value.find(it => it.key === name)?.value
+  const meta = metaByKey.value.get(name)
+  if (meta?.control === 'combo' && !meta.options?.includes(String(value))) {
+    return meta.options?.includes(String(meta.defaultValue)) ? meta.defaultValue : meta.options?.[0]
+  }
+  if (value != null) return value
+  if (meta?.control === 'toggle') return meta.defaultValue === 'true'
+  return meta?.defaultValue
 }
 
 const rows = computed<Row[]>(() => {
@@ -157,22 +172,47 @@ const rows = computed<Row[]>(() => {
       out.push({ name, label, type: 'text' })
     }
   }
+  // Some provider options have no native Stage widget (e.g. ChatGPT / Bria model).
+  // Their constraints come from the selected workflow and values live in custom_params.
+  for (const [name, meta] of metaByKey.value) {
+    if (skip.has(name) || widgetOf(name)) continue
+    out.push({
+      name, label: labelOf(name),
+      type: meta.control === 'toggle' ? 'boolean' : meta.control,
+      options: meta.options, min: meta.min, max: meta.max, step: meta.step,
+    })
+  }
   return out
 })
 
 const open = ref(false)
 
 function write(row: Row, raw: unknown) {
+  let value: unknown
   if (row.type === 'number') {
     const n = Number(raw)
-    writeRaw(row.name, Number.isFinite(n) ? n : 0)
+    value = Number.isFinite(n) ? n : 0
   } else if (row.type === 'boolean') {
-    writeRaw(row.name, Boolean(raw))
+    value = Boolean(raw)
   } else {
-    writeRaw(row.name, raw == null ? '' : String(raw))
+    value = raw == null ? '' : String(raw)
+  }
+  if (widgetOf(row.name)) writeRaw(row.name, value)
+  else {
+    const items = customItems.value.filter(it => it.key !== row.name)
+    items.push({ key: row.name, value })
+    writeRaw('custom_params', serializeParamItems(items))
   }
   comboOptionsVersion.value++
 }
+
+watch([rows, customItems], () => {
+  for (const row of rows.value) {
+    if (row.type !== 'combo' || widgetOf(row.name) || !row.options?.length) continue
+    const saved = customItems.value.find(it => it.key === row.name)
+    if (saved && !row.options.includes(String(saved.value))) write(row, valueOf(row.name))
+  }
+}, { flush: 'post' })
 </script>
 
 <style scoped>

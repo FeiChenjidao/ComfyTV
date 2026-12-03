@@ -157,7 +157,7 @@ const CONFIGS: Record<string, FxShellConfig> = {
   'ComfyTV.InpaintStage': {
     titleKey: 'v2.rich.inpaint', icon: ICON_INPAINT,
     card: markRaw(PainterStageCard), hasRun: true, plain: true, outputKind: 'image',
-    prompt: true, linkKind: 'inpaint', minH: 620,
+    prompt: true, refTypes: ['image'], linkKind: 'inpaint', minH: 620,
   },
   'ComfyTV.OutpaintStage': {
     titleKey: 'v2.rich.outpaint', icon: ICON_OUTPAINT,
@@ -172,6 +172,8 @@ const CONFIGS: Record<string, FxShellConfig> = {
   'ComfyTV.DirectorStage': {
     titleKey: 'v2.rich.director', icon: ICON_DIRECTOR,
     card: markRaw(DirectorStageCard), hasRun: true, plain: true, outputStrip: false, minW: 560, minH: 680,
+    linkKind: 'video',
+    controls: [{ name: 'generate_audio', control: 'toggle', labelKey: 'v2.ctl.generateAudio' }],
   },
 }
 

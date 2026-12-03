@@ -1,5 +1,5 @@
 from .transforms import (
-    CropStage, RotateStage, MirrorStage, GridSplitStage, CustomSplitStage,
+    ImageConcatStage, CropStage, RotateStage, MirrorStage, GridSplitStage, CustomSplitStage,
     ImagesSplitStage, ImageMergeStage, CompareStage, ColorGradeStage,
 )
 from .model_edits import (
@@ -14,7 +14,7 @@ __all__ = [
     "CropStage", "RotateStage", "MirrorStage", "GridSplitStage", "CustomSplitStage",
     "ImagesSplitStage", "ImageMergeStage",
     "CompareStage",
-    "ColorGradeStage",
+    "ColorGradeStage", "ImageConcatStage",
     "LayerSeparationStage",
     "RelightStage", "MultiangleStage",
 ]

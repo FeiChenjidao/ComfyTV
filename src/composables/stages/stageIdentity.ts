@@ -84,8 +84,9 @@ export function claimStageUid(node: any): string {
   let key = `${workflowKeyForNode(node)}::${uid}`
   if (prev && prev !== key && liveUids.get(prev) === node) liveUids.delete(prev)
   const owner = liveUids.get(key)
-  if (owner && owner !== node) {
-    if (String(owner.id) === String(node.id)) {
+  const pasted = !prev && node.__comfytvConfigured && !node.__comfytvFromSave
+  if (pasted || (owner && owner !== node)) {
+    if (!pasted && String(owner.id) === String(node.id)) {
       liveUids.delete(key)
     } else {
       uid = genUid()
@@ -93,7 +94,7 @@ export function claimStageUid(node: any): string {
       node.properties[PROP_AT] = new Date().toISOString()
       key = `${workflowKeyForNode(node)}::${uid}`
       console.warn(
-        `[ComfyTV/stage] node #${node.id}: stage uid already claimed by node #${owner.id} in this workflow — regenerated`,
+        `[ComfyTV/stage] node #${node.id}: stage uid already claimed by node #${owner?.id ?? "clipboard"} in this workflow — regenerated`,
       )
     }
   }

@@ -393,6 +393,29 @@ describe('stageStore.refreshStageInputs (fx passthrough resolution)', () => {
   })
 })
 
+describe('stageStore.applyExecutedPayload after a text edit', () => {
+  beforeEach(() => setActivePinia(createPinia()))
+
+  it('ignores a cached replay of the output the edit replaced', () => {
+    const store = useStageStore()
+    const state = freshState({ running: true, output: 'edited', outputs: ['edited'], outputId: 8, textEdited: true })
+    store.applyExecutedPayload(state, { output: ['generated'], output_id: [7] })
+    expect(state.output).toBe('edited')
+    expect(state.outputId).toBe(8)
+    expect(state.textEdited).toBe(true)
+    expect(state.running).toBe(false)
+  })
+
+  it('takes a real regeneration and clears the edited mark', () => {
+    const store = useStageStore()
+    const state = freshState({ output: 'edited', outputs: ['edited'], outputId: 8, textEdited: true })
+    store.applyExecutedPayload(state, { output: ['fresh'], output_id: [9] })
+    expect(state.output).toBe('fresh')
+    expect(state.outputId).toBe(9)
+    expect(state.textEdited).toBe(false)
+  })
+})
+
 describe('stageStore.applyExecutedPayload', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
@@ -931,5 +954,28 @@ describe('stageStore.notifyConsumers', () => {
     const tick = store.stateTick
     store.setOutputSlot(state, 0, 'x')
     expect(store.stateTick).toBe(tick + 1)
+  })
+})
+
+describe('stageStore live sampling preview', () => {
+  beforeEach(() => setActivePinia(createPinia()))
+
+  it('revokes the previous frame and clears it when the run ends', () => {
+    const revoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
+    const store = useStageStore()
+    const state = store.registerStage({}, 'image')
+    state.running = true
+    store.setLivePreview(state, 'blob:a')
+    store.setLivePreview(state, 'blob:b')
+    expect(revoke).toHaveBeenCalledWith('blob:a')
+    expect(state.livePreview).toBe('blob:b')
+    store.applyExecutedPayload(state, { output: ['/view?filename=x.png'] })
+    expect(revoke).toHaveBeenCalledWith('blob:b')
+    expect(state.livePreview).toBeNull()
+    expect(state.output).toBe('/view?filename=x.png')
+    store.setLivePreview(state, 'blob:c')
+    store.applyExecutionError(state, { message: 'boom' })
+    expect(state.livePreview).toBeNull()
+    revoke.mockRestore()
   })
 })

@@ -1,32 +1,30 @@
 from .. import storage
+from ..bot.media_sheet import contact_sheet, jpeg, video_frames
 
 _ATTACHABLE_TYPES = ("image", "video", "audio")
 
 _ATTACH_MAX_PX = 1024
-_ATTACH_JPEG_QUALITY = 85
 _ATTACH_MAX_COUNT = 6
+_SHEET_FRAMES = 4
 
 
 def _render_attachment(url: str) -> dict:
-    import base64
-    import io
-
     from PIL import Image
 
     from ..runners.media import localize
 
-    src = localize(url)
-    with Image.open(str(src)) as im:
-        im = im.convert("RGB")
-        im.thumbnail((_ATTACH_MAX_PX, _ATTACH_MAX_PX))
-        buf = io.BytesIO()
-        im.save(buf, "JPEG", quality=_ATTACH_JPEG_QUALITY)
-    return {
-        "data": base64.b64encode(buf.getvalue()).decode("ascii"),
-        "media_type": "image/jpeg",
-    }
+    with Image.open(str(localize(url))) as im:
+        return jpeg(im, _ATTACH_MAX_PX)
 
 
+def _render_video_sheet(url: str) -> dict:
+    from ..runners.media import localize
+
+    frames, _duration = video_frames(str(localize(url)), _SHEET_FRAMES)
+    return jpeg(contact_sheet(frames, _ATTACH_MAX_PX), _ATTACH_MAX_PX)
+
+
+_SHEET_NOTE = f" The image below shows {_SHEET_FRAMES} frames across it, labelled with their times."
 
 _REFS_MAX = 12
 
@@ -149,12 +147,10 @@ def _prepare_attachment(asset: dict) -> tuple[dict | None, str]:
         except Exception:
             pass
         try:
-            frame_url = media.extract_frame(url, "middle")
-            block = _render_attachment(frame_url)
+            block = _render_video_sheet(url)
         except Exception:
             pass
-        seen = (" The image below is its middle frame."
-                if block else "")
+        seen = _SHEET_NOTE if block else ""
         return (block,
                 f"[Attached video: asset #{aid} ({name}) —{facts} {url} — "
                 f"{tail}{seen}")
@@ -165,8 +161,7 @@ def _prepare_attachment(asset: dict) -> tuple[dict | None, str]:
         facts = f" {dur:.2f}s —"
     block = None
     try:
-        wave_url = audio_render.render_waveform_image(url, 1200, 320)
-        block = _render_attachment(wave_url)
+        block = jpeg(audio_render.waveform_image(url, 1200, 320), _ATTACH_MAX_PX)
     except Exception:
         pass
     seen = (" The image below is its waveform (RMS + clipping markers) — "

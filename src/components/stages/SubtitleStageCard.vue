@@ -1,7 +1,11 @@
 <template>
   <FxCardShell :node="node">
     <template #player>
-      <VideoPlayerLite :source-video-url="sourceVideoUrl" />
+      <VideoPlayerLite ref="playerRef" :source-video-url="sourceVideoUrl">
+        <template #overlay>
+          <canvas ref="previewCanvas" class="ctv:absolute ctv:inset-0 ctv:size-full ctv:object-contain ctv:pointer-events-none" />
+        </template>
+      </VideoPlayerLite>
     </template>
 
     <div
@@ -65,7 +69,7 @@
       </details>
 
       <div class="ctv:text-2xs ctv:uppercase ctv:tracking-wide ctv:text-muted-foreground">{{ $t('fx.fontLbl') }}</div>
-      <FxChips v-model="font" :options="FONTS" />
+      <FxChips v-model="font" :options="fontOptions" />
 
       <FxSlider v-model="size" :label="$t('fx.fontSize')" :min="8" :max="200" :step="1" :decimals="0" />
 
@@ -78,11 +82,29 @@
             class="ctv:h-6 ctv:w-10 ctv:cursor-pointer ctv:rounded ctv:border ctv:border-border-subtle ctv:bg-secondary-background"
           />
         </label>
+        <label class="ctv:flex ctv:items-center ctv:gap-1.5">
+          <span class="ctv:text-2xs ctv:uppercase ctv:tracking-wide ctv:text-muted-foreground">{{ $t('fx.strokeLbl') }}</span>
+          <input
+            v-model="strokeColor"
+            type="color"
+            class="ctv:h-6 ctv:w-10 ctv:cursor-pointer ctv:rounded ctv:border ctv:border-border-subtle ctv:bg-secondary-background"
+          />
+        </label>
+        <label class="ctv:flex ctv:items-center ctv:gap-1.5">
+          <span class="ctv:text-2xs ctv:uppercase ctv:tracking-wide ctv:text-muted-foreground">{{ $t('fx.boxLbl') }}</span>
+          <input
+            v-model="boxColor"
+            type="color"
+            class="ctv:h-6 ctv:w-10 ctv:cursor-pointer ctv:rounded ctv:border ctv:border-border-subtle ctv:bg-secondary-background"
+          />
+        </label>
       </div>
       <FxSlider v-model="stroke" :label="$t('fx.strokeLbl')" :min="0" :max="20" :step="1" :decimals="0" />
+      <FxSlider v-model="boxOpacity" :label="$t('fx.boxOpacity')" :min="0" :max="1" :step="0.01" :reset-to="0" />
 
       <div class="ctv:text-2xs ctv:uppercase ctv:tracking-wide ctv:text-muted-foreground">{{ $t('fx.anchor') }}</div>
       <FxChips v-model="anchor" :options="ANCHORS" />
+      <FxSlider v-model="margin" :label="$t('fx.edgeMargin')" :min="0" :max="0.4" :step="0.01" :reset-to="0.05" />
     </div>
 
     <div class="ctv:text-2xs ctv:text-center ctv:py-0.5 ctv:tracking-wide">
@@ -104,7 +126,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import type { LGraphNode } from '@/lib/comfyApp'
 import type { StageState } from '@/stores/stageStore'
 import StageCard from '@/components/stages/StageCard.vue'
@@ -113,7 +135,10 @@ import VideoPlayerLite from '@/components/widgets/VideoPlayerLite.vue'
 import FxSlider from '@/components/widgets/fx/FxSlider.vue'
 import FxChips from '@/components/widgets/fx/FxChips.vue'
 import { pickSourceImageUrl } from '@/composables/stages/stageInputs'
+import { useFontLibrary } from '@/composables/stages/useFontLibrary'
 import { useSubtitleCues } from '@/composables/stages/useSubtitleCues'
+import { cueTextAt } from '@/composables/stages/textOverlayLayout'
+import { useTextOverlayPreview } from '@/composables/stages/useTextOverlayPreview'
 import { useNumWidget, useStrWidget } from '@/composables/widgets/useWidgetModel'
 
 const props = defineProps<{
@@ -125,12 +150,7 @@ const props = defineProps<{
   node: LGraphNode
 }>()
 
-const FONTS = [
-  { value: 'Inter-Regular', label: 'Inter' },
-  { value: 'NotoSansSC-Regular', label: 'Noto SC' },
-  { value: 'msyh', label: '雅黑' },
-  { value: 'arial', label: 'Arial' },
-]
+const { fontOptions } = useFontLibrary()
 
 const ANCHORS = [
   { value: 'bottom', label: 'Bottom' },
@@ -144,6 +164,23 @@ const size = useNumWidget(props.node, 'size', 36)
 const color = useStrWidget(props.node, 'color', '#ffffff')
 const stroke = useNumWidget(props.node, 'stroke', 2)
 const anchor = useStrWidget(props.node, 'anchor', 'bottom')
+const strokeColor = useStrWidget(props.node, 'stroke_color', '#000000')
+const boxColor = useStrWidget(props.node, 'box_color', '#000000')
+const boxOpacity = useNumWidget(props.node, 'box_opacity', 0)
+const margin = useNumWidget(props.node, 'margin', 0.05)
 
 const { cues, addCue, removeCue, onCueNum, onCueText } = useSubtitleCues(subs)
+
+const playerRef = ref<InstanceType<typeof VideoPlayerLite> | null>(null)
+const previewCanvas = ref<HTMLCanvasElement | null>(null)
+useTextOverlayPreview({
+  canvas: previewCanvas,
+  video: computed(() => playerRef.value?.videoEl ?? null),
+  style: () => ({
+    font: font.value, size: size.value, color: color.value,
+    stroke: stroke.value, strokeColor: strokeColor.value || '#000000', anchor: anchor.value,
+    boxColor: boxColor.value, boxOpacity: boxOpacity.value, margin: margin.value,
+  }),
+  textAt: (t, wrap) => cueTextAt(cues.value, t, wrap),
+})
 </script>

@@ -4,6 +4,10 @@
 
 这个目录是 ComfyTV 对外的扩展入口。**添加新模型 = 把 JSON 文件放进对应子目录。无需修改 Python 代码。** 改完重启 ComfyUI 即可生效。
 
+**2026-12-03** 已按 ComfyUI 官方节点定义核对：Tripo 3.5、Tripo P2、Meshy 7.1、Rodin Gen-2.5、GPT Image 2.6、Nano Banana 2.1、Seedream 5.5、Qwen Image 3.0、Seedance 2.5 和 Sonilo Music 1.5。在线 GPT 文本、分镜和材质分析默认升级到 GPT 6.2 Sol，Bria 抠图默认升级到 RMBG3；模型选择面板读取对应节点的枚举，并通过 Stage 参数保存。保留本地回退工作流原有的模型依赖。
+
+接口依据：[Tripo](https://github.com/Comfy-Org/ComfyUI/blob/master/comfy_api_nodes/nodes_tripo.py)、[Meshy](https://github.com/Comfy-Org/ComfyUI/blob/master/comfy_api_nodes/nodes_meshy.py)、[Rodin](https://github.com/Comfy-Org/ComfyUI/blob/master/comfy_api_nodes/nodes_rodin.py)、[OpenAI](https://github.com/Comfy-Org/ComfyUI/blob/master/comfy_api_nodes/nodes_openai.py)、[Bria](https://github.com/Comfy-Org/ComfyUI/blob/master/comfy_api_nodes/nodes_bria.py)。使用这些工作流时，ComfyUI 安装环境需要包含对应的官方节点定义。
+
 ## 目录结构
 
 ```

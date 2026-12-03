@@ -71,7 +71,7 @@ describe('group selection during workflow submission', () => {
 
   it('lets a submitter create an arbitrary group and select it immediately', async () => {
     const select = await openPicker()
-    await userEvent.click(screen.getByRole('button', { name: 'New group', exact: true }))
+    await userEvent.click(screen.getByRole('button', { name: 'New group' }))
     await userEvent.type(screen.getByLabelText('Group name'), 'Marketing campaign')
     await userEvent.click(screen.getByRole('button', { name: 'Create and select' }))
     const custom = stored!.templates.groups.find(group => group.name === 'Marketing campaign')!
@@ -106,7 +106,7 @@ describe('group selection during workflow submission', () => {
 
   it('rejects duplicate new group names without losing the submission selection', async () => {
     const select = await openPicker()
-    await userEvent.click(screen.getByRole('button', { name: 'New group', exact: true }))
+    await userEvent.click(screen.getByRole('button', { name: 'New group' }))
     await userEvent.type(screen.getByLabelText('Group name'), 'Character')
     await userEvent.click(screen.getByRole('button', { name: 'Create and select' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Group name already exists')

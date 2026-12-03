@@ -288,7 +288,7 @@ describe('syncBoundOptionEnums', () => {
       { workflow_id: 10, node_id: '47', input_name: 'model' },
     )
     expect(node.widgets[1].options.values).not.toContain('P2')
-    expect(node.widgets[1].value).toBe('v3.1-20260211')
+    expect(node.widgets[1].value).toBe('v3.5-20261108')
   })
 
   it('restores Stage combo lists when the workflow has no matching COMBOs', async () => {

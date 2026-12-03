@@ -2,11 +2,15 @@ import asyncio
 import json
 import logging
 import os
+import shlex
+import shutil
+import signal
 import subprocess
 import sys
 import time
 from typing import Optional
 
+from .errors import coded
 from .providers import BotEvent, EmitFn, TurnHandle, TurnResult
 
 _log = logging.getLogger(__name__)
@@ -18,81 +22,7 @@ TOOL_RESULT_CAP = 4000
 PROBE_CACHE_S = 60
 MCP_TOOL_TIMEOUT_MS = 600_000
 
-CORE_MCP_TOOLS = [
-    "server_info",
-    "projects",
-    "stage_catalog",
-    "list_workflows",
-    "servers",
-    "jobs",
-    "exec_errors",
-    "resources",
-    "get_canvas",
-    "get_stage",
-    "outputs",
-    "assets",
-    "asset_edit",
-    "asset_import_folder",
-    "entries",
-    "add_stage",
-    "set_stage",
-    "connect_stages",
-    "run_stage",
-    "wait_stage",
-    "cancel_stage",
-    "remove_stage",
-    "view_image",
-    "media_probe",
-    "media_frame",
-    "media_waveform",
-    "media_timeline",
-    "fx_preview",
-    "pick_output",
-    "director_get",
-    "director_edit",
-    "scene_get",
-    "scene_edit",
-    "scene_capture",
-    "scene_record",
-    "layer_get",
-    "layer_edit",
-    "layer_capture",
-    "node_info",
-    "workflow_create",
-    "workflow_get",
-    "workflow_edit",
-    "stage_params",
-    "graph_get",
-    "graph_edit",
-    "graph_run",
-    "canvas_command",
-    "canvas_focus",
-    "arrange_canvas",
-    "skill",
-    "skill_edit",
-    "ask_user",
-    "remember",
-]
-
-COMFY_MCP_ALLOWED_TOOLS = [
-    "server_info",
-    "nodes",
-    "validate_workflow",
-    "search_models",
-    "search_templates",
-    "get_template",
-    "list_workflow_slots",
-    "list_workflow_notes",
-    "workflow_deps",
-    "node_dependencies",
-    "system_stats",
-    "which",
-]
-
-
 def resolve_comfy_mcp_argv(command: str) -> list[str]:
-    import shlex
-    import shutil
     command = (command or "").strip()
     if command:
         try:
@@ -104,31 +34,37 @@ def resolve_comfy_mcp_argv(command: str) -> list[str]:
     return [found] if found else []
 
 
-def cli_command_argv(path: str) -> Optional[list[str]]:
-    """Resolve a CLI path to an argv list, including Windows .cmd wrappers."""
-    from pathlib import Path
-    p = Path(path)
-    if p.suffix.lower() == ".exe":
-        return [str(p)] if p.is_file() else None
-    if sys.platform != "win32":
-        if p.is_file() and os.access(path, os.X_OK):
-            return [str(p)]
-        return None
-    exe = p.with_suffix(".exe")
-    if exe.is_file():
-        return [str(exe)]
-    cmd = p.with_suffix(".cmd")
-    if cmd.is_file():
-        return ["cmd.exe", "/d", "/s", "/c", str(cmd)]
-    if p.is_file():
-        return [str(p)]
-    return None
-
-
 def base_spawn_env() -> dict:
     env = dict(os.environ)
     env.setdefault("MCP_TOOL_TIMEOUT", str(MCP_TOOL_TIMEOUT_MS))
     return env
+
+
+def cmd_shim_argv(path: object) -> list[str]:
+    return ["cmd.exe", "/d", "/c", "call", str(path)]
+
+
+def decode_console(data: bytes) -> str:
+    try:
+        return data.decode("utf-8")
+    except UnicodeDecodeError:
+        return data.decode("oem" if sys.platform == "win32" else "utf-8", "replace")
+
+
+async def run_command(argv: list[str], *, timeout: float,
+                      env: Optional[dict] = None) -> tuple[int, bytes, bytes]:
+    proc = await asyncio.create_subprocess_exec(
+        *argv, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE, env=env)
+    try:
+        out, err = await asyncio.wait_for(proc.communicate(), timeout=timeout)
+    finally:
+        if proc.returncode is None:
+            try:
+                proc.kill()
+            except ProcessLookupError:
+                pass
+            await proc.wait()
+    return proc.returncode, out, err
 
 
 _USAGE_KEY_ALIASES = {
@@ -178,11 +114,13 @@ def tool_result_text(content) -> str:
 
 
 class CliStreamParser:
-    def __init__(self, *, text_from_assistant: bool = False) -> None:
+    def __init__(self, *, text_from_assistant: bool = False, context_usage: bool = False) -> None:
         self.session_id: Optional[str] = None
         self.result_error: str = ""
         self.result_seen = False
         self.usage: Optional[dict] = None
+        self.context_tokens = 0
+        self._context_usage = context_usage
         self._text_from_assistant = text_from_assistant
         self._saw_stream_delta = False
         self._tool_names: dict[str, str] = {}
@@ -213,6 +151,8 @@ class CliStreamParser:
             self.session_id = data.get("session_id") or self.session_id
             self.usage = normalize_usage(
                 data.get("usage"), data.get("total_cost_usd")) or self.usage
+            if self._context_usage and self.usage is not None and self.context_tokens:
+                self.usage["context_tokens"] = self.context_tokens
             if data.get("is_error"):
                 self.result_error = str(data.get("result") or data.get("subtype") or "error")
             return []
@@ -225,9 +165,16 @@ class CliStreamParser:
         if delta.get("type") == "text_delta" and delta.get("text"):
             self._saw_stream_delta = True
             return [BotEvent(t="delta", text=str(delta["text"]))]
+        if delta.get("type") == "thinking_delta" and delta.get("thinking"):
+            self._saw_stream_delta = True
+            return [BotEvent(t="thinking", text=str(delta["thinking"]))]
         return []
 
     def _parse_assistant(self, msg: dict) -> list[BotEvent]:
+        usage = msg.get("usage")
+        if isinstance(usage, dict):
+            self.context_tokens = sum(int(usage.get(k) or 0) for k in (
+                "input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")) or self.context_tokens
         events: list[BotEvent] = []
         for block in msg.get("content") or []:
             if not isinstance(block, dict):
@@ -236,6 +183,10 @@ class CliStreamParser:
             if btype == "text" and block.get("text"):
                 if self._text_from_assistant and not self._saw_stream_delta:
                     events.append(BotEvent(t="delta", text=str(block["text"])))
+                continue
+            if btype == "thinking" and block.get("thinking"):
+                if self._text_from_assistant and not self._saw_stream_delta:
+                    events.append(BotEvent(t="thinking", text=str(block["thinking"])))
                 continue
             if btype != "tool_use":
                 continue
@@ -282,13 +233,13 @@ async def kill_process_tree(handle: TurnHandle) -> None:
         return
     try:
         if sys.platform == "win32":
-            await asyncio.create_subprocess_exec(
+            killer = await asyncio.create_subprocess_exec(
                 "taskkill", "/F", "/T", "/PID", str(proc.pid),
                 stdout=asyncio.subprocess.DEVNULL,
                 stderr=asyncio.subprocess.DEVNULL,
             )
+            await killer.wait()
         else:
-            import signal
             os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
     except (OSError, ProcessLookupError):
         pass
@@ -308,7 +259,7 @@ async def run_cli_turn(
     env: dict,
     emit: EmitFn,
     handle: TurnHandle,
-    parser,
+    parser: CliStreamParser,
     stdin_payload: Optional[str] = None,
     exe_label: str = "cli",
 ) -> TurnResult:
@@ -333,7 +284,7 @@ async def run_cli_turn(
             await proc.stdin.drain()
             proc.stdin.close()
         except (OSError, ConnectionError) as e:
-            _log.warning("[ComfyTV/bot] stdin write failed: %s", e)
+            _log.warning("[%s] stdin write failed: %s", exe_label, e)
 
     stderr_buf: list[bytes] = []
 
@@ -347,6 +298,7 @@ async def run_cli_turn(
 
     stderr_task = asyncio.create_task(_drain_stderr())
     timeout_reason = ""
+    timeout_kind = ""
     try:
         started = time.monotonic()
         last_activity = started
@@ -354,10 +306,12 @@ async def run_cli_turn(
             now = time.monotonic()
             if now - started >= TURN_MAX_S:
                 timeout_reason = f"turn exceeded the {TURN_MAX_S // 3600}h hard cap"
+                timeout_kind = "max"
                 raise asyncio.TimeoutError()
             if now - last_activity >= TURN_IDLE_TIMEOUT_S:
                 timeout_reason = (
                     f"no activity for {TURN_IDLE_TIMEOUT_S // 60} minutes")
+                timeout_kind = "idle"
                 raise asyncio.TimeoutError()
             wait = min(TURN_MAX_S - (now - started),
                        TURN_IDLE_TIMEOUT_S - (now - last_activity))
@@ -366,7 +320,7 @@ async def run_cli_turn(
             except asyncio.TimeoutError:
                 continue
             except ValueError:
-                _log.warning("[ComfyTV/bot] oversized stream line skipped")
+                _log.warning("[%s] oversized stream line skipped", exe_label)
                 last_activity = time.monotonic()
                 continue
             if not line:
@@ -378,22 +332,26 @@ async def run_cli_turn(
     except asyncio.TimeoutError:
         await kill_process_tree(handle)
         return TurnResult(resume_token=parser.session_id,
-                          error=f"turn timed out ({timeout_reason})",
+                          error=coded(f"turn_{timeout_kind}_timeout", f"turn timed out ({timeout_reason})",
+                                      minutes=TURN_IDLE_TIMEOUT_S // 60, hours=TURN_MAX_S // 3600),
                           aborted=True, usage=parser.usage)
     finally:
         stderr_task.cancel()
+        if proc.returncode is None:
+            await kill_process_tree(handle)
 
     if handle.stop_requested:
         return TurnResult(resume_token=parser.session_id, aborted=True,
                           usage=parser.usage)
     if parser.result_error:
         return TurnResult(resume_token=parser.session_id,
-                          error=parser.result_error, usage=parser.usage)
+                          error=coded("agent_error", parser.result_error, cli=exe_label,
+                                      detail=parser.result_error), usage=parser.usage)
     if proc.returncode not in (0, None) or not parser.result_seen:
-        err = b"".join(stderr_buf).decode("utf-8", "replace").strip()
+        err = decode_console(b"".join(stderr_buf)).strip()
         return TurnResult(
             resume_token=parser.session_id,
-            error=err[-800:] or f"{exe_label} exited with code {proc.returncode}",
+            error=coded("cli_failed", err[-800:], cli=exe_label, exit_code=proc.returncode, detail=err[-800:]),
             usage=parser.usage,
         )
     return TurnResult(resume_token=parser.session_id, usage=parser.usage)

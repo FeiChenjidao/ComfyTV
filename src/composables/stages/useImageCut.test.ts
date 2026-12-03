@@ -37,12 +37,15 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-function setupCut() {
+function setupCut(widgets: Record<string, unknown> = {}, properties = {}) {
   const node = {
     id: 8,
+    properties,
     widgets: Object.entries({
       cut_mode: 'crop', selected_index: 1, rows: 2, cols: 3, border: 2,
       crop_face_labels: '{}', grid_face_labels: '{}',
+      v_splits: '[0.5]', h_splits: '[]', cell_labels: '[]',
+      ...widgets,
     })
       .map(([name, value]) => ({ name, value })),
     outputs: [{ name: 'images', type: 'COMFYTV_IMAGES' }, { name: 'image', type: 'COMFYTV_IMAGE' }],
@@ -52,6 +55,47 @@ function setupCut() {
   const cut = scope.run(() => useImageCut(node, state))!
   return { cut, state, node }
 }
+
+it('drags preset dividers without changing tile gaps, then restores the rule on reapplying the preset', async () => {
+  const { cut, node } = setupCut()
+  cut.setEditorMode('split')
+  cut.applyGridPreset(2, 3)
+  await vi.advanceTimersByTimeAsync(300)
+  expect(cut.gridPresetActive.value).toBe(true)
+  const firstRow = () => cut.tiles.value.slice(0, 3).map(tile => [tile.x, tile.width])
+  expect(firstRow()).toEqual([[0, 198], [200, 198], [400, 198]])
+
+  expect(cut.split.beginLineDrag('v', 0, 199, 80, { left: 0, top: 0, width: 600, height: 400 })).toBe(true)
+  cut.split.moveLineDrag(249, 80)
+  cut.split.endLineDrag()
+  expect(cut.gridPresetActive.value).toBe(false)
+  expect(firstRow()).toEqual([[0, 248], [250, 148], [400, 198]])
+
+  const saved = JSON.parse(JSON.stringify(node.properties))
+  const reopened = setupCut({ cut_mode: 'grid' }, saved).cut
+  await vi.advanceTimersByTimeAsync(300)
+  expect(reopened.tiles.value.slice(0, 3).map(tile => [tile.x, tile.width])).toEqual(firstRow())
+  cut.setEditorMode('crop')
+  cut.setEditorMode('split')
+  expect(firstRow()).toEqual([[0, 248], [250, 148], [400, 198]])
+
+  cut.applyGridPreset(2, 3)
+  expect(cut.gridPresetActive.value).toBe(true)
+  expect(firstRow()).toEqual([[0, 198], [200, 198], [400, 198]])
+})
+
+it('keeps saved custom annotations and individual tile sockets when applying a preset', async () => {
+  const { cut, node } = setupCut({ cut_mode: 'custom', v_splits: '[0.3]', cell_labels: '["正","左"]' })
+  await vi.advanceTimersByTimeAsync(300)
+  expect(cut.editorMode.value).toBe('split')
+  expect(cut.split.vSplits.value).toEqual([0.3])
+  cut.applyGridPreset(2, 2)
+  await vi.advanceTimersByTimeAsync(300)
+  expect(cut.mode.value).toBe('custom')
+  expect(cut.split.vSplits.value).toEqual([0.5])
+  expect(cut.split.hSplits.value).toEqual([0.5])
+  expect(node.outputs?.map(slot => slot.name)).toEqual(['images', 'image', '正', '左', 'R2C1', 'R2C2'])
+})
 
 it('previews all grid cells in row order and updates the picked output without rendering again', async () => {
   const { cut, state } = setupCut()
@@ -113,8 +157,9 @@ it('keeps crop annotations on their boxes through deletion and separate from gri
 
 it('generates from crop and grid tiles while keeping linked face sockets on the correct view', async () => {
   const { cut, node, state } = setupCut()
+  spawnModel.mockReturnValue({})
   await vi.advanceTimersByTimeAsync(300)
-  await cut.generateModel()
+  expect(await cut.generateModel()).toBe(true)
   expect(spawnModel).toHaveBeenLastCalledWith(node, ['正'])
   const front = node.outputs![2]!
   expect(front.name).toBe('正')
@@ -124,10 +169,12 @@ it('generates from crop and grid tiles while keeping linked face sockets on the 
   cut.toggleAnnotating()
   cut.selectedFace.value = '左'
   cut.stampTile(4)
-  await cut.generateModel()
+  expect(await cut.generateModel()).toBe(true)
   expect(spawnModel).toHaveBeenLastCalledWith(node, ['左'])
   expect(node.outputs?.map(slot => slot.name)).toEqual(['images', 'image', '正', '左'])
   const images = JSON.parse(state.output!).images
   expect(images[4].label).toBe('左')
   expect(state.outputs.slice(2)).toEqual([null, images[4].image_url])
+  spawnModel.mockReturnValue(null)
+  expect(await cut.generateModel()).toBe(false)
 })

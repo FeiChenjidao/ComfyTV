@@ -22,32 +22,8 @@
     </div>
 
     <div class="v2-ed__panel">
-      <div class="v2-ed__chips">
-        <button
-          v-for="p in PRESETS"
-          :key="p.label"
-          type="button"
-          class="v2-ed__chip"
-          :data-on="rows === p.r && cols === p.c ? '1' : ''"
-          @click="setGrid(p.r, p.c)"
-        >{{ p.label }}</button>
-      </div>
-      <div class="v2-ed__chips">
-        <div v-for="ctl in controls" :key="ctl.label" class="v2-ed__step">
-          <span class="v2-ed__label">{{ ctl.label }}</span>
-          <span class="v2-ed__stepval">{{ ctl.value }}</span>
-          <button type="button" class="v2-ed__stepbtn" @click="ctl.dec()">−</button>
-          <button type="button" class="v2-ed__stepbtn" @click="ctl.inc()">+</button>
-        </div>
-      </div>
-      <div class="v2-ed__chips">
-        <button
-          type="button"
-          class="v2-ed__chip"
-          :data-on="outerBorder ? '1' : ''"
-          @click="setOuterBorder(!outerBorder)"
-        >{{ $t('gridSplit.outerBorder') }}</button>
-      </div>
+      <GridSplitControlsV2 :rows="rows" :cols="cols" :border="border" :outer-border="outerBorder"
+        @grid="setGrid" @border="setBorder" @outer-border="setOuterBorder" />
     </div>
 
     <div v-if="!controller" class="v2-ed__status">
@@ -66,19 +42,9 @@ import { computed, ref } from 'vue'
 import { useElementSize } from '@vueuse/core'
 
 import { displayedImageRect, dividerBands, useGridSplit } from '@/composables/stages/useGridSplit'
-import { t } from '@/i18n'
 import type { LGraphNode } from '@/lib/comfyApp'
 import type { StageState } from '@/stores/stageStore'
-
-const BORDER_STEP = 2
-
-const PRESETS = [
-  { label: '1×2', r: 1, c: 2 },
-  { label: '2×1', r: 2, c: 1 },
-  { label: '2×2', r: 2, c: 2 },
-  { label: '2×3', r: 2, c: 3 },
-  { label: '3×3', r: 3, c: 3 },
-] as const
+import GridSplitControlsV2 from '@/v2/GridSplitControlsV2.vue'
 
 const props = defineProps<{
   node: LGraphNode
@@ -91,15 +57,6 @@ const { sourceImageUrl: legacyImageUrl, rows, cols, setGrid, border, setBorder,
         outerBorder, setOuterBorder, splitting } =
   props.controller ?? useGridSplit(props.node, props.state)
 const sourceImageUrl = computed(() => props.controller ? props.imageUrl : legacyImageUrl.value)
-
-const controls = computed(() => [
-  { label: t('gridSplit.rows'), value: rows.value,
-    dec: () => setGrid(rows.value - 1, cols.value), inc: () => setGrid(rows.value + 1, cols.value) },
-  { label: t('gridSplit.cols'), value: cols.value,
-    dec: () => setGrid(rows.value, cols.value - 1), inc: () => setGrid(rows.value, cols.value + 1) },
-  { label: t('gridSplit.border'), value: border.value,
-    dec: () => setBorder(border.value - BORDER_STEP), inc: () => setBorder(border.value + BORDER_STEP) },
-])
 
 const containerEl = ref<HTMLDivElement | null>(null)
 const imgEl = ref<HTMLImageElement | null>(null)

@@ -1389,12 +1389,12 @@
       "widgets_values": [
         "",
         false,
-        "gpt-5.6-sol"
+        "gpt-6.2-sol"
       ],
       "widgets_values_named": {
         "prompt": "",
         "persist_context": false,
-        "model": "gpt-5.6-sol"
+        "model": "gpt-6.2-sol"
       },
       "color": "#432",
       "bgcolor": "#653"

@@ -11,13 +11,13 @@ from aiohttp.test_utils import TestClient, TestServer
 def clean_state():
     from ComfyTV.api.canvas_state import clear_canvas_state
     from ComfyTV.api.mcp import _reset_activity
-    from ComfyTV.api.mcp_commands import clear_pending
+    from ComfyTV.api.mcp_commands import RELAY
     clear_canvas_state()
-    clear_pending()
+    RELAY.clear()
     _reset_activity()
     yield
     clear_canvas_state()
-    clear_pending()
+    RELAY.clear()
     _reset_activity()
 
 
@@ -73,7 +73,7 @@ def _err(result):
 class TestLayerEditorTools:
     def test_registered_and_whitelisted(self):
         from ComfyTV.api.mcp_tools import TOOLS
-        from ComfyTV.bot._cli_common import CORE_MCP_TOOLS
+        from ComfyTV.bot.guide import CORE_MCP_TOOLS
         for name in ("layer_get", "layer_edit", "layer_capture"):
             assert name in TOOLS
             assert name in CORE_MCP_TOOLS

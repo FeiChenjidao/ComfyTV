@@ -71,6 +71,7 @@ export interface StageState {
   pickedIndex?: number
   pool?: string | null
   progress?: { value: number; max: number; text?: string } | null
+  livePreview?: string | null
   error?: { message: string; type?: string; traceback?: string } | null
    outputId?: number | null
    durationMs?: number | null
@@ -79,6 +80,9 @@ export interface StageState {
   runPromptId?: string | null
   runJobId?: string | null
   runStageRunId?: string | null
+
+   textEdited?: boolean
+   textEditing?: boolean
 }
 
 export const FX_PASSTHROUGH_CLASSES = new Set([
@@ -314,7 +318,10 @@ export const useStageStore = defineStore('comfytv-stage', () => {
     const durationRaw = Array.isArray(msg?.duration_ms) ? msg.duration_ms[0] : msg?.duration_ms
     state.running = false
     state.progress = null
-    state.error = null  // success clears any prior error
+    setLivePreview(state, null)
+    state.error = null
+    if (state.textEdited && Number(outId) < Number(state.outputId)) return
+    state.textEdited = false  // success clears any prior error
     if (payload == null) return
     const s = typeof payload === 'string' ? payload : String(payload)
     state.output = s
@@ -416,7 +423,13 @@ export const useStageStore = defineStore('comfytv-stage', () => {
   ) {
     state.running = false
     state.progress = null
+    setLivePreview(state, null)
     state.error = error
+  }
+
+  function setLivePreview(state: StageState, url: string | null) {
+    if (state.livePreview) URL.revokeObjectURL(state.livePreview)
+    state.livePreview = url
   }
 
   function clearError(state: StageState) {
@@ -437,6 +450,7 @@ export const useStageStore = defineStore('comfytv-stage', () => {
     applyExecutedPayload,
     applyCustomOutputs,
     applyExecutionError,
+    setLivePreview,
     clearError,
     setOutputSlot,
     setOutputSlots,

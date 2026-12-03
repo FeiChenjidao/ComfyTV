@@ -1,9 +1,9 @@
 [project]
 name = "ComfyTV"
 description = "LibTV-style Canvas pipeline for ComfyUI"
-version = "1.10.0"
+version = "1.16.0"
 license = {text = "MIT"}
-dependencies = ["scipy"]
+dependencies = ["scipy", "PyYAML>=6.0"]
 
 [project.urls]
 Repository = "https://github.com/jtydhr88/ComfyTV"

@@ -93,6 +93,9 @@
     "GridSplitStage": {
       "display_name": "宫格分割"
     },
+    "ImageConcatStage": {
+      "display_name": "图片拼接"
+    },
     "ImageEditStage": {
       "display_name": "图像编辑"
     },
@@ -1055,6 +1058,19 @@
       }
     }
   },
+  "ComfyTV_ImageConcatStage": {
+    "display_name": "图片拼接",
+    "inputs": {
+      "batch": {
+        "name": "图像组"
+      }
+    },
+    "outputs": {
+      "0": {
+        "name": "图像"
+      }
+    }
+  },
   "ComfyTV_ImageEditStage": {
     "display_name": "图像编辑",
     "inputs": {
@@ -1277,8 +1293,8 @@
       "main_prompt": {
         "tooltip": "重绘内容描述"
       },
-      "image": {
-        "name": "图像"
+      "images": {
+        "name": "图片"
       },
       "workflow": {
         "name": "工作流"

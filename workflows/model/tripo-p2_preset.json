@@ -10,6 +10,7 @@
     "prompt_required": false,
     "option_enums": {
       "model_version": [
+        "v3.5-20261108",
         "v3.1-20260211",
         "v3.0-20250812",
         "v2.5-20250123",

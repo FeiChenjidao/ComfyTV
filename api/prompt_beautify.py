@@ -22,7 +22,7 @@ _TEMPERATURE = 0.3
 _LOCAL_TIMEOUT_S = 120
 
 # CLI agents that can do a one-shot rewrite without MCP tools.
-_CLI_BEAUTIFY_IDS = ("codex", "claude-code", "qwen-code", "cursor-cli")
+_CLI_BEAUTIFY_IDS = ("codex", "claude-code", "qwen-code")
 _CLI_MODEL_SETTING = {
     "codex": "bot-model-codex",
     "claude-code": "bot-model-claude-code",

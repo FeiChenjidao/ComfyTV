@@ -9,7 +9,7 @@ from sqlalchemy import desc, select
 
 from .. import db
 from ..db import (
-    Asset, AssetCategory, AssetCategoryLink, ComfyServer, Entry, Output,
+    CATEGORY_LINKS, Asset, AssetCategory, AssetCategoryLink, ComfyServer, Entry, Output,
     Preset, Project, ProxyMedia, RemoteJob, Resource, StageParam,
 )
 
@@ -142,6 +142,8 @@ def delete_asset_category(category_id: int) -> bool:
         s.query(AssetCategoryLink) \
             .filter(AssetCategoryLink.category_id == category_id) \
             .delete(synchronize_session=False)
+        for links in CATEGORY_LINKS.values():
+            s.execute(links.delete().where(links.c.category_id == category_id))
         s.delete(cat)
         s.commit()
         return True
@@ -155,7 +157,7 @@ def list_assets(
     offset: int = 0,
 ) -> list[dict]:
     with db.get_session() as s:
-        q = select(Asset)
+        q = select(Asset).where(Asset.is_hidden.is_(False))
         if uncategorized:
             q = q.where(Asset.id.not_in(select(AssetCategoryLink.asset_id)))
         elif category_id is not None:
@@ -181,6 +183,7 @@ def create_asset(
     size_bytes: Optional[int] = None,
     source: Optional[str] = None,
     metadata: Optional[dict] = None,
+    is_hidden: bool = False,
 ) -> Optional[dict]:
     payload_url = (payload_url or "").strip()
     if not payload_url:
@@ -202,6 +205,7 @@ def create_asset(
             size_bytes=int(size_bytes) if size_bytes is not None else None,
             source=source,
             metadata_json=json.dumps(metadata) if metadata else None,
+            is_hidden=is_hidden,
         )
         s.add(asset)
         s.flush()

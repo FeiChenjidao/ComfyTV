@@ -3,7 +3,7 @@
   "label": "Tripo",
   "order": 10,
   "is_default": true,
-  "description": "Tripo Image / Multiview to Model (API). Front only → TripoImageToModelNodeV2; front + any of left/back/right → TripoMultiviewToModelNode. image4 (extra) does not force multiview. File3DFirst picks GLB/FBX so Stage quad on/off both work.",
+  "description": "Tripo 3.5 Image / Multiview to Model (API). Front only → TripoImageToModelNodeV2; front + any of left/back/right → TripoMultiviewToModelNode. image4 (extra) does not force multiview. File3DFirst picks GLB/FBX so Stage quad on/off both work.",
   "result": {
     "type": "ui_save_url",
     "node": "43"
@@ -117,7 +117,7 @@
       },
       "model_version": {
         "from": "option:model_version",
-        "default": "v3.1-20260211"
+        "default": "v3.5-20261108"
       },
       "orientation": {
         "from": "option:orientation",
@@ -152,6 +152,11 @@
         "from": "option:texture_seed",
         "default": "random_int31",
         "cast": "int"
+      },
+      "upscale": {
+        "from": "option:upscale",
+        "default": "false",
+        "cast": "bool"
       }
     },
     "55": {
@@ -194,7 +199,7 @@
       },
       "model_version": {
         "from": "option:model_version",
-        "default": "v3.1-20260211"
+        "default": "v3.5-20261108"
       },
       "orientation": {
         "from": "option:orientation",
@@ -229,6 +234,11 @@
         "from": "option:texture_seed",
         "default": "random_int31",
         "cast": "int"
+      },
+      "upscale": {
+        "from": "option:upscale",
+        "default": "false",
+        "cast": "bool"
       }
     }
   }

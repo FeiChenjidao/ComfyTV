@@ -34,40 +34,14 @@ def _setting(key: str, default: Any = None) -> Any:
     return default if value in (None, "") else value
 
 
-async def _provider_available(provider) -> bool:
-    try:
-        return bool((await provider.probe()).available)
-    except Exception:
-        _log.exception("[ComfyTV/agent] probe failed for %s", getattr(provider, "id", "?"))
-        return False
-
-
 async def default_provider() -> str:
-    """Pick the engine for a new thread.
-
-    A blank setting used to fall through to the first registered provider
-    (Claude Code). This machine may only have Codex installed, so a missing
-    CLI must not win over one that is actually available.
-    """
     configured = str(_setting("bot-provider", "") or "")
+    if configured and get_provider(configured) is not None:
+        return configured
     providers = list_providers()
-    by_id = {p.id: p for p in providers}
-    chosen = by_id.get(configured)
-    if chosen is not None and await _provider_available(chosen):
-        return configured
     for provider in providers:
-        if provider is chosen:
-            continue
-        if not await _provider_available(provider):
-            continue
-        if not configured:
-            try:
-                storage.set_settings({"bot-provider": provider.id})
-            except Exception:
-                _log.exception("[ComfyTV/agent] failed to store bot-provider")
-        return provider.id
-    if chosen is not None:
-        return configured
+        if (await provider.probe()).available:
+            return provider.id
     return providers[0].id if providers else "claude-code"
 
 
@@ -214,7 +188,7 @@ async def agent_cancel(request: web.Request) -> web.Response:
     state = ACTIVE_TURNS.get(chat["id"])
     if state is None or state.message_id != request.match_info["mid"]:
         return _error("no active turn", 409)
-    from . import bot_asks
+    from ..bot import bot_asks
     bot_asks.cancel_chat_asks(chat["id"])
     provider = get_provider(chat["provider"])
     if provider is not None:
@@ -238,7 +212,7 @@ async def agent_answer_ask(request: web.Request) -> web.Response:
     if not isinstance(selected, list):
         return _error("selected must be a list")
     selected = [str(s) for s in selected]
-    from . import bot_asks
+    from ..bot import bot_asks
     ask_id = request.match_info["aid"]
     ask = bot_asks.PENDING.get(ask_id)
     if ask is None or ask.chat_id != chat["id"]:

@@ -95,7 +95,12 @@ def _ensure_comfyui_stubs():
             async def execute_async(self, *a, **k):
                 pass
 
-        _make_module("execution", PromptExecutor=_PE, CacheType=_CT)
+        async def _validate_inputs(prompt_id, prompt, item, validated, visiting=None):
+            validated[item] = (True, [], item)
+            return validated[item]
+
+        _make_module("execution", PromptExecutor=_PE, CacheType=_CT,
+                     validate_inputs=_validate_inputs)
 
     if "comfy_api" not in sys.modules:
         comfy_api = _make_module("comfy_api")
@@ -105,6 +110,8 @@ def _ensure_comfyui_stubs():
             def __init__(self, *args, **kw):
                 self.args = args
                 self.kw = kw
+
+        _Input.Output = _Input
 
         class _Autogrow:
             class TemplatePrefix(_Input):
@@ -130,6 +137,7 @@ def _ensure_comfyui_stubs():
 
         class _Boolean(_Input):
             Input = _Input
+            Output = _Input
 
         class _String(_Input):
             Input = _Input
@@ -205,6 +213,9 @@ def _ensure_comfyui_stubs():
         class _AnyType:
             def __init__(self, *a, **k):
                 pass
+
+            Input = _Input
+            Output = _Input
 
         latest.io = io
         latest.IO = io
@@ -454,7 +465,7 @@ async def bot_client(reset_db):
     from ComfyTV import storage as _storage
     _storage.set_settings({"enable-mcp": True, "enable-bot": True})
     from ComfyTV import api  # noqa: F401
-    from ComfyTV.api import bot_asks
+    from ComfyTV.bot import bot_asks
     from ComfyTV.api.bot import ACTIVE_TURNS, QUEUED
     import server
     ACTIVE_TURNS.clear()

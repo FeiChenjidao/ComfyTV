@@ -151,6 +151,7 @@ export function useAgentSession(deps: AgentSessionDeps) {
   let unsubscribe: (() => void) | null = null
   let unsubscribeStatus: (() => void) | null = null
   let ownedGeneration = 0
+  let started = false
   // The status source reports its current state synchronously on subscribe
   // (see agentEventSource.onStatus), so the first callback is a snapshot,
   // not a transition. Track whether we've ever observed a live connection so
@@ -163,6 +164,10 @@ export function useAgentSession(deps: AgentSessionDeps) {
   }
 
   function start(): void {
+    if (started && ownedGeneration === sessionGeneration) return
+    unsubscribe?.()
+    unsubscribeStatus?.()
+    started = true
     ownedGeneration = ++sessionGeneration
     everLive = false
     // The binding only outlives a remount together with its thread: a page
@@ -228,6 +233,8 @@ export function useAgentSession(deps: AgentSessionDeps) {
   }
 
   function stop(): void {
+    if (!started) return
+    started = false
     unsubscribe?.()
     unsubscribeStatus?.()
     unsubscribe = null
@@ -590,6 +597,7 @@ export function useAgentSession(deps: AgentSessionDeps) {
   }
 
   function onRaw(raw: unknown): void {
+    if (!started || ownedGeneration !== sessionGeneration) return
     if (typeof raw !== 'object' || raw === null) return
     const type = (raw as { type?: unknown }).type
     if (typeof type !== 'string' || !isAgentEvent(type)) return
@@ -641,6 +649,7 @@ export function useAgentSession(deps: AgentSessionDeps) {
   }
 
   function onStatus(live: boolean): void {
+    if (!started || ownedGeneration !== sessionGeneration) return
     if (live) {
       everLive = true
       return

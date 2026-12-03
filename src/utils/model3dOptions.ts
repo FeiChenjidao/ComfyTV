@@ -4,6 +4,7 @@ export const MODEL3D_TEXTURE_QUALITIES = ['standard', 'detailed', 'extreme', 'no
 export const MODEL3D_GEOMETRY_QUALITIES = ['standard', 'detailed'] as const
 export const MODEL3D_MODEL_VERSIONS = [
   // Tripo
+  'v3.5-20261108',
   'v3.1-20260211',
   'v3.0-20250812',
   'v2.5-20250123',

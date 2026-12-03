@@ -216,6 +216,7 @@ class TestNativeWorkflowRoutes:
         root = tmp_path / "workflows"
         root.mkdir()
         monkeypatch.setattr(wdb.link, "_native_workflows_dir", lambda *_a, **_k: root)
+        monkeypatch.setattr(wdb.link, "_template_workflows_dir", lambda: root)
         source = root / "template.json"
         source.write_text(
             json.dumps({"id": "template", "revision": 3, "nodes": []}),
@@ -312,6 +313,33 @@ class TestOutputsRoutes:
     async def test_patch_stage_uid_missing_row(self, client):
         resp = await client.post("/comfytv/outputs/99999/stage_uid",
                                  json={"stage_uid": "uid-9"})
+        assert resp.status == 404
+
+    async def test_edit_and_restore_text(self, client):
+        from ComfyTV import storage
+        out = storage.persist_output(
+            project_id="default", stage_class="ComfyTV.TextStage", stage_node_id="9",
+            output_type="text", payload_url="generated", stage_uid="uid-t",
+        )
+        resp = await client.post(f"/comfytv/outputs/{out['id']}/edit_text",
+                                 json={"text": "changed"})
+        assert resp.status == 200
+        edited = (await resp.json())["output"]
+        assert storage.latest_output_by_uid("default", "uid-t")["payload_url"] == "changed"
+
+        resp = await client.post(f"/comfytv/outputs/{edited['id']}/restore_text")
+        assert resp.status == 200
+        assert storage.latest_output_by_uid("default", "uid-t")["payload_url"] == "generated"
+
+    async def test_edit_text_rejects_blank_and_missing(self, client):
+        from ComfyTV import storage
+        out = storage.persist_output(
+            project_id="default", stage_class="ComfyTV.TextStage", stage_node_id="9",
+            output_type="text", payload_url="generated",
+        )
+        resp = await client.post(f"/comfytv/outputs/{out['id']}/edit_text", json={"text": "  "})
+        assert resp.status == 400
+        resp = await client.post("/comfytv/outputs/99999/edit_text", json={"text": "x"})
         assert resp.status == 404
 
     async def test_adopt_outputs(self, client):

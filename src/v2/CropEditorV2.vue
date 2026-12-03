@@ -8,6 +8,7 @@
         :selected-id="selectedId"
         :can-add="canAdd"
         :can-remove="canRemove"
+        :controls-target="controlsTarget"
         @update:bounds="setBounds"
         @select="selectBox"
         @add="(w, h) => addBox(w, h)"
@@ -41,6 +42,7 @@ const props = defineProps<{
   node: LGraphNode
   state: StageState
   controller?: ReturnType<typeof useCropStage>
+  controlsTarget?: HTMLElement | null
 }>()
 
 const {

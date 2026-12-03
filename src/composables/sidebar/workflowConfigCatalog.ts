@@ -344,8 +344,6 @@ const WIDGET_TO_OPTION: Record<string, string> = {
   is_micro: 'option:is_micro',
   topology: 'option:topology',
   target_polycount: 'option:target_polycount',
-  topology: 'option:topology',
-  target_polycount: 'option:target_polycount',
   symmetry_mode: 'option:symmetry_mode',
   pose_mode: 'option:pose_mode',
   texture_prompt: 'option:texture_prompt',

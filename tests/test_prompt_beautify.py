@@ -8,6 +8,22 @@ import types
 from pathlib import Path
 from types import SimpleNamespace
 
+import pytest
+
+
+@pytest.fixture(autouse=True)
+def restore_mocked_modules():
+    names = [name for name in sys.modules if name.startswith("ComfyTV")]
+    saved = {name: (sys.modules[name], vars(sys.modules[name]).copy()) for name in names}
+    yield
+    for name in list(sys.modules):
+        if name.startswith("ComfyTV") and name not in saved:
+            del sys.modules[name]
+    for name, (module, attrs) in saved.items():
+        sys.modules[name] = module
+        vars(module).clear()
+        vars(module).update(attrs)
+
 
 def _load_mod():
     """Load prompt_beautify without importing ComfyTV.api package (heavy deps)."""

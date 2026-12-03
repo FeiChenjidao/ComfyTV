@@ -31,6 +31,8 @@ import CustomSplitStageCard from '@/components/stages/CustomSplitStageCard.vue'
 import PsdLayerTreeStageCard from '@/components/stages/PsdLayerTreeStageCard.vue'
 import ImagesSplitStageCard from '@/components/stages/ImagesSplitStageCard.vue'
 import ImageMergeStageCard from '@/components/stages/ImageMergeStageCard.vue'
+
+import ImageConcatStageCard from '@/components/stages/ImageConcatStageCard.vue'
 import DirectorTimelineStageCard from '@/components/stages/DirectorTimelineStageCard.vue'
 import DirectorStageCard from '@/components/stages/DirectorStageCard.vue'
 import OutpaintStageCard from '@/components/stages/OutpaintStageCard.vue'
@@ -233,6 +235,8 @@ export const RICH_STAGE_CARDS: Record<string, any> = {
   'ComfyTV.LineArtStage':             LineArtStageCard,
   'ComfyTV.GridSplitStage':           GridSplitStageCard,
   'ComfyTV.CustomSplitStage':         CustomSplitStageCard,
+
+  'ComfyTV.ImageConcatStage':         ImageConcatStageCard,
   'ComfyTV.DirectorTimelineStage':    DirectorTimelineStageCard,
   'ComfyTV.DirectorStage':            DirectorStageCard,
   'ComfyTV.OutpaintStage':            OutpaintStageCard,
@@ -401,6 +405,8 @@ export const RICH_STAGE_MIN_HEIGHTS: Record<string, number> = {
   'ComfyTV.LayerSeparationStage':     720,
   'ComfyTV.ImagesSplitStage':         680,
   'ComfyTV.ImageMergeStage':          460,
+
+  'ComfyTV.ImageConcatStage':         560,
   'ComfyTV.OutpaintStage':            620,
   'ComfyTV.Scene3DStage':             640,
   'ComfyTV.BlenderSceneStage':        720,

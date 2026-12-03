@@ -69,11 +69,11 @@
         }
       },
       "widgets_values": [
-        "3d/Tripo_3.1",
+        "3d/Tripo_3.5",
         ""
       ],
       "widgets_values_named": {
-        "filename_prefix": "3d/Tripo_3.1",
+        "filename_prefix": "3d/Tripo_3.5",
         "image": ""
       }
     },
@@ -249,6 +249,16 @@
             "name": "auto_size"
           },
           "link": null
+        },
+        {
+          "localized_name": "输入图像超分",
+          "name": "upscale",
+          "shape": 7,
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "upscale"
+          },
+          "link": null
         }
       ],
       "outputs": [
@@ -287,7 +297,7 @@
         "Node name for S&R": "TripoMultiviewToModelNode"
       },
       "widgets_values": [
-        "v3.1-20260211",
+        "v3.5-20261108",
         "default",
         true,
         true,
@@ -299,10 +309,11 @@
         false,
         "detailed",
         false,
+        false,
         false
       ],
       "widgets_values_named": {
-        "model_version": "v3.1-20260211",
+        "model_version": "v3.5-20261108",
         "orientation": "default",
         "texture": true,
         "pbr": true,
@@ -314,7 +325,8 @@
         "quad": false,
         "geometry_quality": "detailed",
         "smart_low_poly": false,
-        "auto_size": false
+        "auto_size": false,
+        "upscale": false
       },
       "color": "#432",
       "bgcolor": "#653"
@@ -647,6 +659,16 @@
           "name": "image",
           "type": "IMAGE",
           "link": 50
+        },
+        {
+          "localized_name": "输入图像超分",
+          "name": "upscale",
+          "shape": 7,
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "upscale"
+          },
+          "link": null
         }
       ],
       "outputs": [
@@ -679,7 +701,7 @@
         "Node name for S&R": "TripoImageToModelNodeV2"
       },
       "widgets_values": [
-        "v3.1-20260211",
+        "v3.5-20261108",
         true,
         true,
         42,
@@ -691,10 +713,11 @@
         false,
         "detailed",
         false,
-        true
+        true,
+        false
       ],
       "widgets_values_named": {
-        "model_version": "v3.1-20260211",
+        "model_version": "v3.5-20261108",
         "texture": true,
         "pbr": true,
         "model_seed": 42,
@@ -706,7 +729,8 @@
         "quad": false,
         "geometry_quality": "detailed",
         "smart_low_poly": false,
-        "auto_size": true
+        "auto_size": true,
+        "upscale": false
       },
       "color": "#432",
       "bgcolor": "#653",

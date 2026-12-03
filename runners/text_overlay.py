@@ -2,6 +2,7 @@
 import math
 import os
 import re
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
@@ -72,14 +73,193 @@ def _font_path(name: str):
     return None
 
 
+_FALLBACK_FONT = _ASSET_FONTS / 'NotoSansSC-Regular.ttf'
+
+
+def _glyph_ink(fnt, ch):
+    from PIL import Image, ImageDraw
+
+    box = fnt.getbbox(ch)
+    if box[2] <= box[0] or box[3] <= box[1]:
+        return None
+    img = Image.new('L', (box[2] - box[0], box[3] - box[1]))
+    ImageDraw.Draw(img).text((-box[0], -box[1]), ch, font=fnt, fill=255)
+    return img.tobytes()
+
+
+def _font_runs(text, fnt, fallback):
+    notdef = _glyph_ink(fnt, '\U0010FFFD')
+    covered = {}
+
+    def font_for(ch):
+        if ch.isspace():
+            return fnt
+        if ch not in covered:
+            ink = _glyph_ink(fnt, ch)
+            covered[ch] = ink is not None and ink != notdef
+        return fnt if covered[ch] else fallback
+
+    lines = []
+    for line in text.split('\n'):
+        runs = []
+        for ch in line:
+            f = font_for(ch)
+            if runs and runs[-1][1] is f:
+                runs[-1][0] += ch
+            else:
+                runs.append([ch, f])
+        lines.append(runs)
+    return lines
+
+
+def _render_runs_rgba(lines, base, *, color, stroke, stroke_color, align,
+                      spacing=4) -> np.ndarray:
+    from PIL import Image, ImageDraw
+
+    pad = 2 + int(stroke)
+    metrics = []
+    for runs in lines:
+        fonts = [f for _, f in runs] or [base]
+        asc = max(f.getmetrics()[0] for f in fonts)
+        desc = max(f.getmetrics()[1] for f in fonts)
+        width = sum(f.getlength(t) for t, f in runs)
+        metrics.append((asc, desc, width))
+    w = max(2, int(math.ceil(max(m[2] for m in metrics))) + 2 * pad)
+    h = max(2, sum(a + d for a, d, _ in metrics)
+            + spacing * (len(lines) - 1) + 2 * pad)
+    img = Image.new('RGBA', (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    y = pad
+    for runs, (asc, desc, width) in zip(lines, metrics):
+        x = {'left': pad, 'right': w - pad - width}.get(align, (w - width) / 2)
+        for t, f in runs:
+            d.text((x, y + asc), t, font=f, fill=color, anchor='ls',
+                   stroke_width=int(stroke), stroke_fill=stroke_color)
+            x += f.getlength(t)
+        y += asc + desc + spacing
+    return np.asarray(img, dtype=np.uint8)
+
+
+_NO_LINE_START = set('，。、；：！？）》」』】〉〕］｝”’…—～%,.;:!?)]}')
+_NO_LINE_END = set('（《「『【〈〔［｛“‘([{')
+
+
+def _is_cjk(ch):
+    code = ord(ch)
+    return (0x2E80 <= code <= 0x9FFF or 0xF900 <= code <= 0xFAFF
+            or 0xFF00 <= code <= 0xFFEF or 0x20000 <= code <= 0x2FFFF)
+
+
+def _break_units(line):
+    units = []
+    for ch in line:
+        prev = units[-1][-1] if units else ''
+        if prev and (ch.isspace() or ch in _NO_LINE_START or prev in _NO_LINE_END
+                     or not (_is_cjk(ch) or _is_cjk(prev) or prev.isspace())):
+            units[-1] += ch
+        else:
+            units.append(ch)
+    return units
+
+
+def _wrap_line(line, measure, max_width):
+    if measure(line.rstrip()) <= max_width:
+        return [line]
+    units = []
+    for unit in _break_units(line):
+        units += [unit] if measure(unit.rstrip()) <= max_width else list(unit)
+    full = [measure(u) for u in units]
+    ink = [measure(u.rstrip()) for u in units]
+
+    def line_starts(limit):
+        starts = []
+        end = len(units)
+        width = 0.0
+        for i in reversed(range(len(units))):
+            add = ink[i] if i == end - 1 else full[i]
+            if i < end - 1 and width + add > limit:
+                starts.append(i + 1)
+                end = i + 1
+                width = ink[i]
+            else:
+                width += add
+        return starts[::-1]
+
+    target = len(line_starts(max_width))
+    low, high = min(max(ink), max_width), max_width
+    for _ in range(24):
+        mid = (low + high) / 2
+        if len(line_starts(mid)) == target:
+            high = mid
+        else:
+            low = mid
+    bounds = [0, *line_starts(high), len(units)]
+    return [''.join(units[a:b]).rstrip() for a, b in zip(bounds, bounds[1:])]
+
+
+def wrap_text(text, measure, max_width):
+    return '\n'.join(out for line in text.split('\n')
+                     for out in _wrap_line(line, measure, max_width))
+
+
+def _text_measure(font, size):
+    from PIL import ImageFont
+
+    path = _font_path(font)
+    fnt = ImageFont.truetype(path, size=int(size)) if path \
+        else ImageFont.load_default()
+    if not path or not _FALLBACK_FONT.exists() or Path(path) == _FALLBACK_FONT:
+        return fnt.getlength
+    fallback = ImageFont.truetype(str(_FALLBACK_FONT), size=int(size))
+    return lambda s: sum(f.getlength(t) for t, f in _font_runs(s, fnt, fallback)[0])
+
+
+def _text_wrapper(font, size, stroke, pad=0):
+    measure = _text_measure(font, size)
+
+    @lru_cache(maxsize=512)
+    def wrap(text, frame_width):
+        return wrap_text(text, measure,
+                         frame_width * 0.9 - 2 * (2 + int(stroke) + pad))
+    return wrap
+
+
+def _box_padding(size):
+    return round(size * 0.25)
+
+
+def _add_box(rgba, color, opacity, pad):
+    from PIL import ImageColor
+
+    h, w = rgba.shape[:2]
+    out = np.zeros((h + 2 * pad, w + 2 * pad, 4), dtype=np.float32)
+    out[..., :3] = ImageColor.getrgb(color)[:3]
+    box_alpha = float(opacity)
+    text_alpha = rgba[..., 3:4].astype(np.float32) / 255.0
+    region = out[pad:pad + h, pad:pad + w]
+    alpha = text_alpha + box_alpha * (1 - text_alpha)
+    region[..., :3] = (rgba[..., :3] * text_alpha + region[..., :3] * box_alpha * (1 - text_alpha)) \
+        / np.maximum(alpha, 1e-6)
+    out[..., 3] = box_alpha * 255.0
+    region[..., 3:4] = alpha * 255.0
+    return np.clip(np.rint(out), 0, 255).astype(np.uint8)
+
+
 def render_text_rgba(text: str, *, font='', size=48, color='#FFFFFF',
                      stroke=0, stroke_color='#000000',
-                     align='center', max_width=0) -> np.ndarray:
+                     align='center') -> np.ndarray:
     from PIL import Image, ImageDraw, ImageFont
 
     path = _font_path(font)
     fnt = ImageFont.truetype(path, size=int(size)) if path \
         else ImageFont.load_default()
+
+    if path and _FALLBACK_FONT.exists() and Path(path) != _FALLBACK_FONT:
+        fallback = ImageFont.truetype(str(_FALLBACK_FONT), size=int(size))
+        lines = _font_runs(text, fnt, fallback)
+        if any(f is fallback for runs in lines for _, f in runs):
+            return _render_runs_rgba(lines, fnt, color=color, stroke=stroke,
+                                     stroke_color=stroke_color, align=align)
 
     probe = Image.new('RGBA', (8, 8))
     d = ImageDraw.Draw(probe)
@@ -91,6 +271,22 @@ def render_text_rgba(text: str, *, font='', size=48, color='#FFFFFF',
     ImageDraw.Draw(img).multiline_text(
         (2 - box[0], 2 - box[1]), text, font=fnt, fill=color, align=align,
         stroke_width=int(stroke), stroke_fill=stroke_color)
+    return np.asarray(img, dtype=np.uint8)
+
+
+def render_font_label(text: str, font: str, size=32) -> np.ndarray:
+    from PIL import Image, ImageDraw, ImageFont
+
+    fnt = ImageFont.truetype(_font_path(font), size=size)
+    fallback = ImageFont.truetype(str(_FALLBACK_FONT), size=size)
+    runs = _font_runs(text.replace('\n', ' '), fnt, fallback)[0]
+    w = max(2, int(math.ceil(sum(f.getlength(t) for t, f in runs))) + 4)
+    img = Image.new('RGBA', (w, round(size * 1.4)), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    x = 2
+    for t, f in runs:
+        d.text((x, size * 1.1), t, font=f, fill='#FFFFFF', anchor='ls')
+        x += f.getlength(t)
     return np.asarray(img, dtype=np.uint8)
 
 
@@ -186,6 +382,7 @@ def title_video(view_url: str, text: str, *, font='', size=48,
     fps = get_video_info(view_url)['fps'] or 24 if dynamic else 24
     t_end = None if t_end is None else float(t_end)
     cache = {}
+    wrap = _text_wrapper(font, size, stroke)
 
     def rgba_for(txt):
         if txt not in cache:
@@ -195,8 +392,6 @@ def title_video(view_url: str, text: str, *, font='', size=48,
                 txt, font=font, size=size, color=color,
                 stroke=stroke, stroke_color=stroke_color)
         return cache[txt]
-
-    static_rgba = None if dynamic else rgba_for(text)
 
     def frame_fn(bg, t):
         end = t_end if (t_end is not None and t_end > 0) else 1e12
@@ -209,14 +404,14 @@ def title_video(view_url: str, text: str, *, font='', size=48,
                 op = min(op, (end - t) / fade_s)
             op = max(0.0, min(1.0, op))
         if dynamic:
-            txt = _resolve_tokens(text, t, fps)
+            txt = wrap(_resolve_tokens(text, t, fps), bg.shape[1])
             txt = _typewriter_slice(txt, t, t_start, typewriter,
                                     float(type_step))
             if not txt.strip():
                 return bg
             rgba = rgba_for(txt)
         else:
-            rgba = static_rgba
+            rgba = rgba_for(wrap(text, bg.shape[1]))
         overlay = _overlay_fn_factory(bg.device)
         x, y = _place(anchor, bg.shape[1], bg.shape[0],
                       rgba.shape[1], rgba.shape[0])
@@ -251,27 +446,31 @@ def parse_subtitles(raw: str) -> list:
 
 def burn_subtitles(view_url: str, subs_raw: str, *, font='', size=36,
                    color='#FFFFFF', stroke=2, stroke_color='#000000',
-                   anchor='bottom', progress=None) -> str:
+                   anchor='bottom', box_color='#000000', box_opacity=0.0,
+                   margin=0.05, progress=None) -> str:
     cues = parse_subtitles(subs_raw)
     if not cues:
         raise RuntimeError("subtitles: no cues parsed — check the SRT/VTT text")
     cache = {}
+    pad = _box_padding(size) if box_opacity > 0 else 0
+    wrap = _text_wrapper(font, size, stroke, pad)
 
     def rgba_for(text):
         if text not in cache:
-            cache[text] = render_text_rgba(
+            rgba = render_text_rgba(
                 text, font=font, size=size, color=color,
                 stroke=stroke, stroke_color=stroke_color)
+            cache[text] = _add_box(rgba, box_color, box_opacity, pad) if pad else rgba
         return cache[text]
 
     def frame_fn(bg, t):
         active = next((c for c in cues if c['start'] <= t <= c['end']), None)
         if active is None:
             return bg
-        rgba = rgba_for(active['text'])
+        rgba = rgba_for(wrap(active['text'], bg.shape[1]))
         overlay = _overlay_fn_factory(bg.device)
         x, y = _place(anchor, bg.shape[1], bg.shape[0],
-                      rgba.shape[1], rgba.shape[0])
+                      rgba.shape[1], rgba.shape[0], margin)
         return overlay(bg.clone(), rgba, x, y, 1.0)
 
     return torch_process_video(view_url, frame_fn, progress=progress)

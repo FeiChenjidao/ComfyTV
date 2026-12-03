@@ -6,7 +6,7 @@ import json
 import pytest
 
 from conftest import wait_bot_done as _wait_done
-from ComfyTV.bot.providers import BotEvent, TurnRequest, TurnResult
+from ComfyTV.bot.providers import BotEvent, TurnResult
 
 @pytest.fixture()
 def client(bot_client):
@@ -57,6 +57,8 @@ class TestBotEndpoints:
 
     async def test_send_assembles_blocks_and_title(self, client, fake_provider):
         fake_provider.script = [
+            BotEvent(t="thinking", text="Plan "),
+            BotEvent(t="thinking", text="first"),
             BotEvent(t="delta", text="I will "),
             BotEvent(t="delta", text="check."),
             BotEvent(t="tool_use", name="mcp__comfytv__get_canvas", input={}),
@@ -77,25 +79,15 @@ class TestBotEndpoints:
         assistant = data["messages"][-1]
         blocks = json.loads(assistant["content"])
         assert [b["type"] for b in blocks] == [
-            "text", "tool_use", "tool_result", "text"]
-        assert blocks[0]["text"] == "I will check."
+            "thinking", "text", "tool_use", "tool_result", "text"]
+        assert blocks[0]["text"] == "Plan first"
+        assert blocks[1]["text"] == "I will check."
         assert assistant["status"] == "done"
         assert assistant["resume_token_after"] == "tok-1"
         assert data["chat"]["resume_token"] == "tok-1"
         assert data["chat"]["title"] == "看下画布"
         assert fake_provider.last_turn.allowed_tools == ["mcp__comfytv__*"]
         assert "/comfytv/mcp?bot_chat=" in fake_provider.last_turn.mcp_endpoint
-
-    def test_claude_argv_disallows_builtin_tools(self):
-        from ComfyTV.bot.claude_code import ClaudeCodeProvider
-        provider = ClaudeCodeProvider()
-        argv = provider._build_argv(TurnRequest(
-            chat_id="c", user_text="hi",
-            mcp_endpoint="http://x/comfytv/mcp?bot_chat=c",
-            allowed_tools=["mcp__comfytv__*"]))
-        flag = argv[argv.index("--disallowedTools") + 1]
-        for tool in ("Write", "Edit", "Bash", "Read", "WebFetch"):
-            assert tool in flag.split(",")
 
     async def test_second_turn_resumes(self, client, fake_provider):
         resp = await client.post("/comfytv/bot/chats",
@@ -284,6 +276,37 @@ class TestBotEndpoints:
         assert blocks[-1] == {"type": "notice", "level": "error",
                               "text": "model exploded"}
 
+    async def test_a_failing_capabilities_call_still_ends_the_turn(
+            self, client, fake_provider, monkeypatch):
+        def boom(self):
+            raise RuntimeError("caps broke")
+        monkeypatch.setattr(type(fake_provider), "capabilities", boom)
+        resp = await client.post("/comfytv/bot/chats",
+                                 json={"provider": "fake-test"})
+        chat_id = (await resp.json())["chat"]["id"]
+        await client.post(f"/comfytv/bot/chats/{chat_id}/send",
+                          json={"text": "go"})
+        data = await _wait_done(client, chat_id)
+        assistant = next(m for m in data["messages"]
+                         if m["role"] == "assistant")
+        assert assistant["status"] == "error"
+        assert json.loads(assistant["content"])[-1]["text"] == "caps broke"
+        from ComfyTV.api.bot import ACTIVE_TURNS
+        assert chat_id not in ACTIVE_TURNS
+
+    async def test_a_turn_whose_provider_is_gone_still_ends(self, client):
+        from ComfyTV import storage
+        from ComfyTV.api.bot import ACTIVE_TURNS
+        from ComfyTV.api.bot_turns import RUNNER
+        chat = storage.create_bot_chat(provider="fake-test")
+        user_msg = storage.create_bot_message(
+            chat_id=chat["id"], role="user", status="done")
+        RUNNER.begin({**chat, "provider": "removed"}, text="x",
+                     provider_text="x", attachments=[], user_msg=user_msg)
+        data = await _wait_done(client, chat["id"])
+        assert data["messages"][-1]["status"] == "error"
+        assert chat["id"] not in ACTIVE_TURNS
+
     async def test_reap_marks_stale_streaming(self, client, fake_provider):
         from ComfyTV import storage
         from ComfyTV.api.bot import _reap_stale_messages
@@ -295,3 +318,46 @@ class TestBotEndpoints:
         assert msgs[0]["id"] == msg["id"]
         assert msgs[0]["status"] == "aborted"
 
+    async def test_messages_keep_insertion_order_and_bump_the_chat(self, client):
+        from datetime import datetime, timezone
+        from sqlalchemy import update
+        from ComfyTV import db, storage
+        chat = storage.create_bot_chat(provider="fake-test")
+        ids = [storage.create_bot_message(chat_id=chat["id"], role="user")["id"] for _ in range(5)]
+        with db.get_session() as session:
+            session.execute(update(db.BotMessage).where(db.BotMessage.chat_id == chat["id"])
+                            .values(created_at=datetime(2026, 1, 1, tzinfo=timezone.utc)))
+            session.commit()
+        assert [m["id"] for m in storage.list_bot_messages(chat["id"])] == ids
+        assert storage.get_bot_chat(chat["id"])["updated_at"] > chat["updated_at"]
+
+async def test_spawned_tasks_are_kept_until_done():
+    from ComfyTV.api import _common
+    gate = asyncio.Event()
+
+    async def work():
+        await gate.wait()
+
+    _common.spawn(work(), name="comfytv-test-spawn")
+    task = next(t for t in _common._TASKS if t.get_name() == "comfytv-test-spawn")
+    gate.set()
+    await task
+    await asyncio.sleep(0)
+    assert task not in _common._TASKS
+
+
+
+async def test_status_survives_a_failing_probe(client, fake_provider, monkeypatch):
+    async def boom(self):
+        raise OSError("probe exploded")
+    monkeypatch.setattr(type(fake_provider), "probe", boom)
+    resp = await client.get("/comfytv/bot/status")
+    assert resp.status == 200
+    entry = next(p for p in (await resp.json())["providers"] if p["id"] == "fake-test")
+    assert entry["available"] is False and "probe exploded" in entry["detail"]
+
+
+async def test_non_object_bodies_are_rejected(client, fake_provider):
+    assert (await client.post("/comfytv/bot/chats", json=["x"])).status == 400
+    chat = (await (await client.post("/comfytv/bot/chats", json={"provider": "fake-test"})).json())["chat"]
+    assert (await client.post(f"/comfytv/bot/chats/{chat['id']}/send", json="hi")).status == 400

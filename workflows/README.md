@@ -4,6 +4,10 @@
 
 This folder is the public-facing extension point for ComfyTV. **Adding a new model option = dropping JSON files into the right subfolder. No Python edits.** Restart ComfyUI to pick up new files.
 
+Partner-node versions checked against ComfyUI upstream on **2026-12-03**: Tripo 3.5, Tripo P2, Meshy 7.1, Rodin Gen-2.5, GPT Image 2.6, Nano Banana 2.1, Seedream 5.5, Qwen Image 3.0, Seedance 2.5 and Sonilo Music 1.5. Online GPT text/storyboard/material workflows now default to GPT 6.2 Sol; Bria cutout defaults to RMBG3. Their model selectors use the selected node's enum and save through stage parameters. Local fallback workflows retain their existing model dependencies.
+
+Interface references: [Tripo](https://github.com/Comfy-Org/ComfyUI/blob/master/comfy_api_nodes/nodes_tripo.py), [Meshy](https://github.com/Comfy-Org/ComfyUI/blob/master/comfy_api_nodes/nodes_meshy.py), [Rodin](https://github.com/Comfy-Org/ComfyUI/blob/master/comfy_api_nodes/nodes_rodin.py), [OpenAI](https://github.com/Comfy-Org/ComfyUI/blob/master/comfy_api_nodes/nodes_openai.py), [Bria](https://github.com/Comfy-Org/ComfyUI/blob/master/comfy_api_nodes/nodes_bria.py). These workflows require a ComfyUI installation with the corresponding partner-node definitions.
+
 ## Layout
 
 ```

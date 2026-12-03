@@ -22,8 +22,19 @@
 
     <div v-else-if="config" class="ctv:flex ctv:flex-col ctv:gap-3">
       <div class="ctv:flex ctv:flex-col ctv:gap-0.5 ctv:pt-1 ctv:pb-2 ctv:border-b ctv:border-border-subtle">
-        <span class="ctv:text-3xs ctv:uppercase ctv:tracking-wide ctv:text-muted-foreground">{{ config.kind }}</span>
-        <span class="ctv:text-xs ctv:font-semibold">{{ config.label }}</span>
+        <div class="ctv:flex ctv:items-start ctv:gap-2">
+          <div class="ctv:flex ctv:flex-col ctv:gap-0.5 ctv:flex-1 ctv:min-w-0">
+            <span class="ctv:text-3xs ctv:uppercase ctv:tracking-wide ctv:text-muted-foreground">{{ config.kind }}</span>
+            <span class="ctv:text-xs ctv:font-semibold ctv:break-all">{{ config.label }}</span>
+          </div>
+          <button
+            :class="exportBtn"
+            :disabled="config.file_exists === false || reconvertBusy"
+            :title="$t('configSidebar.reconvertApiTooltip')"
+            @click="onReconvertApi"
+          ><i :class="['pi pi-refresh', reconvertBusy && 'pi-spin']" /> {{ $t('configSidebar.reconvertApi') }}</button>
+        </div>
+        <span v-if="reconvertError" class="ctv:mt-1 ctv:text-2xs ctv:break-all ctv:text-destructive-background">{{ reconvertError }}</span>
         <span v-if="!config.has_api" class="ctv:mt-1 ctv:text-2xs ctv:italic ctv:text-warning-background">
           {{ $t('configSidebar.pickWorkflowFirst') }}
         </span>
@@ -393,6 +404,7 @@ const {
   exportBusy, exportError,
   resetBusy,  resetError,
   uploadApiBusy, uploadApiError,
+  reconvertBusy, reconvertError,
   unlinkBusy, unlinkError,
   openInComfyBusy,
   loadConfig,
@@ -400,6 +412,7 @@ const {
   onOpenInComfy,
   onResetToPreset,
   onUploadApiSidecar,
+  onReconvertApi,
   onUnlink,
   postBinding,
   deleteBinding,
@@ -500,7 +513,7 @@ const imagePanelOptions = [
   { value: 'gpt', label: 'GPT Image：尺寸 + 宽高 + 背景 + 质量' },
   { value: 'seedream', label: 'Seedream：模型 + 尺寸预设 + 背景 + 种子' },
 ]
-async function onImagePanelChange(value: string) {
+async function onImagePanelChange(value: string | number) {
   const mode = value === 'gpt' || value === 'seedream' ? value : 'nanobanana'
   const meta = { ...(config.value?.meta ?? {}), image_panel: mode }
   await postMeta({ meta })

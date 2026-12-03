@@ -10,6 +10,7 @@ const project = vi.hoisted(() => ({
 }))
 vi.mock('@/stores/projectStore', () => ({ useProjectStore: () => project }))
 const store: any = {
+  setPickerPool: (_node: any, state: any, pool: string) => { state.pool = pool },
   setOutputSlot: (state: any, slot: number, value: any) => {
     state.outputs[slot] = value
     if (slot === 0) state.output = value
@@ -42,6 +43,19 @@ beforeEach(() => {
 })
 
 describe('restoreLatestOutput', () => {
+  it('restores Smart UV model and atlas outputs together', async () => {
+    project.fetchLatestOutput.mockResolvedValue({
+      id: 1800, payload_url: '/result.fbx', params_json: { bake: false, uv_atlas: '/atlas.png' },
+    })
+    const state = makeState()
+    const node = makeNode(false)
+    node.comfyClass = 'ComfyTV.ModelSmartUVStage'
+    const stop = bindOutputRestore({ node, state, store, kind: 'model', variant: 'generator' })
+    await flush()
+    expect(state.outputs).toEqual(['/result.fbx', '/atlas.png'])
+    stop()
+  })
+
   it('prefers a newer untagged run over the older uid-tagged output', async () => {
     project.fetchLatestOutput.mockResolvedValue({ id: 1745, payload_url: '/old' })
     project.adoptOutputs.mockResolvedValue({ id: 1750, payload_url: '/newest' })

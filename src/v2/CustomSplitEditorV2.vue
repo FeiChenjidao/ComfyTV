@@ -1,6 +1,6 @@
 <template>
   <div class="v2-ed" @pointerdown.stop @pointermove.stop @pointerup.stop>
-    <div ref="containerEl" class="v2-ed__canvas">
+    <div ref="containerEl" class="v2-ed__canvas" tabindex="-1">
       <div class="v2-ed__fit">
         <img
           v-if="sourceImageUrl"
@@ -13,7 +13,10 @@
         />
       </div>
       <div v-if="sourceImageUrl && displayed" class="v2-csplit__overlay"
-           :style="{ '--csplit-line': SPLIT_LINE_PX + 'px' }">
+           :style="{ '--csplit-line': lineWidth + 'px' }">
+        <div v-if="outerBorder && border" class="v2-csplit__margin"
+          :style="{ left: displayed.ox + 'px', top: displayed.oy + 'px', width: displayed.w + 'px',
+            height: displayed.h + 'px', borderWidth: border * displayed.scale + 'px' }" />
         <button
           v-for="(cell, i) in overlayCells"
           :key="`c${cell.index}`"
@@ -24,7 +27,7 @@
           :disabled="!annotating"
           @pointerdown.stop="annotating && stampCell(i)"
         >
-          <span v-if="cellLabels[i]" class="v2-csplit__tag">{{ cellLabels[i] }}</span>
+          <span v-if="cell.faceLabel" class="v2-csplit__tag">{{ cell.faceLabel }}</span>
         </button>
         <div
           v-for="(t, i) in vSplits"
@@ -36,6 +39,7 @@
           @pointermove="onLineMove"
           @pointerup="onLineUp"
           @pointercancel="onLineUp"
+          @lostpointercapture="onLineUp"
         />
         <div
           v-for="(t, i) in hSplits"
@@ -47,48 +51,52 @@
           @pointermove="onLineMove"
           @pointerup="onLineUp"
           @pointercancel="onLineUp"
+          @lostpointercapture="onLineUp"
         />
       </div>
       <div v-if="!sourceImageUrl" class="v2-ed__empty">{{ $t('customSplit.connectImage') }}</div>
     </div>
 
-    <div class="v2-ed__panel">
-      <div class="v2-ed__chips">
-        <button type="button" class="v2-ed__chip" :disabled="!canAddV" @click="addV">
-          {{ $t('customSplit.addV') }}
-        </button>
-        <button type="button" class="v2-ed__chip" :disabled="!canAddH" @click="addH">
-          {{ $t('customSplit.addH') }}
-        </button>
-        <button type="button" class="v2-ed__chip" :disabled="!selected" @click="removeSelected">
-          {{ $t('customSplit.remove') }}
-        </button>
-        <button v-if="!controller" type="button" class="v2-ed__chip" :data-on="annotating ? '1' : ''" @click="toggleAnnotating">
-          {{ $t('customSplit.annotate') }}
-        </button>
-        <button
-          v-if="!controller"
-          type="button"
-          class="v2-ed__chip"
-          :disabled="!sourceImageUrl || splitting || generatingModel"
-          @click="onGenerateModel"
-        >
-          {{ $t('customSplit.generateModel') }}
-        </button>
+    <Teleport :to="controlsTarget ?? 'body'" :disabled="!controlsTarget">
+      <div class="v2-ed__panel">
+        <slot name="presets" />
+        <div class="v2-ed__chips">
+          <button type="button" class="v2-ed__chip" :disabled="!canAddV" @click="addV">
+            {{ $t('customSplit.addV') }}
+          </button>
+          <button type="button" class="v2-ed__chip" :disabled="!canAddH" @click="addH">
+            {{ $t('customSplit.addH') }}
+          </button>
+          <button type="button" class="v2-ed__chip" :disabled="!selected" aria-keyshortcuts="Delete" @click="removeSelected">
+            {{ $t('customSplit.remove') }}
+          </button>
+          <button v-if="!controller" type="button" class="v2-ed__chip" :data-on="annotating ? '1' : ''" @click="toggleAnnotating">
+            {{ $t('customSplit.annotate') }}
+          </button>
+          <button
+            v-if="!controller"
+            type="button"
+            class="v2-ed__chip"
+            :disabled="!sourceImageUrl || splitting || generatingModel"
+            @click="onGenerateModel"
+          >
+            {{ $t('customSplit.generateModel') }}
+          </button>
+        </div>
+        <div v-if="!controller && annotating" class="v2-ed__chips">
+          <button
+            v-for="face in FACE_LABELS"
+            :key="face"
+            type="button"
+            class="v2-ed__chip"
+            :data-on="selectedFace === face ? '1' : ''"
+            @click="selectedFace = face"
+          >
+            {{ face }}
+          </button>
+        </div>
       </div>
-      <div v-if="!controller && annotating" class="v2-ed__chips">
-        <button
-          v-for="face in FACE_LABELS"
-          :key="face"
-          type="button"
-          class="v2-ed__chip"
-          :data-on="selectedFace === face ? '1' : ''"
-          @click="selectedFace = face"
-        >
-          {{ face }}
-        </button>
-      </div>
-    </div>
+    </Teleport>
 
     <div v-if="!controller" class="v2-ed__status">
       <span class="v2-ed__dims">{{ cellCount }}</span>
@@ -103,7 +111,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onScopeDispose, ref } from 'vue'
 import { useElementSize } from '@vueuse/core'
 
 import {
@@ -126,6 +134,10 @@ const props = defineProps<{
   state: StageState
   controller?: ReturnType<typeof useCustomSplit>
   imageUrl?: string | null
+  tiles?: Array<{ x: number; y: number; width: number; height: number; faceLabel?: string }>
+  border?: number
+  outerBorder?: boolean
+  controlsTarget?: HTMLElement | null
 }>()
 
 const {
@@ -162,41 +174,55 @@ function onImgLoad() {
 
 const displayed = computed(() =>
   displayedImageRect(natW.value, natH.value, contW.value, contH.value))
+const lineWidth = computed(() => Math.max(SPLIT_LINE_PX, (props.border ?? 0) * (displayed.value?.scale ?? 0)))
 
 const overlayCells = computed(() => {
+  if (props.tiles) {
+    return props.tiles.map((tile, index) => ({
+      ...tile, index, w: tile.width, h: tile.height,
+    }))
+  }
   if (natW.value <= 0 || natH.value <= 0) return []
   return cellsFromSplits(vSplits.value, hSplits.value, natW.value, natH.value)
+    .map((cell, i) => ({ ...cell, faceLabel: cellLabels.value[i] }))
 })
 
 function lineStyle(axis: SplitAxis, t: number) {
-  return splitBandStyle(axis, displayed.value!, t, SPLIT_HIT_PX)
+  return splitBandStyle(axis, displayed.value!, t, Math.max(SPLIT_HIT_PX, lineWidth.value))
 }
 
 function cellStyle(cell: (typeof overlayCells.value)[number]) {
   return cellOverlayStyle(cell, displayed.value!, natW.value, natH.value)
 }
 
-let dragging: { axis: SplitAxis; index: number } | null = null
+let dragging: number | null = null
 
 function onLineDown(e: PointerEvent, axis: SplitAxis, index: number) {
+  if (e.button !== 0 || dragging !== null) return
   e.preventDefault()
   const image = imageScreenRect(imgEl.value, containerEl.value, displayed.value)
-  if (!image) return
-  beginLineDrag(axis, index, e.clientX, e.clientY, image)
-  dragging = { axis, index }
+  if (!image || !beginLineDrag(axis, index, e.clientX, e.clientY, image)) return
+  containerEl.value?.focus({ preventScroll: true })
+  dragging = e.pointerId
   ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
 }
 
 function onLineMove(e: PointerEvent) {
-  if (!dragging) return
+  if (dragging !== e.pointerId) return
   moveLineDrag(e.clientX, e.clientY)
 }
 
 function onLineUp(e: PointerEvent) {
+  if (dragging !== e.pointerId) return
   dragging = null
   endLineDrag()
-  try { (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId) } catch { /* already released */ }
+  const target = e.currentTarget as HTMLElement
+  if (target.hasPointerCapture(e.pointerId)) target.releasePointerCapture(e.pointerId)
 }
+
+onScopeDispose(() => {
+  if (dragging !== null) endLineDrag()
+})
 </script>
 
 <style scoped>
@@ -209,6 +235,12 @@ function onLineUp(e: PointerEvent) {
   position: absolute;
   pointer-events: auto;
   background: transparent;
+  touch-action: none;
+}
+.v2-csplit__margin {
+  position: absolute;
+  box-sizing: border-box;
+  border: solid color-mix(in srgb, var(--v2-accent) 65%, transparent);
 }
 .v2-csplit__band::after {
   content: '';

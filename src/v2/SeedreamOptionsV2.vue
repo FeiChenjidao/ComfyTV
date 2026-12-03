@@ -13,10 +13,10 @@
 
     <div class="v2-sdopt__pop" @pointerdown.stop>
       <div class="v2-sdopt__title">{{ t('v2.seedream.model') }}</div>
-      <ComfyTVSelect :model-value="model" :options="modelOptions" :filterable="false" @update:model-value="setModel" />
+      <ComfyTVSelect :model-value="model" :options="modelOptions" :filterable="false" @update:model-value="setModel(String($event))" />
 
       <div class="v2-sdopt__title">{{ t('v2.seedream.sizePreset') }}</div>
-      <ComfyTVSelect :model-value="sizePreset" :options="currentSpec.sizeOptions" @update:model-value="setSizePreset" />
+      <ComfyTVSelect :model-value="sizePreset" :options="currentSpec.sizeOptions" @update:model-value="setSizePreset(String($event))" />
       <ReferenceImageSizeButtonV2 :get-node="props.getNode" @size="useReferenceSize" />
 
       <div class="v2-sdopt__dims" :data-disabled="customSize ? '0' : '1'">

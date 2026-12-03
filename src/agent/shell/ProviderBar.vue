@@ -56,7 +56,8 @@ const modelDraft = ref('')
 
 const LABELS: Record<string, string> = {
   'local-llm': 'Local LLM', 'claude-code': 'Claude Code', codex: 'Codex', 'qwen-code': 'Qwen Code',
-  'deepseek-harness': 'DeepSeek Harness',
+  'deepseek-harness': 'DeepSeek Harness', hermes: 'Hermes', codebuddy: 'CodeBuddy', opencode: 'OpenCode',
+  antigravity: 'Antigravity',
 }
 const ROUTES: Record<string, string> = {
   'deepseek-account': 'agentBar.routeAccount',
@@ -112,17 +113,11 @@ async function load(): Promise<void> {
     model: String(settings[`bot-model-${p.id}`] ?? ''),
   }))
   const configured = String(settings['bot-provider'] ?? '')
-  const configuredRow = providers.value.find((p) => p.id === configured)
-  const available = providers.value.find((p) => p.available)
-  provider.value = configuredRow?.available
-    ? configuredRow.id
-    : (available?.id ?? configuredRow?.id ?? '')
+  provider.value = providers.value.some((p) => p.id === configured)
+    ? configured
+    : (providers.value.find((p) => p.available)?.id ?? '')
   model.value = current.value?.model ?? ''
   loaded.value = true
-  if (provider.value && provider.value !== configured && available?.id === provider.value) {
-    settings['bot-provider'] = provider.value
-    await putSettings({ 'bot-provider': provider.value })
-  }
 }
 
 async function setProvider(selected: unknown): Promise<void> {

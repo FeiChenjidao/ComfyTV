@@ -37,7 +37,7 @@ describe('ModelPreviewControls', () => {
   it('disables texture download for an empty slot', async () => {
     renderControls()
     await fireEvent.click(screen.getByTitle('Material inspector'))
-    expect(screen.getByRole('button', { name: 'Download', exact: true })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Download' })).toBeDisabled()
   })
 
   it('downloads the selected embedded or custom texture', async () => {
@@ -48,9 +48,9 @@ describe('ModelPreviewControls', () => {
       ],
     })
     await fireEvent.click(screen.getByTitle('Material inspector'))
-    await fireEvent.click(screen.getByRole('button', { name: 'Download', exact: true }))
+    await fireEvent.click(screen.getByRole('button', { name: 'Download' }))
     await fireEvent.click(screen.getByRole('button', { name: /Normal normal.png/ }))
-    await fireEvent.click(screen.getByRole('button', { name: 'Download', exact: true }))
+    await fireEvent.click(screen.getByRole('button', { name: 'Download' }))
     expect(emitted()['download-map']).toEqual([['map'], ['normalMap']])
   })
 

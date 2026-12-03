@@ -8,15 +8,22 @@ import time
 from pathlib import Path
 from typing import Optional
 
+try:
+    import tomllib
+except ImportError:
+    tomllib = None
+
 from ._cli_common import (
     PROBE_CACHE_S,
     TOOL_RESULT_CAP,
     base_spawn_env,
-    cli_command_argv,
     kill_process_tree,
     normalize_usage,
     run_cli_turn,
+    run_command,
 )
+from .agent_host import AgentHost
+from .errors import AgentError, coded
 from .providers import (
     AgentProvider,
     BotEvent,
@@ -30,6 +37,9 @@ from .providers import (
 
 _MCP_TOOL_TIMEOUT_SEC = 600
 
+# The user's own Codex features that run inside every turn; quiet_home turns them off for the agent.
+QUIET_FEATURES = ("hooks", "plugins", "memories", "apps")
+
 _MEDIA_EXT = {
     "image/jpeg": ".jpg",
     "image/jpg": ".jpg",
@@ -38,113 +48,54 @@ _MEDIA_EXT = {
     "image/gif": ".gif",
 }
 
-_NOT_FOUND_DETAIL = (
-    "codex CLI not found — install with `npm install -g @openai/codex` "
-    "(Microsoft Store / ChatGPT desktop app is not the CLI), "
-    "or set COMFYTV_CODEX_PATH to the binary"
-)
-_NOT_LOGGED_IN_DETAIL = "codex is installed but not signed in — run `codex login`"
-
 
 def resolve_codex_command() -> Optional[list[str]]:
-    override = (os.environ.get("COMFYTV_CODEX_PATH") or "").strip()
-    if override:
-        argv = cli_command_argv(override)
-        if argv:
-            return argv
-
     if sys.platform == "win32":
-        for name in ("codex.exe", "codex.cmd", "codex"):
-            found = shutil.which(name)
-            if found:
-                argv = cli_command_argv(found)
-                if argv:
-                    return argv
-    else:
-        found = shutil.which("codex")
-        if found:
-            argv = cli_command_argv(found)
-            if argv:
-                return argv
-
-    home = Path.home()
-    localapp = Path(os.environ.get("LOCALAPPDATA") or (home / "AppData" / "Local"))
-    appdata = Path(os.environ.get("APPDATA") or (home / "AppData" / "Roaming"))
-    candidates: list[Path] = [
-        home / ".local" / "bin" / "codex",
-        home / ".local" / "bin" / "codex.exe",
-        home / ".codex" / "bin" / "codex",
-        home / ".codex" / "bin" / "codex.exe",
-        Path("/Applications/ChatGPT.app/Contents/Resources/codex"),
-        Path("/usr/local/bin/codex"),
-        Path("/opt/homebrew/bin/codex"),
-        appdata / "npm" / "codex",
-        appdata / "npm" / "codex.cmd",
-        appdata / "npm" / "codex.exe",
-        localapp / "npm" / "codex",
-        localapp / "npm" / "codex.cmd",
-        localapp / "npm" / "codex.exe",
-        localapp / "Programs" / "ChatGPT" / "resources" / "codex",
-        localapp / "Programs" / "ChatGPT" / "resources" / "codex.exe",
-        localapp / "ChatGPT" / "resources" / "codex",
-        localapp / "ChatGPT" / "resources" / "codex.exe",
+        exe = shutil.which("codex.exe")
+        if exe:
+            return [exe]
+    found = shutil.which("codex")
+    if found and sys.platform == "win32" and Path(found).suffix.lower() == ".cmd":
+        cli_js = Path(found).parent / "node_modules" / "@openai" / "codex" / "bin" / "codex.js"
+        node = shutil.which("node")
+        if cli_js.exists() and node:
+            return [node, str(cli_js)]
+    if found:
+        return [found]
+    candidates = [
+        "/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex",
+        "/Applications/ChatGPT.app/Contents/Resources/codex",
+        str(Path.home() / ".local" / "bin" / "codex"),
+        str(Path.home() / ".codex" / "bin" / "codex"),
     ]
-    # ChatGPT desktop may nest the binary under versioned resource folders.
-    for root in (
-        localapp / "Programs" / "ChatGPT",
-        localapp / "ChatGPT",
-        Path("/Applications/ChatGPT.app/Contents/Resources"),
-    ):
-        if not root.is_dir():
-            continue
-        for name in ("codex", "codex.exe"):
-            direct = root / name
-            if direct not in candidates:
-                candidates.append(direct)
-            nested = root / "resources" / name
-            if nested not in candidates:
-                candidates.append(nested)
-
     for candidate in candidates:
-        argv = cli_command_argv(str(candidate))
-        if argv:
-            return argv
+        if os.path.isfile(candidate) and os.access(candidate, os.X_OK):
+            return [candidate]
+    if sys.platform == "win32":
+        for candidate in candidates:
+            if os.path.isfile(candidate + ".exe"):
+                return [candidate + ".exe"]
     return None
 
 
-_AGENT_INSTRUCTIONS = (
-    "# ComfyTV Bot\n\n"
-    "You are the ComfyTV canvas bot. The `comfytv` MCP server is mounted in "
-    "this session and its tools are directly callable — they are your eyes "
-    "and hands on the user's live ComfyTV canvas.\n\n"
-    "- Start with the `server_info` tool, then `get_canvas` to see the "
-    "current nodes, prompts and run states.\n"
-    "- Build and run: `add_stage`, `set_stage`, `connect_stages`, "
-    "`run_stage`, then block on `wait_stage` for the result.\n"
-    "- Look at results with `view_image` (returns real pixels), "
-    "`media_frame`, `fx_preview`.\n"
-    "- The `skill` tool lists installed skills (instruction packs). When a "
-    "task matches one, read it first (action='read') and follow it.\n"
-    "- Canvas writes work through either Comfy Desktop or a browser page. "
-    "A `tab_page_active` diagnostic is not permission to stop: make one "
-    "real write attempt before deciding it failed. If a write really fails, "
-    "quote its tool error accurately; do not invent a focus problem or ask "
-    "the user to click the canvas or reply 'ready'.\n\n"
-    "Never claim you cannot see the canvas — call `get_canvas`. Do not use "
-    "shell, file, web, or desktop-control tools; everything goes through the "
-    "comfytv MCP tools. Never claim you can activate an OS window or that you "
-    "lack an OS permission to do so.\n"
-)
+def read_codex_config() -> dict:
+    cfg = Path.home() / ".codex" / "config.toml"
+    if tomllib is None or not cfg.exists():
+        return {}
+    try:
+        return tomllib.loads(cfg.read_text(encoding="utf-8", errors="ignore"))
+    except (OSError, tomllib.TOMLDecodeError):
+        return {}
 
 
-def write_agent_instructions(home: str) -> Path:
+def write_agent_instructions(home: str, text: str) -> Path:
     path = Path(home) / "AGENTS.md"
     try:
         existing = path.read_text(encoding="utf-8") if path.exists() else ""
     except OSError:
         existing = ""
-    if existing != _AGENT_INSTRUCTIONS:
-        path.write_text(_AGENT_INSTRUCTIONS, encoding="utf-8")
+    if existing != text:
+        path.write_text(text, encoding="utf-8")
     return path
 
 
@@ -239,12 +190,12 @@ class _CodexStreamParser:
         item_type = item.get("type")
         item_id = str(item.get("id") or "")
 
-        if item_type == "agent_message":
+        if item_type in ("agent_message", "reasoning"):
             text = str(item.get("text") or "")
             emitted = self._text_emitted.get(item_id, 0)
             delta = text[emitted:] if len(text) >= emitted else text
             self._text_emitted[item_id] = len(text)
-            return [BotEvent(t="delta", text=delta)] if delta else []
+            return [BotEvent(t="delta" if item_type == "agent_message" else "thinking", text=delta)] if delta else []
 
         if item_type == "mcp_tool_call":
             name = str(item.get("tool") or "")
@@ -288,7 +239,8 @@ class CodexCodeProvider(AgentProvider):
     id = "codex"
     label = "Codex"
 
-    def __init__(self, *, home_dir: Optional[str] = None) -> None:
+    def __init__(self, *, host: AgentHost, home_dir: str) -> None:
+        self._host = host
         self._home_dir = home_dir
         self._probe_cache: Optional[tuple[float, ProviderStatus]] = None
 
@@ -296,38 +248,17 @@ class CodexCodeProvider(AgentProvider):
         return ProviderCaps(stateful=True, tools="mcp", attachments=True)
 
     def _resolve_home(self) -> str:
-        if self._home_dir:
-            os.makedirs(self._home_dir, exist_ok=True)
-            home = self._home_dir
-        else:
-            try:
-                import folder_paths
-                user = folder_paths.get_user_directory()
-            except Exception:
-                user = os.path.expanduser("~")
-            home = os.path.join(user, "comfytv", "bot-home-codex")
-            os.makedirs(home, exist_ok=True)
-            self._home_dir = home
-        write_agent_instructions(home)
-        return home
+        os.makedirs(self._home_dir, exist_ok=True)
+        write_agent_instructions(self._home_dir, self._host.codex_instructions)
+        return self._home_dir
 
     def _detect_logged_in(self) -> bool:
         try:
-            import tomllib
-        except Exception:
-            tomllib = None
-        home = Path.home()
-        auth = home / ".codex" / "auth.json"
-        if auth.exists() and auth.stat().st_size > 2:
-            return True
-        cfg = home / ".codex" / "config.toml"
-        if not cfg.exists() or tomllib is None:
-            return False
-        try:
-            data = tomllib.loads(cfg.read_text(encoding="utf-8", errors="ignore"))
-        except Exception:
-            return False
-        providers = data.get("model_providers") or {}
+            if (Path.home() / ".codex" / "auth.json").stat().st_size > 2:
+                return True
+        except OSError:
+            pass
+        providers = read_codex_config().get("model_providers") or {}
         if not isinstance(providers, dict):
             return False
         credential_keys = {
@@ -344,105 +275,45 @@ class CodexCodeProvider(AgentProvider):
             return self._probe_cache[1]
         argv = resolve_codex_command()
         if not argv:
-            status = ProviderStatus(available=False, detail=_NOT_FOUND_DETAIL)
+            status = ProviderStatus(available=False, detail=coded("cli_not_found", cli="codex"))
             self._probe_cache = (now, status)
             return status
         try:
-            proc = await asyncio.create_subprocess_exec(
-                *argv, "--version",
-                stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.PIPE,
-                env=base_spawn_env(),
-            )
-            out, err = await asyncio.wait_for(proc.communicate(), timeout=15)
+            _, out, _ = await run_command([*argv, "--version"], timeout=15, env=base_spawn_env())
             version = (out or b"").decode("utf-8", "replace").strip()
-            if not version:
-                version = (err or b"").decode("utf-8", "replace").strip()
-            if proc.returncode not in (0, None) and not version:
-                status = ProviderStatus(
-                    available=False,
-                    detail=f"version check failed (exit {proc.returncode})",
-                )
-                self._probe_cache = (now, status)
-                return status
         except (OSError, asyncio.TimeoutError) as e:
-            status = ProviderStatus(available=False, detail=f"version check failed: {e}")
+            status = ProviderStatus(available=False, detail=coded("version_check_failed", detail=str(e)))
             self._probe_cache = (now, status)
             return status
-        logged_in = self._detect_logged_in()
         status = ProviderStatus(
             available=True,
             version=version,
-            logged_in=logged_in,
-            detail="" if logged_in else _NOT_LOGGED_IN_DETAIL,
+            logged_in=self._detect_logged_in(),
         )
         self._probe_cache = (now, status)
         return status
 
     async def list_models(self) -> list[str]:
         def read() -> list[str]:
-            try:
-                import tomllib
-            except Exception:
-                return []
-            cfg = Path.home() / ".codex" / "config.toml"
-            if not cfg.exists():
-                return []
-            try:
-                data = tomllib.loads(
-                    cfg.read_text(encoding="utf-8", errors="ignore"))
-            except Exception:
-                return []
-            model = data.get("model")
+            model = read_codex_config().get("model")
             return [str(model)] if model else []
         return await asyncio.to_thread(read)
 
-    def _codex_user_config(self) -> dict:
-        try:
-            import tomllib
-        except Exception:
-            return {}
-        cfg = Path.home() / ".codex" / "config.toml"
-        if not cfg.exists():
-            return {}
-        try:
-            data = tomllib.loads(cfg.read_text(encoding="utf-8", errors="ignore"))
-        except Exception:
-            return {}
-        return data if isinstance(data, dict) else {}
-
     def _mcp_lockdown_args(self) -> list[str]:
         args: list[str] = []
-        servers = self._codex_user_config().get("mcp_servers") or {}
+        servers = read_codex_config().get("mcp_servers") or {}
         if not isinstance(servers, dict):
             return args
         for server_id in servers:
-            if server_id != "comfytv":
+            if server_id != self._host.name:
                 args += ["-c", f"mcp_servers.{server_id}.enabled=false"]
-        return args
-
-    def _plugin_lockdown_args(self) -> list[str]:
-        """Turn off ChatGPT-desktop plugins for this exec.
-
-        Desktop config often enables computer-use / browser plugins. Combined
-        with approval_policy=never those would run without a reviewer.
-        """
-        args: list[str] = []
-        plugins = self._codex_user_config().get("plugins") or {}
-        if not isinstance(plugins, dict):
-            return args
-        for plugin_id in plugins:
-            name = str(plugin_id).replace('"', "")
-            if not name:
-                continue
-            args += ["-c", f'plugins."{name}".enabled=false']
         return args
 
     def _write_attachment(self, home: str, data: str, media_type: str,
                           index: int) -> Optional[str]:
         try:
             raw = base64.b64decode(data)
-        except Exception:
+        except ValueError:
             return None
         if not raw:
             return None
@@ -458,29 +329,22 @@ class CodexCodeProvider(AgentProvider):
     def _build_argv(self, turn: TurnRequest, home: str) -> tuple[list[str], list[str]]:
         argv = resolve_codex_command()
         if not argv:
-            raise RuntimeError(_NOT_FOUND_DETAIL)
+            raise AgentError("cli_not_found", cli="codex")
 
         flags = ["--json", "--skip-git-repo-check"]
         if turn.mcp_endpoint:
             flags += [
-                "-c", 'mcp_servers.comfytv.url="%s"' % turn.mcp_endpoint,
-                "-c", "mcp_servers.comfytv.required=true",
-                "-c", f"mcp_servers.comfytv.tool_timeout_sec={_MCP_TOOL_TIMEOUT_SEC}",
-                # exec's approval_policy=never rejects MCP calls unless this
-                # server is pre-approved. "approve" auto-runs ComfyTV tools
-                # without --approve-for-me / auto_review.
-                "-c", 'mcp_servers.comfytv.default_tools_approval_mode="approve"',
+                "-c", f'mcp_servers.{self._host.name}.url="{turn.mcp_endpoint}"',
+                "-c", f"mcp_servers.{self._host.name}.required=true",
+                "-c", f"mcp_servers.{self._host.name}.tool_timeout_sec={_MCP_TOOL_TIMEOUT_SEC}",
             ]
         flags += self._mcp_lockdown_args()
-        flags += self._plugin_lockdown_args()
         flags += ["-c", "features.shell_tool=false"]
         flags += ["-c", 'web_search="disabled"']
-        # Headless turns cannot pop a human approval dialog. auto_review fails
-        # closed on custom providers ("Invalid prompt … usage policy").
-        # approval_policy=never still denies MCP unless the server above is
-        # default_tools_approval_mode=approve. Shell/plugins stay off; GPU
-        # runs still go through ComfyTV's own ask_user approval.
-        flags += ["-c", 'approval_policy="never"']
+        flags += ["-c", 'approvals_reviewer="auto_review"']
+        if self._host.quiet_home:
+            for feature in QUIET_FEATURES:
+                flags += ["-c", f"features.{feature}=false"]
         if turn.model:
             flags += ["-m", turn.model]
 
@@ -496,27 +360,14 @@ class CodexCodeProvider(AgentProvider):
                 flags += ["-i", path]
 
         argv = argv + ["exec"]
-        # `--sandbox` belongs to `codex exec`, not `codex exec resume`.
-        # codex-cli 0.155 rejects it after `resume`
-        # ("unexpected argument '--sandbox'"). Parent options go first so
-        # resumed turns stay read-only too.
-        argv += ["--sandbox", "read-only"]
         if turn.resume_token:
-            argv += ["resume"]
-        argv += flags
-        # `--image <FILE>...` is greedy and will swallow the prompt (and the
-        # resume session id) unless options are terminated. Without a prompt
-        # argument, exec reads stdin and fails with "No prompt provided".
-        argv.append("--")
+            argv += ["--approve-for-me", "resume"]
+        else:
+            argv += ["--approve-for-me"]
+        argv += flags + ["--"]
         if turn.resume_token:
             argv.append(turn.resume_token)
-        prompt = (turn.user_text or "").strip()
-        if not prompt:
-            prompt = (
-                "Look at the attached media and describe what you see."
-                if temp_files else "Continue."
-            )
-        argv.append(prompt)
+        argv.append(turn.user_text)
         return argv, temp_files
 
     async def send(self, turn: TurnRequest, emit: EmitFn,

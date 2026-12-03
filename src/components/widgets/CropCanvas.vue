@@ -74,63 +74,65 @@
       </template>
     </div>
 
-    <div class="ctv:flex ctv:flex-col ctv:gap-1">
-      <div class="ctv:flex ctv:items-center ctv:gap-1.5 ctv:text-[11px]">
-        <span class="ctv:min-w-9 ctv:text-2xs ctv:uppercase ctv:tracking-wide ctv:text-muted-foreground">{{ $t('imageCrop.ratio') }}</span>
-        <div class="ctv-crop-select ctv:w-24 ctv:shrink-0">
-          <ComfyTVSelect
-            :model-value="selectedRatio"
-            :options="ratioOptions"
-            :filterable="false"
-            @update:model-value="(v) => (selectedRatio = String(v))"
-          />
+    <Teleport :to="controlsTarget ?? 'body'" :disabled="!controlsTarget">
+      <div class="crop-canvas-controls ctv:flex ctv:flex-col ctv:gap-1">
+        <div class="crop-canvas-controls__actions ctv:flex ctv:items-center ctv:gap-1.5 ctv:text-[11px]">
+          <span class="ctv:min-w-9 ctv:text-2xs ctv:uppercase ctv:tracking-wide ctv:text-muted-foreground">{{ $t('imageCrop.ratio') }}</span>
+          <div class="ctv-crop-select ctv:w-24 ctv:shrink-0">
+            <ComfyTVSelect
+              :model-value="selectedRatio"
+              :options="ratioOptions"
+              :filterable="false"
+              @update:model-value="(v) => (selectedRatio = String(v))"
+            />
+          </div>
+          <button
+            type="button"
+            :class="[
+              'ctv:w-7 ctv:h-6 ctv:text-xs ctv:rounded ctv:cursor-pointer ctv:border',
+              isLockEnabled
+                ? 'ctv:bg-secondary-background-selected ctv:border-primary-background ctv:text-primary-background'
+                : 'ctv:bg-secondary-background ctv:border-border-subtle ctv:text-base-foreground',
+            ]"
+            :title="isLockEnabled ? $t('imageCrop.unlockRatio') : $t('imageCrop.lockRatio')"
+            @click="isLockEnabled = !isLockEnabled"
+          ><i :class="['pi', isLockEnabled ? 'pi-lock' : 'pi-lock-open']" /></button>
+
+          <span class="ctv:flex-1" />
+          <button
+            type="button"
+            class="ctv:h-6 ctv:px-2 ctv:text-[11px] ctv:rounded ctv:border ctv:border-border-subtle
+                   ctv:bg-secondary-background ctv:text-base-foreground ctv:disabled:opacity-40"
+            :disabled="!canAdd"
+            :title="$t('imageCrop.addBox')"
+            @click="onAdd"
+          >{{ $t('imageCrop.addBox') }}</button>
+          <button
+            type="button"
+            class="ctv:h-6 ctv:px-2 ctv:text-[11px] ctv:rounded ctv:border ctv:border-border-subtle
+                   ctv:bg-secondary-background ctv:text-base-foreground ctv:disabled:opacity-40"
+            :disabled="!canRemove"
+            :title="$t('imageCrop.removeBox')"
+            @click="emit('remove')"
+          >{{ $t('imageCrop.removeBox') }}</button>
         </div>
-        <button
-          type="button"
-          :class="[
-            'ctv:w-7 ctv:h-6 ctv:text-xs ctv:rounded ctv:cursor-pointer ctv:border',
-            isLockEnabled
-              ? 'ctv:bg-secondary-background-selected ctv:border-primary-background ctv:text-primary-background'
-              : 'ctv:bg-secondary-background ctv:border-border-subtle ctv:text-base-foreground',
-          ]"
-          :title="isLockEnabled ? $t('imageCrop.unlockRatio') : $t('imageCrop.lockRatio')"
-          @click="isLockEnabled = !isLockEnabled"
-        ><i :class="['pi', isLockEnabled ? 'pi-lock' : 'pi-lock-open']" /></button>
 
-        <span class="ctv:flex-1" />
-        <button
-          type="button"
-          class="ctv:h-6 ctv:px-2 ctv:text-[11px] ctv:rounded ctv:border ctv:border-border-subtle
-                 ctv:bg-secondary-background ctv:text-base-foreground ctv:disabled:opacity-40"
-          :disabled="!canAdd"
-          :title="$t('imageCrop.addBox')"
-          @click="onAdd"
-        >{{ $t('imageCrop.addBox') }}</button>
-        <button
-          type="button"
-          class="ctv:h-6 ctv:px-2 ctv:text-[11px] ctv:rounded ctv:border ctv:border-border-subtle
-                 ctv:bg-secondary-background ctv:text-base-foreground ctv:disabled:opacity-40"
-          :disabled="!canRemove"
-          :title="$t('imageCrop.removeBox')"
-          @click="emit('remove')"
-        >{{ $t('imageCrop.removeBox') }}</button>
+        <div class="crop-canvas-controls__bounds ctv:flex ctv:items-center ctv:gap-1 ctv:text-[11px]">
+          <label v-for="b in BOUND_FIELDS" :key="b.label"
+                 class="ctv:flex-1 ctv:flex ctv:items-center ctv:gap-1 ctv:py-0.5 ctv:px-1 ctv:rounded
+                        ctv:bg-secondary-background ctv:border ctv:border-border-subtle">
+            <span class="ctv:w-3 ctv:text-2xs ctv:text-muted-foreground">{{ b.label }}</span>
+            <input
+              type="number"
+              :min="b.min" step="1"
+              class="ctv-bound-input ctv:w-full ctv:border-0 ctv:outline-none ctv:bg-transparent ctv:text-[11px] ctv:font-mono ctv:text-base-foreground"
+              :value="boundFieldValue(b)"
+              @change="(e) => boundFieldSet(b, (e.target as HTMLInputElement).value)"
+            />
+          </label>
+        </div>
       </div>
-
-      <div class="ctv:flex ctv:items-center ctv:gap-1 ctv:text-[11px]">
-        <label v-for="b in BOUND_FIELDS" :key="b.label"
-               class="ctv:flex-1 ctv:flex ctv:items-center ctv:gap-1 ctv:py-0.5 ctv:px-1 ctv:rounded
-                      ctv:bg-secondary-background ctv:border ctv:border-border-subtle">
-          <span class="ctv:w-3 ctv:text-2xs ctv:text-muted-foreground">{{ b.label }}</span>
-          <input
-            type="number"
-            :min="b.min" step="1"
-            class="ctv-bound-input ctv:w-full ctv:border-0 ctv:outline-none ctv:bg-transparent ctv:text-[11px] ctv:font-mono ctv:text-base-foreground"
-            :value="boundFieldValue(b)"
-            @change="(e) => boundFieldSet(b, (e.target as HTMLInputElement).value)"
-          />
-        </label>
-      </div>
-    </div>
+    </Teleport>
   </div>
 </template>
 
@@ -153,6 +155,7 @@ const props = withDefaults(defineProps<{
   selectedId?: string
   canAdd?: boolean
   canRemove?: boolean
+  controlsTarget?: HTMLElement | null
 }>(), {
   boxes: () => [],
   selectedId: '',
