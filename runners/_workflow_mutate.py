@@ -396,13 +396,53 @@ _TRIPO_GENERATION_NODES = frozenset({
     "TripoMultiviewToModelNode",
 })
 
+_TRIPO_P_SERIES_NODES = frozenset({
+    "TripoPSeriesTextToModelNode", "TripoPSeriesImageToModelNode",
+    "TripoPSeriesMultiviewToModelNode",
+})
+
+
+def _adapt_file3d_outputs(workflow: dict) -> None:
+    """Choose P2's live output before its native output-link validation runs.
+
+    File3DFirst normally waits for both outputs and selects the non-empty one.
+    P2 forbids linking its empty output at all, so route adapter inputs to the
+    selected format after option bindings. Keep this scoped to our file adapter;
+    arbitrary consumers with a specific format still need their native checks.
+    """
+    for node in workflow.values():
+        if node.get("class_type") != "File3DFirst":
+            continue
+        inputs = node.get("inputs") or {}
+        for name in ("model_a", "model_b"):
+            link = inputs.get(name)
+            if not isinstance(link, list) or len(link) != 2 or link[1] not in (1, 2):
+                continue
+            source = workflow.get(str(link[0])) or {}
+            if source.get("class_type") not in _TRIPO_P_SERIES_NODES:
+                continue
+            source_inputs = source.get("inputs") or {}
+            model = source_inputs.get("model")
+            quad = source_inputs.get("model.quad", model.get("quad", False) if isinstance(model, dict) else False)
+            # Linked/dynamic values are not known at preparation time. Leave
+            # them to native validation instead of guessing their truth value.
+            if quad not in (True, False, 0, 1, "true", "false", "0", "1"):
+                continue
+            active_slot = 2 if quad in (True, 1, "true", "1") else 1
+            if link[1] != active_slot:
+                inputs[name] = [link[0], active_slot]
+                _log.debug("[ComfyTV] File3DFirst %s: selected P2 %s output for node %s",
+                           name, "FBX" if active_slot == 2 else "GLB", link[0])
+
 
 def _apply_model_compatibility(workflow: dict) -> None:
     """Enforce API restrictions after bindings, including saved/headless runs.
 
     Ordinary Tripo 3.5 rejects enabled quad and smart_low_poly inputs. False is
-    accepted. P-series and retopology have separate contracts and keep both.
+    accepted. P-series keeps quad and adapts its format-dependent output links.
+    Retopology has a separate contract.
     """
+    _adapt_file3d_outputs(workflow)
     adjusted = []
     for node_id, node in workflow.items():
         if node.get("class_type") not in _TRIPO_GENERATION_NODES:

@@ -21,7 +21,8 @@ class File3DFirst(io.ComfyNode):
     """Return the first non-empty File3D input.
 
     Used by Tripo (and similar) graphs that emit both GLB and FBX, with only one
-    slot populated depending on ``quad``.
+    slot populated depending on ``quad``. ComfyTV's workflow preparation routes
+    P2 links to its active format before its native output-link check runs.
     """
 
     @classmethod

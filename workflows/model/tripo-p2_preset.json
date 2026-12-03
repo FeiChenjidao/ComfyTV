@@ -1,7 +1,7 @@
 {
   "_comment": "Shipped preset for Tripo P2 Multiview-to-Model. Chain: LoadImage #55-58 -> TripoPSeriesMultiviewToModelNode #47 -> File3DFirst #62 (GLB then FBX) -> SaveGLB #43. All generation knobs live under the model DynamicCombo (P2).",
   "label": "Tripo P2",
-  "description": "Tripo P2 Image / Multiview to Model (API). 1 image → TripoPSeriesImageToModelNode; 2–4 images → TripoPSeriesMultiviewToModelNode. Auto-switches by ref count. Knobs under model.P2; File3DFirst picks GLB/FBX.",
+  "description": "Tripo P2 Image / Multiview to Model (API). 1 image → TripoPSeriesImageToModelNode; front plus any side → TripoPSeriesMultiviewToModelNode. Knobs under model.P2. Before execution, File3DFirst links are routed to GLB (quad off) or FBX (quad on) to satisfy P2 output validation.",
   "result": {
     "type": "ui_save_url",
     "node": "43"
