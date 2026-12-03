@@ -390,6 +390,41 @@ def _apply_overrides(workflow: dict, config: dict, resolver: _Resolver,
         )
 
 
+_TRIPO_GENERATION_NODES = frozenset({
+    "TripoTextToModelNode", "TripoTextToModelNodeV2",
+    "TripoImageToModelNode", "TripoImageToModelNodeV2",
+    "TripoMultiviewToModelNode",
+})
+
+
+def _apply_model_compatibility(workflow: dict) -> None:
+    """Enforce API restrictions after bindings, including saved/headless runs.
+
+    Ordinary Tripo 3.5 rejects enabled quad and smart_low_poly inputs. False is
+    accepted. P-series and retopology have separate contracts and keep both.
+    """
+    adjusted = []
+    for node_id, node in workflow.items():
+        if node.get("class_type") not in _TRIPO_GENERATION_NODES:
+            continue
+        inputs = node.get("inputs") or {}
+        if not str(inputs.get("model_version", "")).startswith("v3.5-"):
+            continue
+        for name in ("quad", "smart_low_poly"):
+            if name in inputs and inputs[name] is not False:
+                inputs[name] = False
+                adjusted.append(f"{node_id}.{name}")
+    if adjusted:
+        _log.warning("[ComfyTV] Tripo 3.5: disabled unsupported inputs: %s",
+                     ", ".join(adjusted))
+        from .notify import notify_toast
+        notify_toast(
+            "warn", "Tripo 3.5 parameter compatibility",
+            "Quad and smart low-poly generation are not supported by Tripo 3.5. "
+            "Saved enabled values were turned off for this run. Use Tripo 3.1 or P2 if needed.",
+        )
+
+
 def _output_node_ids(prompt: dict, hinted: str) -> list[str]:
     import nodes as comfy_nodes
     ids = [hinted]

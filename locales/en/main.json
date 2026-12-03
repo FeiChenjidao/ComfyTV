@@ -565,6 +565,7 @@
       "smartLowPoly": "Smart low poly",
       "autoSize": "Auto size",
       "inputUpscale": "Upscale input image",
+      "tripo35TopologyNotice": "Tripo 3.5 currently does not support quad or smart low-poly generation. Both are off. Use Tripo 3.1 or P2 if needed.",
       "orientation": "Orientation",
       "textureAlignment": "Texture alignment",
       "tapose": "T/A pose",

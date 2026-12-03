@@ -242,6 +242,54 @@ describe('TripoOptionsV2', () => {
     expect(customValues(node).upscale).toBe(false)
   })
 
+  it.each([false, true])('clears incompatible 3.5 topology values (native widgets: %s)', async native => {
+    const rows = [
+      row('model_version', 'model_version', 'COMBO', {
+        values: ['v3.5-20261108', 'v3.1-20260211'],
+      }, 'v3.5-20261108'),
+      row('quad', 'quad', 'BOOLEAN', { default: true }, true),
+      row('smart_low_poly', 'smart_low_poly', 'BOOLEAN', { default: true }, true),
+      row('pbr', 'pbr', 'BOOLEAN', { default: true }, true),
+    ]
+    const topology = ['quad', 'smart_low_poly']
+    const { wrapper, node, widget } = await panel(rows, native
+      ? topology.map(name => ({ name, type: 'toggle', value: true })) : [])
+    const valueOf = (name: string) => native ? widget(name).value : customValues(node)[name]
+    expect(wrapper.get('[role="note"]').text()).toContain('does not support quad or smart low-poly')
+    for (const name of topology) {
+      expect(wrapper.find(`[data-option="${name}"]`).exists()).toBe(false)
+      expect(valueOf(name)).toBe(false)
+    }
+    expect(wrapper.find('[data-option="pbr"]').exists()).toBe(true)
+    wrapper.get('[data-option="model_version"]').getComponent(ComfyTVSelect)
+      .vm.$emit('update:model-value', 'v3.1-20260211')
+    await flushPromises()
+    expect(wrapper.find('[role="note"]').exists()).toBe(false)
+    for (const name of topology) {
+      await wrapper.get(`[data-option="${name}"] input`).setValue(true)
+      expect(valueOf(name)).toBe(true)
+    }
+    wrapper.get('[data-option="model_version"]').getComponent(ComfyTVSelect)
+      .vm.$emit('update:model-value', 'v3.5-20261108')
+    await flushPromises()
+    for (const name of topology) expect(valueOf(name)).toBe(false)
+  })
+
+  it('keeps P2 quad available despite an unused Stage model_version of 3.5', async () => {
+    const { wrapper, widget } = await panel([
+      row('model', 'literal:P2', 'COMBO', { values: ['P2'] }, 'P2'),
+      row('model.quad', 'quad', 'BOOLEAN', {
+        dynamic_parent: 'model', dynamic_when: ['P2'],
+      }, true),
+    ], [
+      { name: 'model_version', type: 'combo', value: 'v3.5-20261108' },
+      { name: 'quad', type: 'toggle', value: true },
+    ])
+    expect(wrapper.find('[data-option="quad"]').exists()).toBe(true)
+    expect(widget('quad').value).toBe(true)
+    expect(wrapper.find('[role="note"]').exists()).toBe(false)
+  })
+
   it('keeps pinned Meshy symmetry out of the panel and labels the empty pose', async () => {
     const rows = [...meshy, row('symmetry_mode', 'literal:auto', 'COMBO', {
       values: ['auto', 'on', 'off'],

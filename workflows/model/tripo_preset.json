@@ -3,7 +3,7 @@
   "label": "Tripo",
   "order": 10,
   "is_default": true,
-  "description": "Tripo 3.5 Image / Multiview to Model (API). Front only → TripoImageToModelNodeV2; front + any of left/back/right → TripoMultiviewToModelNode. image4 (extra) does not force multiview. File3DFirst picks GLB/FBX so Stage quad on/off both work.",
+  "description": "Tripo 3.5 Image / Multiview to Model (API). Front only → TripoImageToModelNodeV2; front + any of left/back/right → TripoMultiviewToModelNode. image4 (extra) does not force multiview. Tripo 3.5 requires quad and smart_low_poly off; use 3.1 or P2 for those modes. File3DFirst picks GLB/FBX for versions that support quad.",
   "result": {
     "type": "ui_save_url",
     "node": "43"

@@ -565,6 +565,7 @@
       "smartLowPoly": "智能低模",
       "autoSize": "自动尺寸",
       "inputUpscale": "输入图像超分",
+      "tripo35TopologyNotice": "Tripo 3.5 当前不支持生成四边面和智能低模，这两项已关闭；需要时请选用 Tripo 3.1 或 P2。",
       "orientation": "方向",
       "textureAlignment": "纹理对齐",
       "tapose": "T/A 姿态",

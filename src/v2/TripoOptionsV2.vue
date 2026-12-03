@@ -10,6 +10,7 @@
         </button>
       </template>
       <div class="v2-tripo__pop" @pointerdown.stop>
+        <p v-if="hasUnsupportedTopology" class="v2-tripo__notice" role="note">{{ t('v2.ctl.tripo35TopologyNotice') }}</p>
         <div v-for="name in allNames" :key="name" class="v2-tripo__row" :data-option="name" :data-wide="kind(name) === 'text' ? '1' : ''">
           <span class="v2-tripo__label" :title="metaByKey.get(name)?.tooltip">{{ labelOf(name) }}</span>
           <ComfyTVSelect
@@ -65,7 +66,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onScopeDispose, ref, toRef, watch } from 'vue'
+import { computed, onScopeDispose, ref, toRef, watch, watchEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ComfyTVNumber from '@/components/widgets/ComfyTVNumber.vue'
 import ComfyTVPopover from '@/components/widgets/ComfyTVPopover.vue'
@@ -162,8 +163,24 @@ function rawOptionValue(name: string): unknown {
 const allNames = computed(() => {
   void metaByKey.value
   for (const k of Object.keys(values)) void values[k]
-  return names.value.filter(n => metaByKey.value.has(n) && (n !== 'upscale' || supportsInputUpscale.value))
+  return names.value.filter(n => metaByKey.value.has(n)
+    && (n !== 'upscale' || supportsInputUpscale.value)
+    && !(isTripo35.value && UNSUPPORTED_TRIPO35_TOPOLOGY.includes(n)))
 })
+
+// ComfyUI shares these inputs across versions; the generation API rejects true on 3.5.
+const UNSUPPORTED_TRIPO35_TOPOLOGY = ['quad', 'smart_low_poly']
+const isTripo35 = computed(() => metaByKey.value.has('model_version')
+  && String(rawOptionValue('model_version') ?? '').startsWith('v3.5-'))
+const hasUnsupportedTopology = computed(() => isTripo35.value
+  && UNSUPPORTED_TRIPO35_TOPOLOGY.some(name => metaByKey.value.has(name)))
+watchEffect(() => {
+  if (!isTripo35.value) return
+  for (const name of UNSUPPORTED_TRIPO35_TOPOLOGY) {
+    // Track saved values too, including edits made outside this panel.
+    if (metaByKey.value.has(name) && rawOptionValue(name) !== false) writeVal(name, false)
+  }
+}, { flush: 'post' })
 
 // The native node exposes this toggle for all versions, but Tripo accepts it only on 3.5.
 const supportsInputUpscale = computed(() => String(rawOptionValue('model_version') ?? '').startsWith('v3.5-'))
@@ -396,6 +413,7 @@ function writeVal(name: string, value: unknown) {
 .v2-tripo__row {
   display:grid; grid-template-columns:108px minmax(0,1fr); align-items:center; gap:8px; min-width:0;
 }
+.v2-tripo__notice { margin:0; color:var(--v2-text-muted); line-height:1.5; }
 .v2-tripo__row[data-wide='1'] { align-items:start; }
 .v2-tripo__label { color:var(--v2-text-muted); }
 .v2-tripo__seed { display:flex; align-items:center; gap:6px; min-width:0; }
