@@ -6,6 +6,8 @@ for (const version of ['legacy', '1.61']) {
     const node = page.locator(`[data-node-id="${version}"]`)
     const preview = node.locator('.v2-preview')
     const before = await preview.boundingBox()
+    expect((await node.locator('.v2-card').boundingBox())!.y).toBeCloseTo((await node.boundingBox())!.y, 0)
+    expect((await node.locator('.v2-card').boundingBox())!.width).toBeCloseTo((await node.boundingBox())!.width, 0)
     expect(before!.height).toBeGreaterThan(170)
     expect((await node.locator('.v2-card').boundingBox())!.height).toBeCloseTo(460, 0)
     await node.getByRole('button', { name: '查看模型' }).click()
@@ -30,6 +32,24 @@ for (const version of ['legacy', '1.61']) {
     await expect(node).toHaveAttribute('data-clicked', '1')
   })
 }
+
+test('1.61: socket rows overlay the card, expand, and retain native pointer handlers', async ({ page }) => {
+  await page.goto('/node-layout.html')
+  const node = page.locator('[data-node-id="1.61"]')
+  const grid = node.locator('[data-testid="node-widgets"]').first()
+  const rows = grid.locator('[data-v2-grid-socket]')
+  const first = rows.first()
+  await first.hover()
+  await expect(grid).toHaveClass(/v2-open/)
+  const slots = rows.locator('.lg-slot--input')
+  const boxes = await slots.evaluateAll(slots => slots.map(slot => slot.getBoundingClientRect().y))
+  expect(new Set(boxes).size).toBe(7)
+  await slots.nth(5).click()
+  await expect(node).toHaveAttribute('data-connected-slot', '5')
+  expect((await node.locator('.v2-card').boundingBox())!.y).toBeCloseTo((await node.boundingBox())!.y, 0)
+  await page.mouse.move(5, 5)
+  await expect(grid).not.toHaveClass(/v2-open/)
+})
 
 for (const version of ['legacy', '1.61']) {
   test(`${version}: embedded compositor preview and button fill the node width`, async ({ page }) => {

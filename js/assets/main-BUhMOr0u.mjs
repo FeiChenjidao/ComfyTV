@@ -59547,7 +59547,7 @@ class ArrayStream {
 }
 let sparkPromise = null;
 function loadSpark() {
-  return sparkPromise ?? (sparkPromise = import("./spark.module-C4FO1o8P.mjs"));
+  return sparkPromise ?? (sparkPromise = import("./spark.module-B-8G9cEH.mjs"));
 }
 const MESH_MODEL_EXTENSIONS = [".glb", ".gltf", ".fbx", ".obj", ".stl", ".dae"];
 const SPLAT_MODEL_EXTENSIONS = [".spz", ".splat", ".ksplat"];
@@ -91758,7 +91758,7 @@ const _sfc_main$4U = /* @__PURE__ */ defineComponent({
       }
     });
     const AgentPanelRoot = /* @__PURE__ */ defineAsyncComponent({
-      loader: () => import("./AgentPanelRoot-COhMGRQl.mjs"),
+      loader: () => import("./AgentPanelRoot-X8YKoutT.mjs"),
       errorComponent: AgentPanelLoadError,
       onError: (error2, _retry, fail) => {
         reportError(error2, { errorType: "agent_panel_load_failure" });
@@ -133835,7 +133835,7 @@ const nudgePending = /* @__PURE__ */ new Set();
 let nudged = [];
 const poke = (roots, on) => {
   for (const root of roots) {
-    const grid = root.querySelector("[data-widgets-grid-node-id]");
+    const grid = root.querySelector('[data-testid="node-widgets"]');
     const card = root.querySelector(".v2-card");
     if (!grid || !card) continue;
     grid.style.paddingBottom = on ? "1px" : "";
@@ -133862,9 +133862,61 @@ function nudgeSlotAnchors(root) {
   nudgePending.add(root);
   nudgeTimer.start();
 }
-const CLUSTER = '[data-testid^="node-body-"] > div:first-child > div';
+function bindGridInputHover(root, scope2) {
+  const grid = root.querySelector('[data-testid="node-widgets"]');
+  if (!grid) return;
+  const bound = /* @__PURE__ */ new Set();
+  const leave = useTimeoutFn(() => {
+    grid.classList.remove("v2-open");
+    document.body.toggleAttribute("data-v2-slot-hover", !!document.querySelector("[data-v2-hover].v2-open"));
+    nudgeSlotAnchors(root);
+  }, 220, { immediate: false });
+  const enter2 = () => {
+    leave.stop();
+    grid.classList.add("v2-open");
+    document.body.setAttribute("data-v2-slot-hover", "");
+    nudgeSlotAnchors(root);
+  };
+  const sync2 = () => {
+    const rows = Array.from(grid.querySelectorAll('[data-part="socket-row"]')).filter((row) => !row.closest(".v2-card") && row.querySelector(".lg-slot--input"));
+    grid.toggleAttribute("data-v2-grid-inputs", rows.length > 0);
+    if (rows.length) grid.dataset.v2Hover = "1";
+    else {
+      delete grid.dataset.v2Hover;
+      grid.classList.remove("v2-open");
+      if (!document.querySelector("[data-v2-hover].v2-open")) document.body.removeAttribute("data-v2-slot-hover");
+    }
+    grid.style.setProperty("--v2-grid-input-count", String(rows.length));
+    rows.forEach((row, index2) => {
+      row.setAttribute("data-v2-grid-socket", "");
+      row.toggleAttribute("data-v2-grid-first", index2 === 0);
+      row.style.setProperty("--v2-grid-input-index", String(index2));
+      if (bound.has(row)) return;
+      bound.add(row);
+      scope2.run(() => {
+        useEventListener(row, "pointerenter", enter2);
+        useEventListener(row, "pointerleave", () => leave.start());
+      });
+    });
+  };
+  sync2();
+  useMutationObserver(grid, sync2, { childList: true, subtree: true });
+  onScopeDispose(() => {
+    grid.removeAttribute("data-v2-grid-inputs");
+    delete grid.dataset.v2Hover;
+    grid.classList.remove("v2-open");
+    grid.style.removeProperty("--v2-grid-input-count");
+    for (const row of bound) {
+      row.removeAttribute("data-v2-grid-socket");
+      row.removeAttribute("data-v2-grid-first");
+      row.style.removeProperty("--v2-grid-input-index");
+    }
+    if (!document.querySelector("[data-v2-hover].v2-open")) document.body.removeAttribute("data-v2-slot-hover");
+  });
+}
 function bindClusterHoverIntent(root, scope2) {
-  const clusters = root.querySelectorAll(CLUSTER);
+  scope2.run(() => bindGridInputHover(root, scope2));
+  const clusters = root.querySelectorAll('[data-testid^="node-body-"] > div:first-child > div');
   for (const c2 of clusters) {
     if (c2.dataset.v2Hover) continue;
     c2.dataset.v2Hover = "1";
@@ -159372,8 +159424,9 @@ body[data-v2-toolbar] .selection-toolbox {
   height: 100%;
 }
 .lg-node[data-v2-shell] [data-testid^="node-body-"] {
-  padding: 0;
-  gap: 0;
+  /* 1.61 supplies these as inline layout values. */
+  padding: 0 !important;
+  gap: 0 !important;
   background: transparent;
   flex: 1 1 auto;
   min-height: 0;
@@ -159486,6 +159539,12 @@ body[data-v2-slot-hover] .p-tooltip { display: none !important; }
   padding: 0;
   flex: 1;
   min-height: 0;
+  gap: 0 !important;
+}
+/* Legacy groups survive after their native controls are hidden; their grid
+ * gaps used to remain. Newer socket rows are kept as interactive overlays. */
+.lg-node[data-v2-shell] [data-testid="node-widgets"] > :not(:has(.v2-card)):not(.v2-card):not([data-v2-grid-socket]):not(:has([data-v2-grid-socket])) {
+  display: none;
 }
 /* Vue nodes mount the DOM widget in the grid and skip the canvas overlay.
  * The widget wrapper forces flex-basis 0% on the card, and the row was a
@@ -159503,6 +159562,8 @@ body[data-v2-slot-hover] .p-tooltip { display: none !important; }
   flex: 1 1 auto;
   min-height: 0;
   min-width: 0;
+  margin: 0 !important;
+  height: auto !important;
 }
 .lg-node[data-v2-shell] .lg-node-widget > div:first-child:not(:has(.v2-card)):not(.v2-card) { display: none; }
 /* Frontend 1.61 adds a growable-region handle after the DOM control. Follow
@@ -159526,6 +159587,64 @@ body[data-v2-slot-hover] .p-tooltip { display: none !important; }
   min-height: 0;
 }
 .lg-node[data-v2-shell] .lg-node-widget:not(:has(.v2-card)) { display: none; }
+/* Collapsed input cluster for the socket rows introduced in frontend 1.61.
+ * Do not hide or reparent the slots: their native pointer handlers and layout
+ * observers must keep supplying connection anchors to the host. */
+.lg-node[data-v2-shell] [data-v2-grid-socket] {
+  position: absolute;
+  top: var(--v2-socket-y, 150px);
+  left: -11px;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  width: 22px;
+  height: 22px !important;
+  min-height: 0 !important;
+  margin: 0;
+  padding: 2px;
+  border-radius: 999px;
+  background: var(--v2-socket-bg);
+  border: 1.5px solid var(--v2-socket-border);
+  box-shadow: 0 2px 8px rgba(0,0,0,.55);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 30;
+}
+.lg-node[data-v2-shell] [data-v2-grid-socket] > [data-part="row-slot"] { display: flex; }
+.lg-node[data-v2-shell]:is(:hover, [data-v2-selected], [data-v2-link-hover]) [data-v2-grid-first] {
+  opacity: 1;
+  pointer-events: auto;
+}
+.lg-node[data-v2-shell] [data-v2-grid-first]::after {
+  content: '+';
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: 400 15px/1 system-ui, sans-serif;
+  color: var(--v2-text-mid);
+  pointer-events: none;
+}
+.lg-node[data-v2-shell] [data-v2-grid-inputs].v2-open [data-v2-grid-socket] {
+  top: calc(var(--v2-socket-y, 150px) + (var(--v2-grid-input-index) - (var(--v2-grid-input-count) - 1) / 2) * 24px);
+  width: max-content;
+  min-width: 22px;
+  padding: 2px 6px;
+  border-radius: 8px;
+  opacity: 1;
+  pointer-events: auto;
+}
+.lg-node[data-v2-shell] [data-v2-grid-inputs].v2-open [data-v2-grid-first]::after { content: none; }
+.lg-node[data-v2-shell] [data-v2-grid-inputs].v2-open [data-v2-grid-socket] .lg-slot {
+  height: 16px;
+  opacity: 1;
+  gap: 5px;
+}
+.lg-node[data-v2-shell] [data-v2-grid-inputs].v2-open [data-v2-grid-socket] .lg-slot span {
+  display: inline-block;
+  font: 500 10px/1 system-ui, sans-serif;
+  color: var(--v2-text-mid);
+}
 .v2-compositor-host {
   position: relative;
   display: flex;
@@ -161654,7 +161773,7 @@ const _sfc_main$41 = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const GradeEditorV2 = /* @__PURE__ */ _export_sfc(_sfc_main$41, [["__scopeId", "data-v-7897210e"]]);
+const GradeEditorV2 = /* @__PURE__ */ _export_sfc(_sfc_main$41, [["__scopeId", "data-v-e55d3f0b"]]);
 const _hoisted_1$5D = { class: "v2-ed__fit" };
 const _hoisted_2$3K = ["src"];
 const _hoisted_3$3F = {
@@ -168106,7 +168225,7 @@ const _sfc_main$3C = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const VideoToFramesStageCard = /* @__PURE__ */ _export_sfc(_sfc_main$3C, [["__scopeId", "data-v-24559916"]]);
+const VideoToFramesStageCard = /* @__PURE__ */ _export_sfc(_sfc_main$3C, [["__scopeId", "data-v-74be56b2"]]);
 function evenDim(n) {
   return Math.max(2, Math.round(n / 2) * 2);
 }
@@ -172558,7 +172677,7 @@ function matchingMtlFiles(objFile, objText, resources2) {
 async function parseToObject(file, resources2, manager) {
   const lower = file.name.toLowerCase();
   if (resources2.some((resource) => resource.name.toLowerCase().endsWith(".tga"))) {
-    const { TGALoader } = await import("./TGALoader-BAHElfuP.mjs");
+    const { TGALoader } = await import("./TGALoader-D_FJossg.mjs");
     manager.addHandler(/\.tga$/i, new TGALoader(manager));
   }
   if (lower.endsWith(".fbx")) {
@@ -172571,7 +172690,7 @@ async function parseToObject(file, resources2, manager) {
     const loader = new OBJLoader2(manager);
     const mtlFiles = matchingMtlFiles(file, text, resources2);
     if (mtlFiles.length) {
-      const { MTLLoader } = await import("./MTLLoader-BfocRmts.mjs");
+      const { MTLLoader } = await import("./MTLLoader-C_AlD-7r.mjs");
       const mtlText = (await Promise.all(mtlFiles.map((mtl) => mtl.text()))).join("\n");
       const materials = new MTLLoader(manager).parse(mtlText, "");
       materials.preload();
@@ -172580,7 +172699,7 @@ async function parseToObject(file, resources2, manager) {
     return loader.parse(text);
   }
   if (lower.endsWith(".stl")) {
-    const { STLLoader } = await import("./STLLoader-BapaThZg.mjs");
+    const { STLLoader } = await import("./STLLoader-CbAnNiXK.mjs");
     const geometry = new STLLoader().parse(await file.arrayBuffer());
     const material = new MeshStandardMaterial({ color: 13421772 });
     const group = new Group();
@@ -172588,7 +172707,7 @@ async function parseToObject(file, resources2, manager) {
     return group;
   }
   if (lower.endsWith(".dae")) {
-    const { ColladaLoader } = await import("./ColladaLoader-Duk501OO.mjs");
+    const { ColladaLoader } = await import("./ColladaLoader-CTegkoGH.mjs");
     const collada = new ColladaLoader(manager).parse(await file.text(), "");
     if (!(collada == null ? void 0 : collada.scene)) throw new Error(`failed to parse ${file.name}`);
     return collada.scene;
@@ -259283,7 +259402,7 @@ const _sfc_main$o = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const ReferenceImageSizeButtonV2 = /* @__PURE__ */ _export_sfc(_sfc_main$o, [["__scopeId", "data-v-9421f70d"]]);
+const ReferenceImageSizeButtonV2 = /* @__PURE__ */ _export_sfc(_sfc_main$o, [["__scopeId", "data-v-f4ba23b4"]]);
 const _hoisted_1$l = ["aria-expanded"];
 const _hoisted_2$j = { class: "v2-gptopt__muted" };
 const _hoisted_3$i = { class: "v2-gptopt__muted" };
@@ -259599,7 +259718,7 @@ const _sfc_main$n = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const GptImageOptionsV2 = /* @__PURE__ */ _export_sfc(_sfc_main$n, [["__scopeId", "data-v-349a969d"]]);
+const GptImageOptionsV2 = /* @__PURE__ */ _export_sfc(_sfc_main$n, [["__scopeId", "data-v-5176345d"]]);
 const _hoisted_1$k = {
   viewBox: "0 0 24 24",
   width: "1.2em",
@@ -259912,7 +260031,7 @@ const _sfc_main$m = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const SeedreamOptionsV2 = /* @__PURE__ */ _export_sfc(_sfc_main$m, [["__scopeId", "data-v-fb71c857"]]);
+const SeedreamOptionsV2 = /* @__PURE__ */ _export_sfc(_sfc_main$m, [["__scopeId", "data-v-da85aee7"]]);
 const _hoisted_1$i = ["aria-expanded"];
 const _hoisted_2$h = { class: "v2-ignisopt__value" };
 const _hoisted_3$g = { class: "v2-ignisopt__title" };
@@ -266453,7 +266572,7 @@ const _sfc_main$k = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const FooterSelectsV2 = /* @__PURE__ */ _export_sfc(_sfc_main$k, [["__scopeId", "data-v-e2c23035"]]);
+const FooterSelectsV2 = /* @__PURE__ */ _export_sfc(_sfc_main$k, [["__scopeId", "data-v-cd5c6f6b"]]);
 const _hoisted_1$g = ["title"];
 const _hoisted_2$f = ["data-done", "title"];
 const _hoisted_3$e = ["fill"];
@@ -272104,7 +272223,7 @@ const _sfc_main$7 = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const PsdLayerTreeEditorV2 = /* @__PURE__ */ _export_sfc(_sfc_main$7, [["__scopeId", "data-v-61dc2db8"]]);
+const PsdLayerTreeEditorV2 = /* @__PURE__ */ _export_sfc(_sfc_main$7, [["__scopeId", "data-v-c354bcbe"]]);
 const LOADER_CSS = `
 .v2-loader-preview { cursor: pointer; }
 .v2-loader-preview[data-drag="1"] {
@@ -273091,7 +273210,7 @@ const _sfc_main$5 = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const ModelUVPreviewV2 = /* @__PURE__ */ _export_sfc(_sfc_main$5, [["__scopeId", "data-v-16ce8680"]]);
+const ModelUVPreviewV2 = /* @__PURE__ */ _export_sfc(_sfc_main$5, [["__scopeId", "data-v-9e106e93"]]);
 const _hoisted_1$3 = ["aria-label"];
 const _hoisted_2$3 = ["data-view"];
 const _hoisted_3$3 = ["src", "alt"];
@@ -273160,7 +273279,7 @@ const _sfc_main$4 = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const FourViewPreviewV2 = /* @__PURE__ */ _export_sfc(_sfc_main$4, [["__scopeId", "data-v-b7ab091a"]]);
+const FourViewPreviewV2 = /* @__PURE__ */ _export_sfc(_sfc_main$4, [["__scopeId", "data-v-6f44e000"]]);
 function useTextOutputEdit(state2) {
   const { t: t2 } = useI18n();
   const store2 = useStageStore();
@@ -275680,4 +275799,4 @@ export {
   DropdownMenuRadioItem_default as y,
   DropdownMenuRoot_default as z
 };
-//# sourceMappingURL=main-CPYMsh_b.mjs.map
+//# sourceMappingURL=main-BUhMOr0u.mjs.map

@@ -1,4 +1,4 @@
-import { useEventListener, useTimeoutFn } from '@vueuse/core'
+import { useEventListener, useMutationObserver, useTimeoutFn } from '@vueuse/core'
 import { effectScope, onScopeDispose, type EffectScope } from 'vue'
 
 import { app, type ComfyNode, type LGraphNode } from '@/lib/comfyApp'
@@ -8,7 +8,7 @@ const nudgePending = new Set<HTMLElement>()
 let nudged: HTMLElement[] = []
 const poke = (roots: HTMLElement[], on: boolean) => {
   for (const root of roots) {
-    const grid = root.querySelector<HTMLElement>('[data-widgets-grid-node-id]')
+    const grid = root.querySelector<HTMLElement>('[data-testid="node-widgets"]')
     const card = root.querySelector<HTMLElement>('.v2-card')
     if (!grid || !card) continue
     grid.style.paddingBottom = on ? '1px' : ''
@@ -33,10 +33,69 @@ export function nudgeSlotAnchors(root: HTMLElement) {
   nudgeTimer.start()
 }
 
-const CLUSTER = '[data-testid^="node-body-"] > div:first-child > div'
+const CLUSTER = '[data-testid^="node-body-"] > div:first-child > div, [data-v2-grid-inputs]'
+
+/** Frontend 1.61 puts input sockets in WidgetGrid instead of the old slot block.
+ * Keep the actual host-owned slots in place, but lay them over the card edge.
+ * The grid only acts as their shared hover state; its card stays in normal flow.
+ */
+function bindGridInputHover(root: HTMLElement, scope: EffectScope) {
+  const grid = root.querySelector<HTMLElement>('[data-testid="node-widgets"]')
+  if (!grid) return
+  const bound = new Set<HTMLElement>()
+  const leave = useTimeoutFn(() => {
+    grid.classList.remove('v2-open')
+    document.body.toggleAttribute('data-v2-slot-hover', !!document.querySelector('[data-v2-hover].v2-open'))
+    nudgeSlotAnchors(root)
+  }, 220, { immediate: false })
+  const enter = () => {
+    leave.stop()
+    grid.classList.add('v2-open')
+    document.body.setAttribute('data-v2-slot-hover', '')
+    nudgeSlotAnchors(root)
+  }
+  const sync = () => {
+    const rows = Array.from(grid.querySelectorAll<HTMLElement>('[data-part="socket-row"]'))
+      .filter(row => !row.closest('.v2-card') && row.querySelector('.lg-slot--input'))
+    grid.toggleAttribute('data-v2-grid-inputs', rows.length > 0)
+    if (rows.length) grid.dataset.v2Hover = '1'
+    else {
+      delete grid.dataset.v2Hover
+      grid.classList.remove('v2-open')
+      if (!document.querySelector('[data-v2-hover].v2-open')) document.body.removeAttribute('data-v2-slot-hover')
+    }
+    grid.style.setProperty('--v2-grid-input-count', String(rows.length))
+    rows.forEach((row, index) => {
+      row.setAttribute('data-v2-grid-socket', '')
+      row.toggleAttribute('data-v2-grid-first', index === 0)
+      row.style.setProperty('--v2-grid-input-index', String(index))
+      if (bound.has(row)) return
+      bound.add(row)
+      scope.run(() => {
+        useEventListener(row, 'pointerenter', enter)
+        useEventListener(row, 'pointerleave', () => leave.start())
+      })
+    })
+  }
+  sync()
+  useMutationObserver(grid, sync, { childList: true, subtree: true })
+  onScopeDispose(() => {
+    grid.removeAttribute('data-v2-grid-inputs')
+    delete grid.dataset.v2Hover
+    grid.classList.remove('v2-open')
+    grid.style.removeProperty('--v2-grid-input-count')
+    for (const row of bound) {
+      row.removeAttribute('data-v2-grid-socket')
+      row.removeAttribute('data-v2-grid-first')
+      row.style.removeProperty('--v2-grid-input-index')
+    }
+    if (!document.querySelector('[data-v2-hover].v2-open')) document.body.removeAttribute('data-v2-slot-hover')
+  })
+}
 
 export function bindClusterHoverIntent(root: HTMLElement, scope: EffectScope) {
-  const clusters = root.querySelectorAll<HTMLElement>(CLUSTER)
+  scope.run(() => bindGridInputHover(root, scope))
+  const clusters = root.querySelectorAll<HTMLElement>('[data-testid^="node-body-"] > div:first-child > div')
   for (const c of clusters) {
     if (c.dataset.v2Hover) continue
     c.dataset.v2Hover = '1'
@@ -165,7 +224,10 @@ function setLinkHover(node: HTMLElement | null, cluster: HTMLElement | null): vo
     linkHoverNode?.removeAttribute('data-v2-link-hover')
     node?.setAttribute('data-v2-link-hover', '')
   }
-  if (cluster !== linkHoverCluster && linkHoverCluster && !linkHoverCluster.matches(':hover')) {
+  const stillHovered = linkHoverCluster?.hasAttribute('data-v2-grid-inputs')
+    ? linkHoverCluster.querySelector('[data-v2-grid-socket]:hover')
+    : linkHoverCluster?.matches(':hover')
+  if (cluster !== linkHoverCluster && linkHoverCluster && !stillHovered) {
     linkHoverCluster.classList.remove('v2-open')
     if (linkHoverNode) nudgeSlotAnchors(linkHoverNode)
   }

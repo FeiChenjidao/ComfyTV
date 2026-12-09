@@ -141,8 +141,9 @@ body[data-v2-toolbar] .selection-toolbox {
   height: 100%;
 }
 .lg-node[data-v2-shell] [data-testid^="node-body-"] {
-  padding: 0;
-  gap: 0;
+  /* 1.61 supplies these as inline layout values. */
+  padding: 0 !important;
+  gap: 0 !important;
   background: transparent;
   flex: 1 1 auto;
   min-height: 0;
@@ -255,6 +256,12 @@ body[data-v2-slot-hover] .p-tooltip { display: none !important; }
   padding: 0;
   flex: 1;
   min-height: 0;
+  gap: 0 !important;
+}
+/* Legacy groups survive after their native controls are hidden; their grid
+ * gaps used to remain. Newer socket rows are kept as interactive overlays. */
+.lg-node[data-v2-shell] [data-testid="node-widgets"] > :not(:has(.v2-card)):not(.v2-card):not([data-v2-grid-socket]):not(:has([data-v2-grid-socket])) {
+  display: none;
 }
 /* Vue nodes mount the DOM widget in the grid and skip the canvas overlay.
  * The widget wrapper forces flex-basis 0% on the card, and the row was a
@@ -272,6 +279,8 @@ body[data-v2-slot-hover] .p-tooltip { display: none !important; }
   flex: 1 1 auto;
   min-height: 0;
   min-width: 0;
+  margin: 0 !important;
+  height: auto !important;
 }
 .lg-node[data-v2-shell] .lg-node-widget > div:first-child:not(:has(.v2-card)):not(.v2-card) { display: none; }
 /* Frontend 1.61 adds a growable-region handle after the DOM control. Follow
@@ -295,6 +304,64 @@ body[data-v2-slot-hover] .p-tooltip { display: none !important; }
   min-height: 0;
 }
 .lg-node[data-v2-shell] .lg-node-widget:not(:has(.v2-card)) { display: none; }
+/* Collapsed input cluster for the socket rows introduced in frontend 1.61.
+ * Do not hide or reparent the slots: their native pointer handlers and layout
+ * observers must keep supplying connection anchors to the host. */
+.lg-node[data-v2-shell] [data-v2-grid-socket] {
+  position: absolute;
+  top: var(--v2-socket-y, 150px);
+  left: -11px;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  width: 22px;
+  height: 22px !important;
+  min-height: 0 !important;
+  margin: 0;
+  padding: 2px;
+  border-radius: 999px;
+  background: var(--v2-socket-bg);
+  border: 1.5px solid var(--v2-socket-border);
+  box-shadow: 0 2px 8px rgba(0,0,0,.55);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 30;
+}
+.lg-node[data-v2-shell] [data-v2-grid-socket] > [data-part="row-slot"] { display: flex; }
+.lg-node[data-v2-shell]:is(:hover, [data-v2-selected], [data-v2-link-hover]) [data-v2-grid-first] {
+  opacity: 1;
+  pointer-events: auto;
+}
+.lg-node[data-v2-shell] [data-v2-grid-first]::after {
+  content: '+';
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: 400 15px/1 system-ui, sans-serif;
+  color: var(--v2-text-mid);
+  pointer-events: none;
+}
+.lg-node[data-v2-shell] [data-v2-grid-inputs].v2-open [data-v2-grid-socket] {
+  top: calc(var(--v2-socket-y, 150px) + (var(--v2-grid-input-index) - (var(--v2-grid-input-count) - 1) / 2) * 24px);
+  width: max-content;
+  min-width: 22px;
+  padding: 2px 6px;
+  border-radius: 8px;
+  opacity: 1;
+  pointer-events: auto;
+}
+.lg-node[data-v2-shell] [data-v2-grid-inputs].v2-open [data-v2-grid-first]::after { content: none; }
+.lg-node[data-v2-shell] [data-v2-grid-inputs].v2-open [data-v2-grid-socket] .lg-slot {
+  height: 16px;
+  opacity: 1;
+  gap: 5px;
+}
+.lg-node[data-v2-shell] [data-v2-grid-inputs].v2-open [data-v2-grid-socket] .lg-slot span {
+  display: inline-block;
+  font: 500 10px/1 system-ui, sans-serif;
+  color: var(--v2-text-mid);
+}
 .v2-compositor-host {
   position: relative;
   display: flex;

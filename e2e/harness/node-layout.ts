@@ -1,4 +1,6 @@
 import { installV2ShellCss } from '@/v2/shellCss'
+import { bindClusterHoverIntent } from '@/v2/nodeDrag'
+import { effectScope } from 'vue'
 
 installV2ShellCss()
 
@@ -15,14 +17,23 @@ for (const version of ['legacy', '1.61']) for (const kind of ['generator', 'comp
   root.style.setProperty('--node-height', '460px')
   root.innerHTML = `
     <div class="node-frame" data-testid="node-inner-wrapper">
-      <div class="node-body" data-testid="node-body-${version}">
+      <div class="node-body" data-testid="node-body-${version}"
+        ${version === '1.61' ? 'style="row-gap:4px;padding-top:4px;padding-bottom:12px"' : ''}>
         <div class="fixture-slot-row" data-part="node-slots">
           <div><div class="lg-slot lg-slot--input">image</div></div>
           <div class="ml-auto"><div class="lg-slot lg-slot--output">model</div></div>
         </div>
-        <div data-testid="node-widgets">
+        <div data-testid="node-widgets" style="row-gap:4px">
+          ${['upload', 'link'].map(name => `<div class="fixture-native-group" style="grid-row:span 1">
+            <div class="lg-node-widget" data-widget-name="${name}" style="min-height:24px"><button>${name}</button></div>
+          </div>`).join('')}
+          ${version === '1.61' ? Array.from({ length: 7 }, (_, i) => `
+            <div data-part="socket-row" data-widget-name="images.image${i}" class="fixture-socket-row"
+              style="height:20px;grid-template-rows:minmax(0,1fr)">
+              <div data-part="row-slot"><div class="lg-slot lg-slot--input" data-slot-index="${i}"><span>image${i}</span></div></div>
+            </div>`).join('') : ''}
           <div class="fixture-widget-row lg-node-widget" data-part="widget-row"
-            data-widget-name="v2_shell" data-widget-type="v2" style="height:430px;grid-template-rows:minmax(0,1fr)">
+            data-widget-name="v2_shell" data-widget-type="v2" style="height:430px;grid-template-rows:minmax(0,1fr);margin-right:12px;margin-top:2px">
             <div class="fixture-slot" data-part="row-slot"></div>
             <div class="fixture-control" data-node-tooltip="">
               <div class="fixture-dom-widget">
@@ -52,6 +63,10 @@ for (const version of ['legacy', '1.61']) for (const kind of ['generator', 'comp
         </div>
       </div>
     </div>`
-  root.querySelector('button')!.addEventListener('click', () => { root.dataset.clicked = '1' })
+  root.querySelector('.v2-card button')!.addEventListener('click', () => { root.dataset.clicked = '1' })
+  root.querySelectorAll('[data-slot-index]').forEach(slot => slot.addEventListener('pointerdown', () => {
+    root.dataset.connectedSlot = (slot as HTMLElement).dataset.slotIndex
+  }))
   document.querySelector('#app')!.appendChild(root)
+  bindClusterHoverIntent(root, effectScope())
 }
