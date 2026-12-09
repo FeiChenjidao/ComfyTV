@@ -3642,5 +3642,9 @@
     "transparent": "透明",
     "white": "白",
     "black": "黑"
+  },
+  "modelTexture": {
+    "meshyTaskId": "Meshy 任务 ID",
+    "hint": "Meshy：填写原模型任务 ID；普通模式使用文字或一张风格图，多视图 / N1 使用 1–4 张参考图。Tripo：连接模型并填写纹理描述。混元：连接 FBX 并填写提示词。使用 Comfy 登录账户的付费服务。"
   }
 }

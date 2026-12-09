@@ -234,6 +234,9 @@
     "ModelRetopologyStage": {
       "display_name": "3D Retopology (Tripo)"
     },
+    "ModelTextureStage": {
+      "display_name": "Texture Model"
+    },
     "ModelSmartUVStage": {
       "display_name": "3D UV Processing"
     },
@@ -2231,6 +2234,7 @@
     "inputs": {"image": {"name": "Reference image"}},
     "outputs": {"0": {"name": "All four views"}, "1": {"name": "Front"}, "2": {"name": "Left"}, "3": {"name": "Back"}, "4": {"name": "Right"}}
   },
+  "ComfyTV_ModelTextureStage": {"display_name": "Texture Model", "inputs": {"workflow": {"name": "Workflow"}, "model": {"name": "Model"}, "meshy_task_id": {"name": "Meshy task ID"}}, "outputs": {"0": {"name": "Model"}}},
   "ComfyTV_ModelRefineStage": {"display_name": "3D Model Refine", "inputs": {"workflow": {"name": "Workflow"}, "model": {"name": "Model"}}, "outputs": {"0": {"name": "Model"}}},
   "ComfyTV_ModelRetopologyStage": {
     "display_name": "3D Retopology (Tripo)",

@@ -261,6 +261,7 @@ const SHELL_META: Record<string, Meta> = {
   'ComfyTV.Model3DStage': { kind: 'model' },
   'ComfyTV.ModelRetopologyStage': { kind: 'model' },
   'ComfyTV.ModelRefineStage': { kind: 'model' },
+  'ComfyTV.ModelTextureStage': { kind: 'model' },
   'ComfyTV.ModelSmartUVStage': { kind: 'model' },
   'ComfyTV.FourViewStage': { kind: 'image-batch' },
   'ComfyTV.TimelineVideoStage': { kind: 'video' },
@@ -385,6 +386,22 @@ describe('V2 shell smoke', () => {
       expect(footer?.props.linkKind).toBe('model-refine')
       const refs = mounts.find(m => m.component === MediaStripV2)
       expect(refs).toBeUndefined()
+      const shell = node.widgets.find((w: any) => w.name === 'v2_shell')?.element as HTMLElement
+      expect(shell.querySelector('.v2-model-mode')).toBeNull()
+    } finally {
+      node.onRemoved?.()
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('ModelTextureStage mounts workflow parameters, model preview and image references', () => {
+    const node = makeNode('ComfyTV.ModelTextureStage')
+    vi.stubGlobal('IntersectionObserver', undefined)
+    try {
+      V2_SHELLS[node.comfyClass](node as any, 'model', 'generator')
+      expect(mounts.find(m => m.component === TripoOptionsV2)?.props.workflowKind).toBe('model-texture')
+      expect(mounts.find(m => m.component === FooterSelectsV2)?.props.linkKind).toBe('model-texture')
+      expect(mounts.find(m => m.component === MediaStripV2)?.props.types).toEqual(['image'])
       const shell = node.widgets.find((w: any) => w.name === 'v2_shell')?.element as HTMLElement
       expect(shell.querySelector('.v2-model-mode')).toBeNull()
     } finally {

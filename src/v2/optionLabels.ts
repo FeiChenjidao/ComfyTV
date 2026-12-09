@@ -1,5 +1,6 @@
 /** i18n keys for Stage option widgets shown in controls / params panel. */
 export const OPTION_LABEL_KEYS: Record<string, string> = {
+  meshy_task_id: 'modelTexture.meshyTaskId',
   seed: 'v2.ctl.seed',
   texture_seed: 'v2.ctl.textureSeed',
   negative: 'v2.ctl.negative',

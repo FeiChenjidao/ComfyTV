@@ -206,6 +206,7 @@ STAGE_META: dict[str, dict] = {
     'ModelRetopologyStage':         {'kind': 'model',        'family': 'model-refine'},
     'ModelRefineStage':             {'kind': 'model',        'workflow_kind': 'model-refine', 'family': 'model-refine'},
     'ModelSmartUVStage':            {'kind': 'model',        'family': 'model-uv'},
+    'ModelTextureStage':            {'kind': 'model',        'workflow_kind': 'model-texture', 'family': 'model-texture'},
     'ModelLoaderStage':             {'kind': 'model',       'variant': 'loader', 'family': 'model-loader'},
     'AssetModelLoaderStage':        {'kind': 'model',       'variant': 'loader', 'family': 'model-loader'},
     'MeshOpStage':                  {'kind': 'model',        'family': 'model-edit'},

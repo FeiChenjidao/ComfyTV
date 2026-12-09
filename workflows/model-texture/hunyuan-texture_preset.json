@@ -1,0 +1,49 @@
+{
+  "label": "Hunyuan3D Texture Edit",
+  "order": 50,
+  "description": "输入 FBX 模型并按文字提示重绘纹理，模型应少于 100,000 面。输出 GLB；seed 仅控制重新运行，服务结果不保证确定性。",
+  "result": {
+    "type": "ui_save_url",
+    "node": "9"
+  },
+  "meta": {
+    "operation": "texture",
+    "provider": "hunyuan",
+    "prompt_required": true,
+    "input_profile": {
+      "kind": "model",
+      "min_models": 1,
+      "max_models": 1,
+      "min_images": 0,
+      "max_images": 0,
+      "slot_roles": []
+    },
+    "output_profile": {
+      "kind": "mesh",
+      "formats": [
+        "glb"
+      ]
+    }
+  },
+  "inputs": {
+    "1": {
+      "model": {
+        "from": "upstream_model:value[0]",
+        "required": true,
+        "error": "请连接已保存的 3D 模型。"
+      }
+    },
+    "5": {
+      "prompt": {
+        "from": "main_prompt",
+        "required": true,
+        "error": "请填写混元纹理编辑提示词。"
+      },
+      "seed": {
+        "from": "option:seed",
+        "default": "0",
+        "cast": "int"
+      }
+    }
+  }
+}

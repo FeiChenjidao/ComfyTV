@@ -114,6 +114,7 @@ from .geometry import (
 )
 from .retopology import ModelRefineStage, ModelRetopologyStage
 from .smart_uv import ModelSmartUVStage
+from .texture import ModelTextureStage
 from .four_view import FourViewStage
 from .scene3d import Scene3DStage
 from .blender import BlenderSceneStage, BlenderCameraStage, BlenderAnimationStage
@@ -191,7 +192,7 @@ def stage_classes() -> list:
         AssetImageLoaderStage, AssetVideoLoaderStage, AssetAudioLoaderStage,
         AssetTextLoaderStage,
         PsdLayerTreeStage,
-        Model3DStage, FourViewStage, ModelRefineStage, ModelRetopologyStage, ModelSmartUVStage, ModelLoaderStage, AssetModelLoaderStage,
+        Model3DStage, FourViewStage, ModelRefineStage, ModelRetopologyStage, ModelSmartUVStage, ModelTextureStage, ModelLoaderStage, AssetModelLoaderStage,
         MeshOpStage, MeshPrimitiveStage, MeshBooleanStage, MeshBakeMapsStage,
         LineArtStage,
         Scene3DStage,

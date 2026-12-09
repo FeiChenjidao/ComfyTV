@@ -1,0 +1,82 @@
+{
+  "1": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": ""
+    }
+  },
+  "2": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": ""
+    }
+  },
+  "3": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": ""
+    }
+  },
+  "4": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": ""
+    }
+  },
+  "5": {
+    "class_type": "MeshyTextureN1Node",
+    "inputs": {
+      "model": "meshy-n1",
+      "meshy_task_id": [
+        "6",
+        0
+      ],
+      "enable_original_uv": true,
+      "front_view": [
+        "1",
+        0
+      ],
+      "extra_views.view0": [
+        "2",
+        0
+      ],
+      "extra_views.view1": [
+        "3",
+        0
+      ],
+      "extra_views.view2": [
+        "4",
+        0
+      ]
+    }
+  },
+  "8": {
+    "class_type": "File3DFirst",
+    "inputs": {
+      "model_a": [
+        "5",
+        1
+      ],
+      "model_b": [
+        "5",
+        2
+      ]
+    }
+  },
+  "9": {
+    "class_type": "SaveGLB",
+    "inputs": {
+      "mesh": [
+        "8",
+        0
+      ],
+      "filename_prefix": "comfytv/texture/Meshy"
+    }
+  },
+  "6": {
+    "class_type": "PrimitiveString",
+    "inputs": {
+      "value": ""
+    }
+  }
+}

@@ -1,0 +1,269 @@
+{
+  "last_node_id": 9,
+  "last_link_id": 5,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "LoadImage",
+      "pos": [
+        0,
+        100
+      ],
+      "size": [
+        300,
+        260
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            1
+          ]
+        },
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "LoadImage"
+      },
+      "widgets_values": [
+        ""
+      ],
+      "widgets_values_named": {
+        "image": ""
+      }
+    },
+    {
+      "id": 5,
+      "type": "MeshyTextureNode",
+      "pos": [
+        340,
+        100
+      ],
+      "size": [
+        300,
+        260
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "image_style",
+          "type": "IMAGE",
+          "link": 1
+        },
+        {
+          "name": "meshy_task_id",
+          "type": "MESHY_TASK_ID,STRING",
+          "link": 5
+        }
+      ],
+      "outputs": [
+        {
+          "name": "model_file",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "name": "meshy_task_id",
+          "type": "MESHY_TASK_ID",
+          "links": null
+        },
+        {
+          "name": "GLB",
+          "type": "FILE_3D_GLB",
+          "links": [
+            2
+          ]
+        },
+        {
+          "name": "FBX",
+          "type": "FILE_3D_FBX",
+          "links": [
+            3
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "MeshyTextureNode"
+      },
+      "widgets_values": [
+        "meshy-7",
+        true,
+        false,
+        "",
+        "2k"
+      ],
+      "widgets_values_named": {
+        "model": "meshy-7",
+        "enable_original_uv": true,
+        "pbr": false,
+        "text_style_prompt": "",
+        "texture_resolution": "2k"
+      }
+    },
+    {
+      "id": 8,
+      "type": "File3DFirst",
+      "pos": [
+        680,
+        100
+      ],
+      "size": [
+        300,
+        260
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model_a",
+          "type": "FILE_3D",
+          "link": 2
+        },
+        {
+          "name": "model_b",
+          "type": "FILE_3D",
+          "link": 3
+        }
+      ],
+      "outputs": [
+        {
+          "name": "model",
+          "type": "FILE_3D",
+          "links": [
+            4
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "File3DFirst"
+      },
+      "widgets_values": [],
+      "widgets_values_named": {}
+    },
+    {
+      "id": 9,
+      "type": "SaveGLB",
+      "pos": [
+        1020,
+        100
+      ],
+      "size": [
+        300,
+        260
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "mesh",
+          "type": "FILE_3D",
+          "link": 4
+        }
+      ],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "SaveGLB"
+      },
+      "widgets_values": [
+        "comfytv/texture/Meshy"
+      ],
+      "widgets_values_named": {
+        "filename_prefix": "comfytv/texture/Meshy"
+      }
+    },
+    {
+      "id": 6,
+      "type": "PrimitiveString",
+      "title": "Meshy task ID",
+      "pos": [
+        0,
+        -240
+      ],
+      "size": [
+        300,
+        100
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "STRING",
+          "type": "STRING",
+          "links": [
+            5
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PrimitiveString"
+      },
+      "widgets_values": [
+        ""
+      ],
+      "widgets_values_named": {
+        "value": ""
+      }
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      5,
+      0,
+      "IMAGE"
+    ],
+    [
+      2,
+      5,
+      2,
+      8,
+      0,
+      "FILE_3D_GLB"
+    ],
+    [
+      3,
+      5,
+      3,
+      8,
+      1,
+      "FILE_3D_FBX"
+    ],
+    [
+      4,
+      8,
+      0,
+      9,
+      0,
+      "FILE_3D"
+    ],
+    [
+      5,
+      6,
+      0,
+      5,
+      1,
+      "STRING"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {},
+  "version": 0.4
+}

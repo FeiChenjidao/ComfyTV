@@ -1,0 +1,56 @@
+{
+  "1": {
+    "class_type": "ModelFile3D",
+    "inputs": {
+      "model": ""
+    }
+  },
+  "2": {
+    "class_type": "TripoImportModelNode",
+    "inputs": {
+      "model_3d": [
+        "1",
+        0
+      ]
+    }
+  },
+  "5": {
+    "class_type": "TripoTextureNodeV2",
+    "inputs": {
+      "model_task_id": [
+        "2",
+        0
+      ],
+      "pbr": true,
+      "texture_seed": 42,
+      "texture_quality": "standard",
+      "texture_alignment": "geometry",
+      "texture_prompt": "",
+      "model_version": "v3.0-20250812",
+      "part_names": ""
+    }
+  },
+  "8": {
+    "class_type": "File3DFirst",
+    "inputs": {
+      "model_a": [
+        "5",
+        1
+      ],
+      "model_b": [
+        "5",
+        2
+      ]
+    }
+  },
+  "9": {
+    "class_type": "SaveGLB",
+    "inputs": {
+      "mesh": [
+        "8",
+        0
+      ],
+      "filename_prefix": "comfytv/texture/Tripo"
+    }
+  }
+}

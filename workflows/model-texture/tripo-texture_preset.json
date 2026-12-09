@@ -1,0 +1,68 @@
+{
+  "label": "Tripo Texture",
+  "order": 10,
+  "description": "导入 GLB / FBX / OBJ / STL 模型并纹理化。必须填写文字纹理描述。可选 PBR、质量、对齐和种子；FBX 结果原样保留。",
+  "result": {
+    "type": "ui_save_url",
+    "node": "9"
+  },
+  "meta": {
+    "operation": "texture",
+    "provider": "tripo",
+    "prompt_required": true,
+    "input_profile": {
+      "kind": "model",
+      "min_models": 1,
+      "max_models": 1,
+      "min_images": 0,
+      "max_images": 0,
+      "slot_roles": []
+    },
+    "output_profile": {
+      "kind": "mesh",
+      "formats": [
+        "glb",
+        "fbx"
+      ]
+    }
+  },
+  "inputs": {
+    "1": {
+      "model": {
+        "from": "upstream_model:value[0]",
+        "required": true,
+        "error": "请连接已保存的 3D 模型。"
+      }
+    },
+    "5": {
+      "pbr": {
+        "from": "option:pbr",
+        "default": "true",
+        "cast": "bool"
+      },
+      "texture_seed": {
+        "from": "option:texture_seed",
+        "default": "42",
+        "cast": "int"
+      },
+      "texture_quality": {
+        "from": "option:texture_quality",
+        "default": "standard"
+      },
+      "texture_alignment": {
+        "from": "option:texture_alignment",
+        "default": "geometry"
+      },
+      "model_version": {
+        "from": "option:model_version",
+        "default": "v3.0-20250812"
+      },
+      "texture_prompt": {
+        "from": "main_prompt",
+        "required": true,
+        "error": "Tripo 导入模型后需要文字纹理描述，请填写提示词。"
+      }
+    }
+  },
+  "is_default": true
+}

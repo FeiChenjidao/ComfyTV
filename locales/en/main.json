@@ -3636,5 +3636,9 @@
     "transparent": "None",
     "white": "White",
     "black": "Black"
+  },
+  "modelTexture": {
+    "meshyTaskId": "Meshy task ID",
+    "hint": "Meshy: enter the original model task ID; use text OR one style image, or 1–4 views for Multi-View / N1. Tripo: connect a model and enter a texture prompt. Hunyuan3D: connect FBX and enter a prompt. Uses paid services through your Comfy account."
   }
 }

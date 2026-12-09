@@ -234,6 +234,9 @@
     "ModelRetopologyStage": {
       "display_name": "3D 重拓扑（Tripo）"
     },
+    "ModelTextureStage": {
+      "display_name": "纹理化模型"
+    },
     "ModelSmartUVStage": {
       "display_name": "3D UV 处理"
     },
@@ -2266,6 +2269,7 @@
     "inputs": {"image": {"name": "参考图"}},
     "outputs": {"0": {"name": "四视图图组"}, "1": {"name": "前方"}, "2": {"name": "左侧"}, "3": {"name": "后方"}, "4": {"name": "右侧"}}
   },
+  "ComfyTV_ModelTextureStage": {"display_name": "纹理化模型", "inputs": {"workflow": {"name": "工作流"}, "model": {"name": "模型"}, "meshy_task_id": {"name": "Meshy 任务 ID"}}, "outputs": {"0": {"name": "模型"}}},
   "ComfyTV_ModelRefineStage": {"display_name": "3D 模型细化", "inputs": {"workflow": {"name": "工作流"}, "model": {"name": "模型"}}, "outputs": {"0": {"name": "模型"}}},
   "ComfyTV_ModelRetopologyStage": {
     "display_name": "3D 重拓扑（Tripo）",

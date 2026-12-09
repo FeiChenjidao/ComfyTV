@@ -1,0 +1,79 @@
+{
+  "label": "Meshy Texture",
+  "order": 20,
+  "description": "需要原模型的 Meshy 任务 ID（meshy_task_id），不能用本地模型文件代替。填写文字纹理描述或提供一张风格参考图，两者只能选一个。",
+  "result": {
+    "type": "ui_save_url",
+    "node": "9"
+  },
+  "meta": {
+    "operation": "texture",
+    "provider": "meshy",
+    "prompt_required": true,
+    "input_profile": {
+      "kind": "model_task",
+      "min_models": 0,
+      "max_models": 0,
+      "min_images": 0,
+      "max_images": 1,
+      "slot_roles": [
+        "reference"
+      ]
+    },
+    "output_profile": {
+      "kind": "mesh",
+      "formats": [
+        "glb",
+        "fbx"
+      ]
+    }
+  },
+  "inputs": {
+    "5": {
+      "model": {
+        "from": "option:model_version",
+        "default": "meshy-7"
+      },
+      "enable_original_uv": {
+        "from": "option:enable_original_uv",
+        "default": "true",
+        "cast": "bool"
+      },
+      "pbr": {
+        "from": "option:pbr",
+        "default": "false",
+        "cast": "bool"
+      },
+      "texture_resolution": {
+        "from": "option:texture_resolution",
+        "default": "2k"
+      },
+      "text_style_prompt": {
+        "from": "main_prompt"
+      }
+    },
+    "1": {
+      "image": {
+        "from": "upstream_image:annotated[0]"
+      }
+    },
+    "6": {
+      "value": {
+        "from": "option:meshy_task_id",
+        "required": true,
+        "error": "Meshy 纹理化需要原模型的 Meshy 任务 ID；请在参数中填写 meshy_task_id。模型文件不能代替任务 ID。"
+      }
+    }
+  },
+  "prune_when_missing": [
+    {
+      "when": "upstream_image:value[0]",
+      "drop_upstream_of": [
+        {
+          "node": "5",
+          "input": "image_style"
+        }
+      ]
+    }
+  ]
+}

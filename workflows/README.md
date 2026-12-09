@@ -38,6 +38,7 @@ The folder name **is** the runner kind — each stage scans only its own folder 
 | `material-estimate/` | Material | Online GPT Material Estimate; Qwen3-VL fallback | [README](material-estimate/README.md) |
 | `model/` | 3D Model Generation | Tripo, Tripo P2, Meshy, Rodin Gen25 and Hunyuan3D 3.6 (image/text); single/multiple references adapt automatically | [README](model/README.md) |
 | `model-refine/` | 3D Model Refine | Tripo Retopology, preserving GLB / FBX | [README](model-refine/README.md) |
+| `model-texture/` | Texture Model | Meshy, Meshy Multi-View / N1, Tripo and Hunyuan3D texture editing | [README](model-texture/README.md) |
 | `audio-vocal/` `audio-bg/` `timeline/` | various | *not shipped yet* | — |
 
 ## Adding a workflow in 30 seconds

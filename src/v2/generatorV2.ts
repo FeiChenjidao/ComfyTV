@@ -393,6 +393,11 @@ const GENERATORS: Record<string, GeneratorConfig> = {
     noteKey: 'smartUV.hint',
     controls: [{ name: 'bake', control: 'toggle', labelKey: 'smartUV.bake' }],
   },
+  'ComfyTV.ModelTextureStage': {
+    preview: 'model', linkKind: 'model-texture', refTypes: ['image'],
+    boundOnlyControls: true, modelOptions: true,
+    noteKey: 'modelTexture.hint',
+  },
   'ComfyTV.TimelineVideoStage':    { preview: 'video', linkKind: 'timeline' },
 }
 
