@@ -46,6 +46,7 @@ MODEL3D_MODEL_VERSIONS = [
     "v3.0-20250812",
     "v2.5-20250123",
     # Meshy
+    "meshy-7.5",
     "meshy-7.1",
     "meshy-7",
     "meshy-6",

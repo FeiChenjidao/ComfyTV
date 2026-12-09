@@ -8,34 +8,66 @@
  * 401 and ComfyUI pops its own login dialog.
  */
 
-function findHostPinia(): any {
+function hostPinias(): any[] {
   const win = window as any
-  if (win.__comfytv_host_pinia) return win.__comfytv_host_pinia
+  const candidates: any[] = []
   for (const sel of ['#vue-app', '#app']) {
     const root: any = document.querySelector(sel)
     const vueApp = root?.__vue_app__
     const pinia = vueApp?.config?.globalProperties?.$pinia
                   ?? vueApp?._context?.config?.globalProperties?.$pinia
-    if (pinia) return pinia
+    if (pinia) candidates.push(pinia)
   }
-  return win.app?.extensionManager?._p ?? null
+  // The active Pinia captured during extension import can belong to another
+  // extension or a previous app mount. Prefer the currently mounted host.
+  candidates.push(win.__comfytv_host_pinia, win.app?.extensionManager?._p)
+  return [...new Set(candidates.filter(Boolean))]
+}
+
+function findHostPinia(): any {
+  return hostPinias()[0] ?? null
 }
 
 const AUTH_STORE_IDS = ['firebaseAuth', 'auth', 'comfyOrgAuth']
 const API_KEY_STORE_IDS = ['apiKeyAuth', 'apiKey']
 
-function hostStore(id: string): any {
-  return findHostPinia()?._s?.get?.(id)
+function namedHostStores(ids: readonly string[]): any[] {
+  return hostPinias().flatMap(pinia => ids.map(id => pinia?._s?.get?.(id))).filter(Boolean)
 }
 
 function hostStores(): any[] {
-  const map = findHostPinia()?._s
-  if (!map || typeof map.values !== 'function') return []
-  return [...map.values()]
+  return [...new Set(hostPinias().flatMap(pinia => {
+    const map = pinia?._s
+    if (!map || typeof map.values !== 'function') return []
+    // Named stores first within each host, then compatible renamed stores.
+    return [...AUTH_STORE_IDS, ...API_KEY_STORE_IDS].map(id => map.get(id))
+      .concat([...map.values()]).filter(Boolean)
+  }))]
+}
+
+async function waitForAuthInitialization(api: any): Promise<void> {
+  try {
+    if (typeof api.waitForAuthInitialization === 'function') {
+      await api.waitForAuthInitialization()
+    } else {
+      // Current frontends moved this method onto the API auth provider.
+      await api.authProvider?.waitForInitialization?.()
+    }
+  } catch { /* other live credential sources can still be available */ }
+}
+
+async function waitForStoreInitialization(store: any): Promise<void> {
+  // Local frontends no longer expose getAuthStore / the API init helper.
+  // Their auth store restores the session asynchronously after page load.
+  const deadline = Date.now() + 4000
+  while (store?.isInitialized === false && Date.now() < deadline) {
+    await new Promise(resolve => setTimeout(resolve, 50))
+  }
 }
 
 async function tokenFromStore(store: any): Promise<string | undefined> {
   if (!store) return undefined
+  await waitForStoreInitialization(store)
   // Same source as app.queuePrompt — prefer workspace token over raw Firebase.
   try {
     const t = await store.getWorkspaceAuthToken?.()
@@ -81,29 +113,28 @@ async function resolveAuthToken(api: any): Promise<string | undefined> {
     if (t) return t
   } catch { /* ignore */ }
 
-  for (const id of AUTH_STORE_IDS) {
-    const t = await tokenFromStore(hostStore(id))
-    if (t) return t
-  }
+  const namedStores = new Set(namedHostStores(AUTH_STORE_IDS))
   for (const store of hostStores()) {
     if (
-      typeof store?.getWorkspaceAuthToken !== 'function'
+      !namedStores.has(store)
+      && typeof store?.getWorkspaceAuthToken !== 'function'
       && typeof store?.getIdToken !== 'function'
       && typeof store?.getAuthToken !== 'function'
     ) continue
     const t = await tokenFromStore(store)
     if (t) return t
   }
+  try {
+    const t = await tokenFromStore(api.authProvider)
+    if (t) return t
+  } catch { /* older/local frontends may only have the host stores */ }
   return undefined
 }
 
 function resolveApiKey(_api: any): string | undefined {
-  for (const id of API_KEY_STORE_IDS) {
-    const k = keyFromStore(hostStore(id))
-    if (k) return k
-  }
+  const namedStores = new Set(namedHostStores(API_KEY_STORE_IDS))
   for (const store of hostStores()) {
-    if (typeof store?.getApiKey !== 'function') continue
+    if (!namedStores.has(store) && typeof store?.getApiKey !== 'function') continue
     const k = keyFromStore(store)
     if (k) return k
   }
@@ -120,9 +151,7 @@ export async function attachComfyOrgAuth(api: any): Promise<void> {
   const hadKey = typeof api.apiKey === 'string' && !!api.apiKey
   if (hadToken && hadKey) return
 
-  try {
-    await api.waitForAuthInitialization?.()
-  } catch { /* desktop / unauthenticated */ }
+  await waitForAuthInitialization(api)
 
   if (!hadToken) {
     const token = await resolveAuthToken(api)
@@ -141,9 +170,7 @@ export async function readComfyOrgAuthSnapshot(api: any, options?: {
   apiKey?: string
 }> {
   if (!api || typeof api !== 'object') return {}
-  try {
-    await api.waitForAuthInitialization?.()
-  } catch { /* desktop / unauthenticated */ }
+  await waitForAuthInitialization(api)
   const attachedToken = typeof api.authToken === 'string' && api.authToken
     ? api.authToken
     : undefined

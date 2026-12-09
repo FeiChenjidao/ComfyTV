@@ -56,6 +56,9 @@ import '@/v2/scene3dV2'
 import '@/v2/relightV2'
 import '@/v2/loadersV2'
 import '@/v2/generatorV2'
+import '@/v2/customStageV2'
+import '@/v2/layerSeparationShell'
+import '@/v2/infiniteCanvasPreviewV2'
 import StageControlsV2 from '@/v2/StageControlsV2.vue'
 import TripoOptionsV2 from '@/v2/TripoOptionsV2.vue'
 import FooterSelectsV2 from '@/v2/FooterSelectsV2.vue'
@@ -74,6 +77,9 @@ const SHELL_META: Record<string, Meta> = {
   'ComfyTV.ShotImagesStage': { kind: 'image-batch' },
   'ComfyTV.ImagePickerStage': { kind: 'image-picker' },
   'ComfyTV.CustomStage': { kind: 'custom' },
+  'ComfyTV.LayerSeparationStage': { kind: 'image-batch', toolbar: false },
+  'ComfyTV.InfiniteCanvasImageLoaderStage': { kind: 'image', variant: 'loader', toolbar: false },
+  'ComfyTV.InfiniteCanvasImageStage': { kind: 'image-batch', toolbar: false },
   'ComfyTV.VideoPickerStage': { kind: 'video-picker' },
   'ComfyTV.AudioPickerStage': { kind: 'audio-picker' },
   'ComfyTV.CropStage': { kind: 'image-batch', variant: 'transform' },
@@ -387,6 +393,63 @@ describe('V2 shell smoke', () => {
     }
   })
 
+  it('reparents the compositor once without replaying saved output on unrelated panel changes', async () => {
+    const node = makeNode('ComfyTV.LayerSeparationStage')
+    node.properties.comfytv_layer_separation_compositor = {
+      compositor_layers: [{ filename: 'character.png', type: 'output' }],
+    }
+    node.onExecuted = vi.fn()
+    V2_SHELLS[node.comfyClass](node as any, 'image-batch', 'generator')
+    const card = node.widgets.find((w: any) => w.name === 'v2_shell')!.element as HTMLElement
+    const root = document.createElement('div')
+    root.className = 'lg-node'
+    root.dataset.nodeId = String(node.id)
+    const compositor = document.createElement('div')
+    compositor.className = 'lg-node-widget'
+    compositor.innerHTML = '<div data-testid="compositor-preview-area"></div><button data-testid="compositor-open-button">Open</button>'
+    root.append(compositor, card)
+    document.body.appendChild(root)
+    try {
+      await new Promise(resolve => setTimeout(resolve, 50))
+      expect(compositor.parentElement).toBe(card.querySelector('.v2-compositor-host'))
+      const restored = node.onExecuted.mock.calls.length
+      expect(restored).toBeGreaterThan(0)
+      card.querySelector('.v2-panel')!.appendChild(document.createElement('span'))
+      await new Promise(resolve => setTimeout(resolve, 0))
+      expect(node.onExecuted).toHaveBeenCalledTimes(restored)
+    } finally {
+      node.onRemoved?.()
+    }
+  })
+
+  it('cleans shell and slot flags before Vue reuses the element for a native node', async () => {
+    const node = makeNode('ComfyTV.VideoStage')
+    node.selected = true
+    V2_SHELLS[node.comfyClass](node as any, 'video', 'generator')
+    const card = node.widgets.find((w: any) => w.name === 'v2_shell')!.element as HTMLElement
+    const root = document.createElement('div')
+    root.className = 'lg-node'
+    root.dataset.nodeId = String(node.id)
+    root.innerHTML = `<div data-testid="node-body-${node.id}"><div><div class="input-cluster"></div></div></div>`
+    root.appendChild(card)
+    document.body.appendChild(root)
+    await nextTick()
+    const cluster = root.querySelector<HTMLElement>('.input-cluster')!
+    cluster.dispatchEvent(new PointerEvent('pointerenter'))
+    expect(root.hasAttribute('data-v2-shell')).toBe(true)
+    expect(root.hasAttribute('data-v2-selected')).toBe(true)
+    expect(cluster.dataset.v2Hover).toBe('1')
+    node.onRemoved?.()
+    expect(root.hasAttribute('data-v2-shell')).toBe(false)
+    expect(root.hasAttribute('data-v2-selected')).toBe(false)
+    expect(cluster.dataset.v2Hover).toBeUndefined()
+    expect(cluster.classList.contains('v2-open')).toBe(false)
+    expect(document.body.hasAttribute('data-v2-toolbar')).toBe(false)
+    expect(document.body.hasAttribute('data-v2-slot-hover')).toBe(false)
+    cluster.dispatchEvent(new PointerEvent('pointerenter'))
+    expect(cluster.classList.contains('v2-open')).toBe(false)
+  })
+
   it('ModelRetopologyStage exposes native controls and the paid-service note', () => {
     const node = makeNode('ComfyTV.ModelRetopologyStage')
     node.widgets.splice(0, 3)
@@ -666,7 +729,7 @@ describe('V2 shell smoke', () => {
       const api = attach(node as any, meta.kind, meta.variant ?? 'generator')
       expect(api?.state, `${cls}: attach returned no stage api`).toBeTruthy()
 
-      const shellWidget = node.widgets.find((w: any) => w.name === 'v2_shell')
+      const shellWidget = node.widgets.find((w: any) => w.type === 'v2')
       expect(shellWidget?.element, `${cls}: no v2_shell DOM widget`).toBeTruthy()
       const card = shellWidget.element as HTMLElement
       expect(

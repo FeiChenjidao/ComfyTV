@@ -9,11 +9,71 @@ import {
 describe('attachComfyOrgAuth', () => {
   afterEach(() => {
     delete (window as any).__comfytv_host_pinia
+    document.querySelector('#vue-app')?.remove()
+    document.querySelector('#app')?.remove()
+    vi.useRealTimers()
     vi.unstubAllGlobals()
   })
 
   it('is a no-op on a missing api', async () => {
     await expect(attachComfyOrgAuth(null)).resolves.toBeUndefined()
+  })
+
+  it('prefers the mounted host session over a stale Pinia captured by an extension', async () => {
+    ;(window as any).__comfytv_host_pinia = {
+      _s: new Map([
+        ['auth', { getWorkspaceAuthToken: vi.fn().mockResolvedValue('stale-workspace-jwt') }],
+        ['apiKeyAuth', { getApiKey: () => 'stale-key' }],
+      ]),
+    }
+    const root = document.createElement('div')
+    root.id = 'vue-app'
+    ;(root as any).__vue_app__ = { config: { globalProperties: { $pinia: {
+      _s: new Map([
+        ['auth', { getWorkspaceAuthToken: vi.fn().mockResolvedValue('live-workspace-jwt') }],
+        ['apiKeyAuth', { getApiKey: () => 'live-key' }],
+      ]),
+    } } } }
+    document.body.appendChild(root)
+    await expect(comfyOrgExecutionExtraData({ getAuthStore: async () => undefined })).resolves.toMatchObject({
+      auth_token_comfy_org: 'live-workspace-jwt', api_key_comfy_org: 'live-key',
+    })
+  })
+
+  it('waits for the new API auth provider before reading execution credentials', async () => {
+    let ready = false
+    const api = { authProvider: {
+      waitForInitialization: vi.fn(async () => { ready = true }),
+      getAuthToken: vi.fn(async () => ready ? 'provider-jwt' : undefined),
+    } }
+    await expect(comfyOrgExecutionExtraData(api)).resolves.toMatchObject({
+      auth_token_comfy_org: 'provider-jwt',
+    })
+    expect(api.authProvider.waitForInitialization).toHaveBeenCalledOnce()
+  })
+
+  it('waits for local session restoration when deprecated API auth helpers are absent', async () => {
+    vi.useFakeTimers()
+    const store = {
+      isInitialized: false,
+      getWorkspaceAuthToken: vi.fn(async () => store.isInitialized ? 'restored-jwt' : undefined),
+    }
+    ;(window as any).__comfytv_host_pinia = { _s: new Map([['auth', store]]) }
+    const pending = comfyOrgExecutionExtraData({ getAuthStore: async () => undefined })
+    setTimeout(() => { store.isInitialized = true }, 150)
+    await vi.advanceTimersByTimeAsync(200)
+    await expect(pending).resolves.toMatchObject({ auth_token_comfy_org: 'restored-jwt' })
+    expect(store.getWorkspaceAuthToken).toHaveBeenCalledOnce()
+  })
+
+  it('bounds the initialization wait when the host auth store never becomes ready', async () => {
+    vi.useFakeTimers()
+    ;(window as any).__comfytv_host_pinia = { _s: new Map([['auth', {
+      isInitialized: false, getWorkspaceAuthToken: async () => undefined,
+    }]]) }
+    const pending = comfyOrgExecutionExtraData({})
+    await vi.advanceTimersByTimeAsync(4000)
+    await expect(pending).resolves.toEqual({ comfy_usage_source: 'comfyui-frontend' })
   })
 
   it('copies getAuthStore token onto api.authToken', async () => {
@@ -39,6 +99,19 @@ describe('attachComfyOrgAuth', () => {
     await attachComfyOrgAuth(api)
     expect(api.authToken).toBe('pinia-jwt')
     expect(api.apiKey).toBe('comfyui-key')
+  })
+
+  it('keeps legacy named-store token fields without reading unrelated provider tokens', async () => {
+    ;(window as any).__comfytv_host_pinia = {
+      _s: new Map([
+        ['unrelatedService', { token: 'unrelated-jwt', apiKey: 'unrelated-key' }],
+        ['auth', { token: { value: 'legacy-jwt' } }],
+      ]),
+    }
+    await expect(comfyOrgExecutionExtraData({})).resolves.toEqual({
+      comfy_usage_source: 'comfyui-frontend',
+      auth_token_comfy_org: 'legacy-jwt',
+    })
   })
 
   it('does not overwrite with empty values', async () => {

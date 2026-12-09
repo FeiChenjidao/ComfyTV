@@ -1,0 +1,66 @@
+import { expect, test } from '@playwright/test'
+
+for (const version of ['legacy', '1.61']) {
+  test(`${version}: preview fills the node and remains interactive when resized`, async ({ page }) => {
+    await page.goto('/node-layout.html')
+    const node = page.locator(`[data-node-id="${version}"]`)
+    const preview = node.locator('.v2-preview')
+    const before = await preview.boundingBox()
+    expect(before!.height).toBeGreaterThan(170)
+    expect((await node.locator('.v2-card').boundingBox())!.height).toBeCloseTo(460, 0)
+    await node.getByRole('button', { name: '查看模型' }).click()
+    await expect(node).toHaveAttribute('data-clicked', '1')
+
+    await node.evaluate(el => (el as HTMLElement).style.setProperty('--node-height', '650px'))
+    expect((await preview.boundingBox())!.height - before!.height).toBeCloseTo(190, 0)
+    expect((await node.locator('.v2-card').boundingBox())!.height).toBeCloseTo(650, 0)
+    if (version === '1.61') await expect(node.getByTestId('growable-region-handle')).toBeHidden()
+  })
+
+  test(`${version}: hiding the parameter panel preserves the preview`, async ({ page }) => {
+    await page.goto('/node-layout.html')
+    const node = page.locator(`[data-node-id="${version}"]`)
+    const preview = node.locator('.v2-preview')
+    const before = await preview.boundingBox()
+    await page.evaluate(() => document.body.setAttribute('data-v2-panel-on-select', ''))
+    await node.evaluate(el => el.removeAttribute('data-v2-selected'))
+    await expect(node.locator('.v2-panel')).toBeHidden()
+    expect((await preview.boundingBox())!.height).toBeGreaterThan(before!.height)
+    await node.getByRole('button', { name: '查看模型' }).click()
+    await expect(node).toHaveAttribute('data-clicked', '1')
+  })
+}
+
+for (const version of ['legacy', '1.61']) {
+  test(`${version}: embedded compositor preview and button fill the node width`, async ({ page }) => {
+    await page.goto('/node-layout.html')
+    const node = page.locator(`[data-node-id="${version}-compositor"]`)
+    const host = node.locator('.v2-compositor-host')
+    const preview = node.getByTestId('compositor-preview-area')
+    const button = node.getByTestId('compositor-open-button')
+    for (const width of [400, 620, 320]) {
+      await node.evaluate((el, width) => { (el as HTMLElement).style.width = `${width}px` }, width)
+      const hostBox = (await host.boundingBox())!
+      const previewBox = (await preview.boundingBox())!
+      const buttonBox = (await button.boundingBox())!
+      expect(previewBox.width).toBeCloseTo(hostBox.width, 0)
+      expect(buttonBox.width).toBeCloseTo(hostBox.width, 0)
+      expect(previewBox.height).toBeGreaterThan(150)
+      expect(previewBox.x).toBeCloseTo(hostBox.x, 0)
+      expect(buttonBox.y).toBeGreaterThanOrEqual(previewBox.y + previewBox.height)
+    }
+    const beforeResize = (await preview.boundingBox())!
+    await node.evaluate(el => (el as HTMLElement).style.setProperty('--node-height', '650px'))
+    const afterResize = (await preview.boundingBox())!
+    expect(afterResize.height - beforeResize.height).toBeCloseTo(190, 0)
+    await page.evaluate(() => document.body.setAttribute('data-v2-panel-on-select', ''))
+    await node.evaluate(el => el.removeAttribute('data-v2-selected'))
+    await expect(node.locator('.v2-panel')).toBeHidden()
+    expect((await preview.boundingBox())!.height).toBeGreaterThan(afterResize.height)
+    await button.click()
+    await expect(node).toHaveAttribute('data-clicked', '1')
+    for (const handle of await node.getByTestId('growable-region-handle').all()) {
+      await expect(handle).toBeHidden()
+    }
+  })
+}

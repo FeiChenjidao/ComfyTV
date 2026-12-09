@@ -194,8 +194,8 @@ function attach(node: ComfyNode, kind: StageKind, variant: StageVariant) {
       }
       const widget = Array.from(root.querySelectorAll<HTMLElement>('.lg-node-widget'))
         .find(el => !el.contains(compositorAnchor) && el.querySelector('[data-testid="compositor-open-button"]'))
-      if (widget) {
-        if (widget.parentElement !== compositorAnchor) compositorAnchor.appendChild(widget)
+      if (widget && widget.parentElement !== compositorAnchor) {
+        compositorAnchor.appendChild(widget)
         const saved = compositorUiFromPersisted(anyNode.properties?.[COMPOSITOR_STATE_PROP])
         if (saved) {
           restoreCompositorUi(node)

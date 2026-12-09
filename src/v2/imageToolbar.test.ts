@@ -58,6 +58,17 @@ describe('outputImageItems', () => {
 })
 
 describe('image toolbar', () => {
+  it('offers 3D next to generate and dispatches the model action', () => {
+    const dispatch = vi.fn()
+    const bar = buildToolbar(dispatch)
+    const buttons = bar.querySelectorAll<HTMLElement>('[data-action-id]')
+    expect(buttons[0]?.dataset.actionId).toBe('generate')
+    expect(buttons[1]?.dataset.actionId).toBe('model')
+    expect(buttons[1]?.textContent).toBe('3D')
+    buttons[1]!.click()
+    expect(dispatch).toHaveBeenCalledWith('model')
+  })
+
   it('dispatches the canvas action from the top toolbar', () => {
     const dispatch = vi.fn()
     const bar = buildToolbar(dispatch)

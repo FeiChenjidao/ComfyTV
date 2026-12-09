@@ -86,7 +86,7 @@
         "Node name for S&R": "MeshyMultiImageToModelNode"
       },
       "widgets_values": [
-        "meshy-7.1",
+        "meshy-7.5",
         "true",
         "triangle",
         300000,
@@ -101,7 +101,7 @@
         true
       ],
       "widgets_values_named": {
-        "model": "meshy-7.1",
+        "model": "meshy-7.5",
         "should_remesh": "true",
         "should_remesh.topology": "triangle",
         "should_remesh.target_polycount": 300000,
@@ -560,7 +560,7 @@
         "Node name for S&R": "MeshyImageToModelNode"
       },
       "widgets_values": [
-        "meshy-7.1",
+        "meshy-7.5",
         "true",
         "triangle",
         300000,
@@ -576,7 +576,7 @@
         "4k"
       ],
       "widgets_values_named": {
-        "model": "meshy-7.1",
+        "model": "meshy-7.5",
         "should_remesh": "true",
         "should_remesh.topology": "triangle",
         "should_remesh.target_polycount": 300000,

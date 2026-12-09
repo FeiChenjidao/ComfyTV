@@ -157,6 +157,55 @@ describe('syncBoundOptionEnums', () => {
     apiSend.mockClear()
   })
 
+  it('preserves Meshy 7.5 through provider enum sync and Stage fallback', async () => {
+    vi.mocked(fetchWorkflowConfig).mockResolvedValue({
+      exposed_widgets: [{
+        widget_name: 'model',
+        stage_binding: 'option:model_version',
+        widget_type: 'COMBO',
+        widget_props: { values: ['meshy-7.5', 'meshy-7.1', 'latest'] },
+      }],
+    } as any)
+    const modelVersion = {
+      name: 'model_version', type: 'combo', value: 'meshy-7.5',
+      options: { values: ['meshy-7.1'] }, callback: vi.fn(),
+    }
+    const node: any = { widgets: [modelVersion] }
+
+    await syncBoundOptionEnums(node, 'model', 'Meshy')
+    expect(modelVersion.options.values).toEqual(['meshy-7.5', 'meshy-7.1', 'latest'])
+    expect(modelVersion.value).toBe('meshy-7.5')
+
+    await syncBoundOptionEnums(node, 'model', '')
+    expect(modelVersion.options.values).toContain('meshy-7.5')
+    expect(modelVersion.value).toBe('meshy-7.5')
+    expect(modelVersion.callback).not.toHaveBeenCalled()
+  })
+
+  it('defaults Meshy to 7.5 on workflow selection and keeps saved 7.1 on restoration', async () => {
+    vi.mocked(fetchWorkflowConfig).mockResolvedValue({
+      exposed_widgets: [{
+        widget_name: 'model',
+        stage_binding: 'option:model_version',
+        widget_type: 'COMBO',
+        widget_props: { values: ['meshy-7.5', 'meshy-7.1', 'latest'] },
+        override_value: 'meshy-7.5',
+      }],
+    } as any)
+    const modelVersion = {
+      name: 'model_version', type: 'combo', value: 'v3.5-20261108',
+      options: { values: ['v3.5-20261108'] }, callback: vi.fn(),
+    }
+    const node: any = { widgets: [modelVersion] }
+
+    await syncBoundOptionEnums(node, 'model', 'Meshy', { applyDefaults: 'all' })
+    expect(modelVersion.value).toBe('meshy-7.5')
+
+    modelVersion.value = 'meshy-7.1'
+    await syncBoundOptionEnums(node, 'model', 'Meshy', { applyDefaults: 'empty' })
+    expect(modelVersion.value).toBe('meshy-7.1')
+  })
+
   it('lets workflow meta override provider-specific combo casing', async () => {
     vi.mocked(fetchWorkflowConfig).mockResolvedValue({
       id: 12,

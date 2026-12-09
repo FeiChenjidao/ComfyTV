@@ -447,6 +447,26 @@ describe('spawnFollowUpStage default path', () => {
 })
 
 describe('spawnFollowUpStage image handlers', () => {
+  it.each([
+    ['image', ['image'], 0],
+    ['image-picker', ['image'], 0],
+    ['image-batch', ['images', 'image'], 1],
+    ['image-batch', ['image', 'images'], 0],
+  ] as const)('3D connects the selected image from %s (%s)', (kind, outputs, sourceSlot) => {
+    inputsByClass['ComfyTV.Model3DStage'] = ['texts.text0', 'images.image0', 'images.image1']
+    const src = makeNode({ outputs: outputs.map(name => ({ name })) })
+    const store = useStageStore()
+    store.registerStage(src, kind)
+    store.getStage(src)!.outputId = 77
+
+    spawnFollowUpStage(src, kind, 'model')
+
+    expect(created).toHaveLength(1)
+    expect(created[0].comfyClass).toBe('ComfyTV.Model3DStage')
+    expect(src.connect).toHaveBeenCalledExactlyOnceWith(sourceSlot, created[0], 1)
+    expect(widgetValue(created[0], 'parent_output_id')).toBe(77)
+  })
+
   it('panorama action spawns a PanoramaStage from slot 0', () => {
     const src = makeNode()
     spawnFollowUpStage(src, 'image', 'panorama')

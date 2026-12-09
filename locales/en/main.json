@@ -302,6 +302,7 @@
       "opaque": "Opaque"
     },
     "toolbar": {
+      "model3d": "3D",
       "hd": "HD",
       "expand": "Expand",
       "angles": "Angles",

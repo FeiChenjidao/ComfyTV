@@ -302,6 +302,7 @@
       "opaque": "不透明"
     },
     "toolbar": {
+      "model3d": "3D",
       "hd": "高清",
       "expand": "扩图",
       "angles": "多角度",

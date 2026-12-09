@@ -1,5 +1,5 @@
 import { useEventListener, useTimeoutFn } from '@vueuse/core'
-import { effectScope, type EffectScope } from 'vue'
+import { effectScope, onScopeDispose, type EffectScope } from 'vue'
 
 import { app, type ComfyNode, type LGraphNode } from '@/lib/comfyApp'
 
@@ -45,18 +45,27 @@ export function bindClusterHoverIntent(root: HTMLElement, scope: EffectScope) {
       nudgeSlotAnchors(root)
     }, 220, { immediate: false }))
     if (!leave) continue
-    c.addEventListener('pointerenter', () => {
-      leave.stop()
-      document.body.toggleAttribute('data-v2-slot-hover', true)
-      if (!c.classList.contains('v2-open')) {
-        c.classList.add('v2-open')
-        nudgeSlotAnchors(root)
-      }
-    })
-    c.addEventListener('pointerleave', () => {
-      leave.stop()
-      leave.start()
-      document.body.toggleAttribute('data-v2-slot-hover', false)
+    scope.run(() => {
+      useEventListener(c, 'pointerenter', () => {
+        leave.stop()
+        document.body.toggleAttribute('data-v2-slot-hover', true)
+        if (!c.classList.contains('v2-open')) {
+          c.classList.add('v2-open')
+          nudgeSlotAnchors(root)
+        }
+      })
+      useEventListener(c, 'pointerleave', () => {
+        leave.stop()
+        leave.start()
+        document.body.toggleAttribute('data-v2-slot-hover', false)
+      })
+      onScopeDispose(() => {
+        delete c.dataset.v2Hover
+        c.classList.remove('v2-open')
+        if (!document.querySelector('[data-v2-hover].v2-open')) {
+          document.body.removeAttribute('data-v2-slot-hover')
+        }
+      })
     })
   }
 }

@@ -1,4 +1,4 @@
-import { p as DataTextureLoader, $ as LinearMipmapLinearFilter } from "./main-DAlZrieu.mjs";
+import { p as DataTextureLoader, $ as LinearMipmapLinearFilter } from "./main-CPYMsh_b.mjs";
 class TGALoader extends DataTextureLoader {
   /**
    * Constructs a new TGA loader.
@@ -301,4 +301,4 @@ class TGALoader extends DataTextureLoader {
 export {
   TGALoader
 };
-//# sourceMappingURL=TGALoader-C0S_ODV-.mjs.map
+//# sourceMappingURL=TGALoader-BAHElfuP.mjs.map

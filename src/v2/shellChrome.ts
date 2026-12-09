@@ -22,6 +22,8 @@ import { isTextEntry } from '@/v2/wheelCapture'
 import { bindCardHeight, el, stopNativeAutoGrow } from '@/v2/shellCommon'
 import { bindInitialImageSize } from '@/v2/initialImageSize'
 
+const shellOwners = new WeakMap<HTMLElement, object>()
+
 export function bindShellChrome(node: ComfyNode, opts: {
   scope: EffectScope
   card: HTMLElement
@@ -273,6 +275,7 @@ export function bindShellChrome(node: ComfyNode, opts: {
     if (!r) return
     if (r !== root) {
       root = r
+      shellOwners.set(root, node)
       bindClusterHoverIntent(root, scope)
       unregisterCull?.()
       unregisterCull = registerCull(node, root)
@@ -308,6 +311,18 @@ export function bindShellChrome(node: ComfyNode, opts: {
       }
       cancelMeasure(card)
       unregisterCull?.()
+      // Vue can reuse a node element for another node with the same graph ID.
+      // Leaving the shell flags behind hides that node's native widgets.
+      if (root && shellOwners.get(root) === node) {
+        for (const attr of ['data-v2-shell', 'data-v2-selected', 'data-v2-warn', 'data-v2-link-hover']) {
+          root.removeAttribute(attr)
+        }
+        root.style.removeProperty('--v2-socket-y')
+        shellOwners.delete(root)
+        if (!document.querySelector('.lg-node[data-v2-selected]')) {
+          document.body.removeAttribute('data-v2-toolbar')
+        }
+      }
       for (const d of disposers) d()
     })
   })

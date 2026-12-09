@@ -82,6 +82,37 @@ def test_every_shipped_model_control_has_an_executable_binding(stem):
         check(SCHEMAS[node["type"]])
 
 
+@pytest.mark.parametrize("version", ["meshy-7.5", "meshy-7.1", None])
+def test_meshy_model_version_passes_stage_validation_and_reaches_both_branches(version):
+    from ComfyTV.nodes.stages.generators import Model3DStage
+    from ComfyTV.runners._workflow_mutate import _apply_overrides
+    from ComfyTV.runners._workflow_resolve import _Resolver
+    from ComfyTV.runners.base import RunnerContext
+
+    schema = Model3DStage.define_schema()
+    model_version = next(item for item in schema.kw["inputs"]
+                         if item.args and item.args[0] == "model_version")
+    assert (version or "meshy-7.5") in model_version.kw["options"]
+
+    preset = json.loads((ROOT / "workflows/model/meshy-multi_preset.json").read_text(encoding="utf-8"))
+    ctx = RunnerContext(kind="model", upstream={"images": ["/view?filename=source.png&type=input"]},
+                        options={"model_version": version} if version else {})
+    workflow = {key: {"inputs": {}} for key in preset["inputs"]}
+    _apply_overrides(workflow, preset, _Resolver(preset, ctx))
+    for node_id in ("1", "2"):
+        assert workflow[node_id]["inputs"]["model"] == (version or "meshy-7.5")
+
+
+def test_meshy_saved_workflow_defaults_to_75_in_both_branches():
+    workflow = json.loads((ROOT / "workflows/model/meshy-multi.json").read_text(encoding="utf-8"))
+    mesh_nodes = [node for node in workflow["nodes"]
+                  if node["type"] in ("MeshyImageToModelNode", "MeshyMultiImageToModelNode")]
+    assert len(mesh_nodes) == 2
+    for node in mesh_nodes:
+        assert node["widgets_values"][0] == "meshy-7.5"
+        assert node["widgets_values_named"]["model"] == "meshy-7.5"
+
+
 def test_meshy_deprecated_symmetry_is_not_an_editable_option():
     # Meshy's image and multi-image API docs mark symmetry_mode deprecated:
     # https://docs.meshy.ai/en/api/image-to-3d

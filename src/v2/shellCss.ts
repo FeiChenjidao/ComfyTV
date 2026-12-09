@@ -273,17 +273,21 @@ body[data-v2-slot-hover] .p-tooltip { display: none !important; }
   min-height: 0;
   min-width: 0;
 }
-.lg-node[data-v2-shell] .lg-node-widget > div:first-child { display: none; }
-.lg-node[data-v2-shell] .lg-node-widget > *:last-child { flex: 1; min-width: 0; }
-.lg-node[data-v2-shell] .lg-node-widget:has(.v2-card) > *:last-child,
-.lg-node[data-v2-shell] .lg-node-widget:has(.v2-card) > *:last-child > :not(.v2-card),
-.lg-node[data-v2-shell] .lg-node-widget:has(.v2-card) > *:last-child > :not(.v2-card) > :not(.v2-card),
+.lg-node[data-v2-shell] .lg-node-widget > div:first-child:not(:has(.v2-card)):not(.v2-card) { display: none; }
+/* Frontend 1.61 adds a growable-region handle after the DOM control. Follow
+ * the card's actual ancestors rather than assuming the control is last.
+ * Every wrapper must pass down the row height or flex-basis: 0 collapses the
+ * preview to zero while the parameter panel remains visible. */
+.lg-node[data-v2-shell] .lg-node-widget :has(.v2-card),
 .lg-node[data-v2-shell] div:has(> .v2-card) {
   display: flex;
   flex-direction: column;
   flex: 1 1 auto;
   min-height: 0;
   min-width: 0;
+}
+.lg-node[data-v2-shell] .lg-node-widget:has(.v2-card) > [data-testid="growable-region-handle"] {
+  display: none;
 }
 .lg-node[data-v2-shell] .v2-card {
   flex: 1 1 auto;
@@ -300,13 +304,27 @@ body[data-v2-slot-hover] .p-tooltip { display: none !important; }
 }
 .lg-node[data-v2-shell] .v2-compositor-host > .lg-node-widget:has([data-testid="compositor-open-button"]) {
   display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
   width: 100%;
-  height: 100%;
+  /* Its original WidgetGrid row height belongs to the outer native node.
+   * Inside our card the compositor host now owns that space. */
+  height: auto !important;
+  margin: 0;
   padding: 0;
 }
-.lg-node[data-v2-shell] .v2-compositor-host > .lg-node-widget:has([data-testid="compositor-open-button"]) > *:last-child {
-  height: 100%;
+.lg-node[data-v2-shell] .v2-compositor-host > .lg-node-widget :has([data-testid="compositor-open-button"]) {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
   min-height: 0;
+}
+.lg-node[data-v2-shell] .v2-compositor-host [data-testid="growable-region-handle"] {
+  display: none;
 }
 
 .v2-card {

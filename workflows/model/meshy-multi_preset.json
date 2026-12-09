@@ -91,7 +91,7 @@
     "1": {
       "model": {
         "from": "option:model_version",
-        "default": "meshy-7.1"
+        "default": "meshy-7.5"
       },
       "pose_mode": {
         "from": "option:pose_mode",
@@ -167,7 +167,7 @@
     "2": {
       "model": {
         "from": "option:model_version",
-        "default": "meshy-7.1"
+        "default": "meshy-7.5"
       },
       "pose_mode": {
         "from": "option:pose_mode",

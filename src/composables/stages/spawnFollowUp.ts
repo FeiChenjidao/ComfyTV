@@ -467,6 +467,14 @@ const GENERATE_IMAGE_PRESET: ImagePreset = {
   inputAutogrowGroup: 'images',
 }
 
+const MODEL3D_IMAGE_PRESET: ImagePreset = {
+  id: 'model',
+  icon: 'pi pi-box',
+  category: 'imageVariant',
+  targetClass: MODEL3D_CLASS,
+  inputAutogrowGroup: 'images',
+}
+
 function makeImageActionHandlers(srcSlot: number): Record<string, SpawnHandler> {
   const outputSlot = (src: any) => {
     const named = findNamedOutputSlot(src, 'image')
@@ -474,6 +482,7 @@ function makeImageActionHandlers(srcSlot: number): Record<string, SpawnHandler> 
   }
   return {
     'generate':   src => spawnImagePreset(src, GENERATE_IMAGE_PRESET, outputSlot(src)),
+    'model':      src => spawnImagePreset(src, MODEL3D_IMAGE_PRESET, outputSlot(src)),
     'panorama':   src => spawnConsumingNode(src, 'ComfyTV.PanoramaStage',   'image', outputSlot(src)),
     'multiangle': src => spawnConsumingNode(src, 'ComfyTV.MultiangleStage', 'image', outputSlot(src)),
     'relight':    src => spawnRelightPair(src, outputSlot(src)),

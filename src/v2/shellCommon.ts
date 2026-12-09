@@ -48,8 +48,29 @@ export function bindCardHeight(node: ComfyNode, opts: {
   const anyNode = node as any
   const { card, flexible, min } = opts
   const laidOut = () => card.offsetHeight > 0
-  const measurable = () => laidOut() && flexible.offsetHeight > 0
-  const chromeOf = () => card.offsetHeight - flexible.offsetHeight
+  const measurable = laidOut
+  const chromeOf = () => {
+    // A large control panel can overflow the fixed card and squeeze its
+    // preview to zero. Measure the actual in-flow chrome as well, otherwise
+    // subtracting the preview height loses the overflow and can never recover.
+    let flowHeight = 0
+    let flowCount = 0
+    for (const child of Array.from(card.children)) {
+      if (!(child instanceof HTMLElement)) continue
+      const style = getComputedStyle(child)
+      if (style.display === 'none' || style.position === 'absolute' || style.position === 'fixed') continue
+      flowCount++
+      if (child !== flexible) {
+        flowHeight += child.offsetHeight
+          + (parseFloat(style.marginTop) || 0) + (parseFloat(style.marginBottom) || 0)
+      }
+    }
+    const style = getComputedStyle(card)
+    flowHeight += (parseFloat(style.paddingTop) || 0) + (parseFloat(style.paddingBottom) || 0)
+      + (parseFloat(style.borderTopWidth) || 0) + (parseFloat(style.borderBottomWidth) || 0)
+      + Math.max(0, flowCount - 1) * (parseFloat(style.rowGap) || 0)
+    return Math.max(card.offsetHeight - flexible.offsetHeight, flowHeight)
+  }
 
   let chrome = -1
   let applied = -1
@@ -120,7 +141,7 @@ export function bindCardHeight(node: ComfyNode, opts: {
     const onResize = () => {
       if (!laidOut()) return
       if (!live) {
-        if (hasStoredWanted) apply()
+        if (hasStoredWanted || flexible.offsetHeight < min) apply()
         else chrome = chromeOf()
         return
       }
