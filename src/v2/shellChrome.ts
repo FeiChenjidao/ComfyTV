@@ -21,6 +21,7 @@ import {
 import { isTextEntry } from '@/v2/wheelCapture'
 import { bindCardHeight, el, stopNativeAutoGrow } from '@/v2/shellCommon'
 import { bindInitialImageSize } from '@/v2/initialImageSize'
+import { bindSlotAnchors } from '@/v2/slotAnchors'
 
 const shellOwners = new WeakMap<HTMLElement, object>()
 
@@ -277,6 +278,7 @@ export function bindShellChrome(node: ComfyNode, opts: {
       root = r
       shellOwners.set(root, node)
       bindClusterHoverIntent(root, scope)
+      bindSlotAnchors(node, root, scope)
       unregisterCull?.()
       unregisterCull = registerCull(node, root)
     }

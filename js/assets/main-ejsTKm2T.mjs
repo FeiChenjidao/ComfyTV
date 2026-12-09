@@ -59547,7 +59547,7 @@ class ArrayStream {
 }
 let sparkPromise = null;
 function loadSpark() {
-  return sparkPromise ?? (sparkPromise = import("./spark.module-BWlx0YQC.mjs"));
+  return sparkPromise ?? (sparkPromise = import("./spark.module-BthrbfjU.mjs"));
 }
 const MESH_MODEL_EXTENSIONS = [".glb", ".gltf", ".fbx", ".obj", ".stl", ".dae"];
 const SPLAT_MODEL_EXTENSIONS = [".spz", ".splat", ".ksplat"];
@@ -91766,7 +91766,7 @@ const _sfc_main$4U = /* @__PURE__ */ defineComponent({
       }
     });
     const AgentPanelRoot = /* @__PURE__ */ defineAsyncComponent({
-      loader: () => import("./AgentPanelRoot-WxWh0czy.mjs"),
+      loader: () => import("./AgentPanelRoot-DTLiFg_-.mjs"),
       errorComponent: AgentPanelLoadError,
       onError: (error2, _retry, fail) => {
         reportError(error2, { errorType: "agent_panel_load_failure" });
@@ -139570,14 +139570,14 @@ class GLTFParser {
       if (cached2) {
         pending2.push(cached2.promise);
       } else {
-        let geometryPromise;
+        let geometryPromise2;
         if (primitive.extensions && primitive.extensions[EXTENSIONS.KHR_DRACO_MESH_COMPRESSION]) {
-          geometryPromise = createDracoPrimitive(primitive);
+          geometryPromise2 = createDracoPrimitive(primitive);
         } else {
-          geometryPromise = addPrimitiveAttributes(new BufferGeometry(), primitive, parser);
+          geometryPromise2 = addPrimitiveAttributes(new BufferGeometry(), primitive, parser);
         }
-        cache2[cacheKey2] = { primitive, promise: geometryPromise };
-        pending2.push(geometryPromise);
+        cache2[cacheKey2] = { primitive, promise: geometryPromise2 };
+        pending2.push(geometryPromise2);
       }
     }
     return Promise.all(pending2);
@@ -158649,6 +158649,147 @@ function bindInitialImageSize(node, opts) {
     onScopeDispose(release);
   });
 }
+let geometryPromise;
+function adaptHostSlotGeometry(store2) {
+  if (typeof (store2 == null ? void 0 : store2.updateNodeSlotOffsets) !== "function") return null;
+  if (typeof store2.derivedSlotAnchorOf === "function" && typeof store2.setDerivedSlotAnchors === "function") return store2;
+  if (typeof store2.getSlotOffset !== "function") return null;
+  return {
+    derivedSlotAnchorOf: (graph, node, index2, side) => store2.getSlotOffset(graph, node, index2, side, "expanded") ?? void 0,
+    setDerivedSlotAnchors(graph, node, anchors) {
+      const offsets = [];
+      for (const side of ["input", "output"]) {
+        for (const [index2, position] of (anchors == null ? void 0 : anchors[side]) ?? []) offsets.push({ type: side, index: index2, position });
+      }
+      store2.updateNodeSlotOffsets(graph, node, offsets, "expanded");
+    },
+    updateNodeSlotOffsets() {
+    }
+  };
+}
+function loadHostSlotGeometry() {
+  return geometryPromise ?? (geometryPromise = (async () => {
+    var _a2;
+    const resources2 = ((_a2 = performance.getEntriesByType) == null ? void 0 : _a2.call(performance, "resource")) ?? [];
+    for (const resource of resources2) {
+      const url = new URL(resource.name, location.href);
+      if (url.origin !== location.origin || !/\/assets\/(?:graphTraversalUtil|treeUtil|layoutStore)-[^/]+\.js$/.test(url.pathname)) continue;
+      try {
+        const module = await import(
+          /* @vite-ignore */
+          url.href
+        );
+        for (const value of Object.values(module)) {
+          const store2 = adaptHostSlotGeometry(value);
+          if (store2) return store2;
+        }
+      } catch {
+      }
+    }
+    return null;
+  })());
+}
+function measureSlotAnchors(root, nodeId, toGraph, nodePos) {
+  const anchors = { input: /* @__PURE__ */ new Map(), output: /* @__PURE__ */ new Map() };
+  for (const dot of root.querySelectorAll("[data-slot-key]")) {
+    const key = dot.dataset.slotKey ?? "";
+    const match = /^(.*)-(in|out)-(\d+)$/.exec(key);
+    if (!match || match[1] !== String(nodeId) || !dot.getClientRects().length) continue;
+    const cluster = dot.closest("[data-v2-grid-socket], [data-v2-hover]");
+    const grid = dot.closest("[data-v2-grid-inputs]");
+    const expanded = grid ? grid.classList.contains("v2-open") : cluster == null ? void 0 : cluster.classList.contains("v2-open");
+    const target = cluster && !expanded ? cluster : dot;
+    const rect = target.getBoundingClientRect();
+    if (!(rect.width > 0 && rect.height > 0)) continue;
+    const point = toGraph([rect.left + rect.width / 2, rect.top + rect.height / 2]);
+    anchors[match[2] === "in" ? "input" : "output"].set(Number(match[3]), {
+      x: point[0] - nodePos[0],
+      y: point[1] - nodePos[1]
+    });
+  }
+  return anchors;
+}
+const samePoint = (a2, b) => !!a2 && Math.abs(a2.x - b.x) < 0.25 && Math.abs(a2.y - b.y) < 0.25;
+function bindSlotAnchors(node, root, scope2) {
+  scope2.run(() => {
+    let disposed = false;
+    let store2 = null;
+    let dirty = true;
+    let measured = null;
+    let camera2 = "";
+    let original = null;
+    let lastApplied = null;
+    let graphId;
+    let settleUntil = 0;
+    void loadHostSlotGeometry().then((value) => {
+      if (!disposed) store2 = value;
+    });
+    const invalidate = () => {
+      dirty = true;
+      settleUntil = performance.now() + 200;
+    };
+    useResizeObserver(root, invalidate);
+    useMutationObserver(root, invalidate, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ["style", "class", "data-v2-grid-inputs", "data-v2-grid-socket"]
+    });
+    useRafFn(() => {
+      var _a2, _b2, _c, _d, _e2;
+      const canvas2 = app$1.canvas;
+      const graph = node.graph;
+      if (!store2 || !root.isConnected || !graph || ((_a2 = node.flags) == null ? void 0 : _a2.collapsed) || !(canvas2 == null ? void 0 : canvas2.canvas)) return;
+      graphId = ((_b2 = graph.rootGraph) == null ? void 0 : _b2.id) ?? graph.id;
+      if (!graphId) return;
+      const ds = canvas2.ds;
+      const cameraKey = `${ds == null ? void 0 : ds.scale}:${(_c = ds == null ? void 0 : ds.offset) == null ? void 0 : _c[0]}:${(_d = ds == null ? void 0 : ds.offset) == null ? void 0 : _d[1]}:${node.pos[0]}:${node.pos[1]}`;
+      if (dirty || cameraKey !== camera2 || performance.now() < settleUntil) {
+        const surface = canvas2.canvas.getBoundingClientRect();
+        if (typeof (ds == null ? void 0 : ds.convertCanvasToOffset) !== "function") return;
+        measured = measureSlotAnchors(root, node.id, (point) => ds.convertCanvasToOffset([point[0] - surface.left, point[1] - surface.top]), node.pos);
+        dirty = false;
+        camera2 = cameraKey;
+      }
+      if (!measured) return;
+      const current = { input: /* @__PURE__ */ new Map(), output: /* @__PURE__ */ new Map() };
+      let changed = false;
+      for (const side of ["input", "output"]) {
+        const slots = side === "input" ? node.inputs : node.outputs;
+        slots.forEach((_, index2) => {
+          const host2 = store2.derivedSlotAnchorOf(graphId, node.id, index2, side);
+          if (host2) current[side].set(index2, host2);
+        });
+        for (const [index2, point] of measured[side]) {
+          if (!samePoint(current[side].get(index2), point)) changed = true;
+        }
+      }
+      if (!changed) return;
+      original ?? (original = current);
+      const next = { input: new Map(current.input), output: new Map(current.output) };
+      const bounds2 = [];
+      for (const side of ["input", "output"]) {
+        for (const [index2, point] of measured[side]) {
+          next[side].set(index2, point);
+          bounds2.push({ type: side, index: index2, bounds: { x: point.x - 6, y: point.y - 6, width: 12, height: 12 } });
+        }
+      }
+      store2.setDerivedSlotAnchors(graphId, node.id, next);
+      store2.updateNodeSlotOffsets(graphId, node.id, bounds2);
+      lastApplied = next;
+      (_e2 = canvas2.setDirty) == null ? void 0 : _e2.call(canvas2, true, true);
+    });
+    onScopeDispose(() => {
+      disposed = true;
+      if (!store2 || !graphId || !lastApplied || !original) return;
+      const sample2 = [...lastApplied.input][0] ?? [...lastApplied.output][0];
+      const side = lastApplied.input.size ? "input" : "output";
+      if (sample2 && store2.derivedSlotAnchorOf(graphId, node.id, sample2[0], side) === sample2[1]) {
+        store2.setDerivedSlotAnchors(graphId, node.id, original);
+      }
+    });
+  });
+}
 const shellOwners = /* @__PURE__ */ new WeakMap();
 function bindShellChrome(node, opts) {
   var _a2, _b2, _c;
@@ -158887,6 +159028,7 @@ function bindShellChrome(node, opts) {
       root = r2;
       shellOwners.set(root, node);
       bindClusterHoverIntent(root, scope2);
+      bindSlotAnchors(node, root, scope2);
       unregisterCull == null ? void 0 : unregisterCull();
       unregisterCull = registerCull(node, root);
     }
@@ -172690,7 +172832,7 @@ function matchingMtlFiles(objFile, objText, resources2) {
 async function parseToObject(file, resources2, manager) {
   const lower = file.name.toLowerCase();
   if (resources2.some((resource) => resource.name.toLowerCase().endsWith(".tga"))) {
-    const { TGALoader } = await import("./TGALoader-DGmE4XdA.mjs");
+    const { TGALoader } = await import("./TGALoader-D5F-AWXf.mjs");
     manager.addHandler(/\.tga$/i, new TGALoader(manager));
   }
   if (lower.endsWith(".fbx")) {
@@ -172703,7 +172845,7 @@ async function parseToObject(file, resources2, manager) {
     const loader = new OBJLoader2(manager);
     const mtlFiles = matchingMtlFiles(file, text, resources2);
     if (mtlFiles.length) {
-      const { MTLLoader } = await import("./MTLLoader-C6zEbx6V.mjs");
+      const { MTLLoader } = await import("./MTLLoader-CCuYGZ-5.mjs");
       const mtlText = (await Promise.all(mtlFiles.map((mtl) => mtl.text()))).join("\n");
       const materials = new MTLLoader(manager).parse(mtlText, "");
       materials.preload();
@@ -172712,7 +172854,7 @@ async function parseToObject(file, resources2, manager) {
     return loader.parse(text);
   }
   if (lower.endsWith(".stl")) {
-    const { STLLoader } = await import("./STLLoader-BgvyvD_t.mjs");
+    const { STLLoader } = await import("./STLLoader-CscmWy1y.mjs");
     const geometry = new STLLoader().parse(await file.arrayBuffer());
     const material = new MeshStandardMaterial({ color: 13421772 });
     const group = new Group();
@@ -172720,7 +172862,7 @@ async function parseToObject(file, resources2, manager) {
     return group;
   }
   if (lower.endsWith(".dae")) {
-    const { ColladaLoader } = await import("./ColladaLoader-BVhbrySf.mjs");
+    const { ColladaLoader } = await import("./ColladaLoader-C53cCvKY.mjs");
     const collada = new ColladaLoader(manager).parse(await file.text(), "");
     if (!(collada == null ? void 0 : collada.scene)) throw new Error(`failed to parse ${file.name}`);
     return collada.scene;
@@ -275822,4 +275964,4 @@ export {
   DropdownMenuRadioItem_default as y,
   DropdownMenuRoot_default as z
 };
-//# sourceMappingURL=main-BC0Gos0S.mjs.map
+//# sourceMappingURL=main-ejsTKm2T.mjs.map
