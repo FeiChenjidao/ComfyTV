@@ -1,6 +1,20 @@
 import { expect, test } from '@playwright/test'
 
 for (const version of ['legacy', '1.61']) {
+  test(`${version}: floating image toolbar remains fully visible and clickable above the node`, async ({ page }) => {
+    await page.goto('/node-layout.html')
+    await page.locator('#app').evaluate(el => { el.style.padding = '100px 300px' })
+    const node = page.locator(`[data-node-id="${version}"]`)
+    const toolbar = node.locator('.v2-toolbar')
+    const cardBox = (await node.locator('.v2-card').boundingBox())!
+    const toolbarBox = (await toolbar.boundingBox())!
+    expect(toolbarBox.y + toolbarBox.height).toBeLessThan(cardBox.y)
+    for (const action of ['generate', 'model', 'edit:hd']) {
+      await toolbar.locator(`[data-action-id="${action}"]`).click({ timeout: 3000 })
+      await expect(node).toHaveAttribute('data-toolbar-action', action)
+    }
+  })
+
   test(`${version}: preview fills the node and remains interactive when resized`, async ({ page }) => {
     await page.goto('/node-layout.html')
     const node = page.locator(`[data-node-id="${version}"]`)

@@ -59547,7 +59547,7 @@ class ArrayStream {
 }
 let sparkPromise = null;
 function loadSpark() {
-  return sparkPromise ?? (sparkPromise = import("./spark.module-PaA64FA2.mjs"));
+  return sparkPromise ?? (sparkPromise = import("./spark.module-BWlx0YQC.mjs"));
 }
 const MESH_MODEL_EXTENSIONS = [".glb", ".gltf", ".fbx", ".obj", ".stl", ".dae"];
 const SPLAT_MODEL_EXTENSIONS = [".spz", ".splat", ".ksplat"];
@@ -91766,7 +91766,7 @@ const _sfc_main$4U = /* @__PURE__ */ defineComponent({
       }
     });
     const AgentPanelRoot = /* @__PURE__ */ defineAsyncComponent({
-      loader: () => import("./AgentPanelRoot-D3_mXZ9P.mjs"),
+      loader: () => import("./AgentPanelRoot-WxWh0czy.mjs"),
       errorComponent: AgentPanelLoadError,
       onError: (error2, _retry, fail) => {
         reportError(error2, { errorType: "agent_panel_load_failure" });
@@ -159431,6 +159431,11 @@ body[data-v2-toolbar] .selection-toolbox {
 .lg-node[data-v2-shell]:has(.v2-card) [data-testid="node-inner-wrapper"] {
   height: 100%;
 }
+/* Frontend 1.61 clips the frame host to a 16px bleed. Our toolbar sits 50px
+ * above the card, so that clip leaves only its bottom border visible. */
+.lg-node[data-v2-shell]:has(.v2-card) > div:has(> [data-testid="node-inner-wrapper"]) {
+  clip-path: none;
+}
 .lg-node[data-v2-shell] [data-testid^="node-body-"] {
   /* 1.61 supplies these as inline layout values. */
   padding: 0 !important;
@@ -161781,7 +161786,7 @@ const _sfc_main$41 = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const GradeEditorV2 = /* @__PURE__ */ _export_sfc(_sfc_main$41, [["__scopeId", "data-v-e55d3f0b"]]);
+const GradeEditorV2 = /* @__PURE__ */ _export_sfc(_sfc_main$41, [["__scopeId", "data-v-7897210e"]]);
 const _hoisted_1$5D = { class: "v2-ed__fit" };
 const _hoisted_2$3K = ["src"];
 const _hoisted_3$3F = {
@@ -168233,7 +168238,7 @@ const _sfc_main$3C = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const VideoToFramesStageCard = /* @__PURE__ */ _export_sfc(_sfc_main$3C, [["__scopeId", "data-v-74be56b2"]]);
+const VideoToFramesStageCard = /* @__PURE__ */ _export_sfc(_sfc_main$3C, [["__scopeId", "data-v-24559916"]]);
 function evenDim(n) {
   return Math.max(2, Math.round(n / 2) * 2);
 }
@@ -172685,7 +172690,7 @@ function matchingMtlFiles(objFile, objText, resources2) {
 async function parseToObject(file, resources2, manager) {
   const lower = file.name.toLowerCase();
   if (resources2.some((resource) => resource.name.toLowerCase().endsWith(".tga"))) {
-    const { TGALoader } = await import("./TGALoader-DeWoadCy.mjs");
+    const { TGALoader } = await import("./TGALoader-DGmE4XdA.mjs");
     manager.addHandler(/\.tga$/i, new TGALoader(manager));
   }
   if (lower.endsWith(".fbx")) {
@@ -172698,7 +172703,7 @@ async function parseToObject(file, resources2, manager) {
     const loader = new OBJLoader2(manager);
     const mtlFiles = matchingMtlFiles(file, text, resources2);
     if (mtlFiles.length) {
-      const { MTLLoader } = await import("./MTLLoader-CExaDVFG.mjs");
+      const { MTLLoader } = await import("./MTLLoader-C6zEbx6V.mjs");
       const mtlText = (await Promise.all(mtlFiles.map((mtl) => mtl.text()))).join("\n");
       const materials = new MTLLoader(manager).parse(mtlText, "");
       materials.preload();
@@ -172707,7 +172712,7 @@ async function parseToObject(file, resources2, manager) {
     return loader.parse(text);
   }
   if (lower.endsWith(".stl")) {
-    const { STLLoader } = await import("./STLLoader-DQj6xdvp.mjs");
+    const { STLLoader } = await import("./STLLoader-BgvyvD_t.mjs");
     const geometry = new STLLoader().parse(await file.arrayBuffer());
     const material = new MeshStandardMaterial({ color: 13421772 });
     const group = new Group();
@@ -172715,7 +172720,7 @@ async function parseToObject(file, resources2, manager) {
     return group;
   }
   if (lower.endsWith(".dae")) {
-    const { ColladaLoader } = await import("./ColladaLoader-qtzf9l9l.mjs");
+    const { ColladaLoader } = await import("./ColladaLoader-BVhbrySf.mjs");
     const collada = new ColladaLoader(manager).parse(await file.text(), "");
     if (!(collada == null ? void 0 : collada.scene)) throw new Error(`failed to parse ${file.name}`);
     return collada.scene;
@@ -259411,7 +259416,7 @@ const _sfc_main$o = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const ReferenceImageSizeButtonV2 = /* @__PURE__ */ _export_sfc(_sfc_main$o, [["__scopeId", "data-v-f4ba23b4"]]);
+const ReferenceImageSizeButtonV2 = /* @__PURE__ */ _export_sfc(_sfc_main$o, [["__scopeId", "data-v-9421f70d"]]);
 const _hoisted_1$l = ["aria-expanded"];
 const _hoisted_2$j = { class: "v2-gptopt__muted" };
 const _hoisted_3$i = { class: "v2-gptopt__muted" };
@@ -259727,7 +259732,7 @@ const _sfc_main$n = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const GptImageOptionsV2 = /* @__PURE__ */ _export_sfc(_sfc_main$n, [["__scopeId", "data-v-5176345d"]]);
+const GptImageOptionsV2 = /* @__PURE__ */ _export_sfc(_sfc_main$n, [["__scopeId", "data-v-349a969d"]]);
 const _hoisted_1$k = {
   viewBox: "0 0 24 24",
   width: "1.2em",
@@ -260040,7 +260045,7 @@ const _sfc_main$m = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const SeedreamOptionsV2 = /* @__PURE__ */ _export_sfc(_sfc_main$m, [["__scopeId", "data-v-da85aee7"]]);
+const SeedreamOptionsV2 = /* @__PURE__ */ _export_sfc(_sfc_main$m, [["__scopeId", "data-v-fb71c857"]]);
 const _hoisted_1$i = ["aria-expanded"];
 const _hoisted_2$h = { class: "v2-ignisopt__value" };
 const _hoisted_3$g = { class: "v2-ignisopt__title" };
@@ -266581,7 +266586,7 @@ const _sfc_main$k = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const FooterSelectsV2 = /* @__PURE__ */ _export_sfc(_sfc_main$k, [["__scopeId", "data-v-cd5c6f6b"]]);
+const FooterSelectsV2 = /* @__PURE__ */ _export_sfc(_sfc_main$k, [["__scopeId", "data-v-e2c23035"]]);
 const _hoisted_1$g = ["title"];
 const _hoisted_2$f = ["data-done", "title"];
 const _hoisted_3$e = ["fill"];
@@ -272233,7 +272238,7 @@ const _sfc_main$7 = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const PsdLayerTreeEditorV2 = /* @__PURE__ */ _export_sfc(_sfc_main$7, [["__scopeId", "data-v-c354bcbe"]]);
+const PsdLayerTreeEditorV2 = /* @__PURE__ */ _export_sfc(_sfc_main$7, [["__scopeId", "data-v-61dc2db8"]]);
 const LOADER_CSS = `
 .v2-loader-preview { cursor: pointer; }
 .v2-loader-preview[data-drag="1"] {
@@ -273220,7 +273225,7 @@ const _sfc_main$5 = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const ModelUVPreviewV2 = /* @__PURE__ */ _export_sfc(_sfc_main$5, [["__scopeId", "data-v-9e106e93"]]);
+const ModelUVPreviewV2 = /* @__PURE__ */ _export_sfc(_sfc_main$5, [["__scopeId", "data-v-16ce8680"]]);
 const _hoisted_1$3 = ["aria-label"];
 const _hoisted_2$3 = ["data-view"];
 const _hoisted_3$3 = ["src", "alt"];
@@ -273289,7 +273294,7 @@ const _sfc_main$4 = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const FourViewPreviewV2 = /* @__PURE__ */ _export_sfc(_sfc_main$4, [["__scopeId", "data-v-6f44e000"]]);
+const FourViewPreviewV2 = /* @__PURE__ */ _export_sfc(_sfc_main$4, [["__scopeId", "data-v-b7ab091a"]]);
 function useTextOutputEdit(state2) {
   const { t: t2 } = useI18n();
   const store2 = useStageStore();
@@ -275817,4 +275822,4 @@ export {
   DropdownMenuRadioItem_default as y,
   DropdownMenuRoot_default as z
 };
-//# sourceMappingURL=main-CXPhSCYm.mjs.map
+//# sourceMappingURL=main-BC0Gos0S.mjs.map

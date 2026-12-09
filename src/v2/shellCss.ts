@@ -140,6 +140,11 @@ body[data-v2-toolbar] .selection-toolbox {
 .lg-node[data-v2-shell]:has(.v2-card) [data-testid="node-inner-wrapper"] {
   height: 100%;
 }
+/* Frontend 1.61 clips the frame host to a 16px bleed. Our toolbar sits 50px
+ * above the card, so that clip leaves only its bottom border visible. */
+.lg-node[data-v2-shell]:has(.v2-card) > div:has(> [data-testid="node-inner-wrapper"]) {
+  clip-path: none;
+}
 .lg-node[data-v2-shell] [data-testid^="node-body-"] {
   /* 1.61 supplies these as inline layout values. */
   padding: 0 !important;

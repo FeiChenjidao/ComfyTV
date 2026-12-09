@@ -1,6 +1,7 @@
 import { installV2ShellCss } from '@/v2/shellCss'
 import { bindClusterHoverIntent } from '@/v2/nodeDrag'
 import { effectScope } from 'vue'
+import { buildToolbar } from '@/v2/imageToolbar'
 
 installV2ShellCss()
 
@@ -63,6 +64,15 @@ for (const version of ['legacy', '1.61']) for (const kind of ['generator', 'comp
         </div>
       </div>
     </div>`
+  if (version === '1.61') {
+    const frameHost = document.createElement('div')
+    frameHost.className = 'fixture-frame-host'
+    frameHost.append(...Array.from(root.childNodes))
+    root.appendChild(frameHost)
+  }
+  if (kind === 'generator') {
+    root.querySelector('.v2-card')!.appendChild(buildToolbar(action => { root.dataset.toolbarAction = action }))
+  }
   root.querySelector('.v2-card button')!.addEventListener('click', () => { root.dataset.clicked = '1' })
   root.querySelectorAll('[data-slot-index]').forEach(slot => slot.addEventListener('pointerdown', () => {
     root.dataset.connectedSlot = (slot as HTMLElement).dataset.slotIndex
