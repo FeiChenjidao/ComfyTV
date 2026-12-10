@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite'
+import { defineConfig, type ResolvedConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import tailwindcss from '@tailwindcss/vite'
 import cssInjectedByJs from 'vite-plugin-css-injected-by-js'
@@ -10,11 +10,13 @@ import { existsSync, cpSync } from 'fs'
 const configDir = dirname(fileURLToPath(import.meta.url))
 
 function copyNodeDocs() {
+  let outputDir = resolve(configDir, 'js')
   return {
     name: 'copy-node-docs',
+    configResolved(config: ResolvedConfig) { outputDir = resolve(configDir, config.build.outDir) },
     closeBundle() {
       const src = resolve(configDir, 'node-docs')
-      const dest = resolve(configDir, 'js/docs')
+      const dest = resolve(outputDir, 'docs')
       if (existsSync(src)) {
         cpSync(src, dest, { recursive: true })
       }
@@ -24,19 +26,21 @@ function copyNodeDocs() {
 
 function attachPhotoshopRuntimeBridge() {
   const statement = 'import "./photoshop-runtime-bridge.js";\n'
+  let outputDir = resolve(configDir, 'js')
   return {
     name: 'attach-photoshop-runtime-bridge',
+    configResolved(config: ResolvedConfig) { outputDir = resolve(configDir, config.build.outDir) },
     renderChunk(code, chunk) {
       if (!chunk.isEntry || code.includes(statement.trim())) return null
       return { code: `${statement}${code}`, map: null }
     },
     closeBundle() {
       const bridgeSource = resolve(configDir, 'runtime/photoshop-runtime-bridge.js')
-      const bridgeTarget = resolve(configDir, 'js/photoshop-runtime-bridge.js')
+      const bridgeTarget = resolve(outputDir, 'photoshop-runtime-bridge.js')
       if (!existsSync(bridgeSource)) throw new Error('Missing runtime/photoshop-runtime-bridge.js')
       cpSync(bridgeSource, bridgeTarget)
       for (const name of ['fast_black_matte.js', 'fast_black_preview.js']) {
-        cpSync(resolve(configDir, 'runtime', name), resolve(configDir, 'js', name))
+        cpSync(resolve(configDir, 'runtime', name), resolve(outputDir, name))
       }
     }
   }
@@ -75,6 +79,7 @@ export default defineConfig({
     ]
   },
   build: {
+    outDir: 'js',
     lib: {
       entry: resolve(configDir, './src/main.ts'),
       formats: ['es'],
@@ -83,7 +88,6 @@ export default defineConfig({
     rollupOptions: {
       external: ['../../../scripts/app.js'],
       output: {
-        dir: 'js',
         entryFileNames: 'main.js',
         chunkFileNames: 'assets/[name]-[hash].mjs',
         assetFileNames: 'assets/[name]-[hash][extname]'

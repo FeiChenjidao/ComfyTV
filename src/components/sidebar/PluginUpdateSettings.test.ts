@@ -87,7 +87,7 @@ describe('PluginUpdateSettings', () => {
     renderWithPlugins(PluginUpdateSettings)
 
     await waitFor(() => expect(mocks.fetchPluginUpdateStatus).toHaveBeenCalledWith(false))
-    expect(screen.getByText(/force-overwrites tracked plugin files/i)).toBeInTheDocument()
+    expect(screen.getByText(/updates replace changed plugin files/i)).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: /check for updates/i }))
 
@@ -105,6 +105,18 @@ describe('PluginUpdateSettings', () => {
 
     expect(await screen.findByText('ComfyTV is up to date.')).toBeInTheDocument()
     expect(mocks.presentPluginUpdate).not.toHaveBeenCalled()
+  })
+
+  it('offers a registry update without Git or a checkout', async () => {
+    mocks.fetchPluginUpdateStatus.mockResolvedValue(updateStatus({
+      source: 'registry', has_git: false, is_repo: false, update_available: true,
+      remote_url: 'http://funplus-2026TXR:8787', local_sha: '', remote_sha: '',
+    }))
+    renderWithPlugins(PluginUpdateSettings)
+    expect(await screen.findByRole('button', { name: 'Update now' })).toBeEnabled()
+    expect(screen.queryByText(/Git is not available/)).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /check for updates/i }))
+    expect(await screen.findByText('A newer ComfyTV release is available from the team server.')).toBeInTheDocument()
   })
 
   it('confirms and rolls back to the saved previous version', async () => {

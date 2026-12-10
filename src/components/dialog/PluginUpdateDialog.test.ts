@@ -32,7 +32,7 @@ describe('PluginUpdateDialog', () => {
       expect.stringMatching(/81259f1\s*Read embedded alpha/),
       expect.stringMatching(/880685a\s*Show Alpha Merge in the catalog/),
     ])
-    expect(screen.getByText('Showing the latest 2 of 3 commits.')).toBeInTheDocument()
+    expect(screen.getByText('Showing the latest 2 of 3 releases.')).toBeInTheDocument()
   })
 
   it('can still offer updates from a server without update log data', () => {

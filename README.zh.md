@@ -4,6 +4,8 @@
 
 # ComfyTV
 
+内网版本更新、ZIP 打包与发布：[团队更新指南](docs/registry-updates.md)。
+
 新增工具：[快速去黑](docs/fast-black.md) — 即时预览、蒙版保护、从外向内清理黑边、残留黑色改色，以及无音频透明 VP8 WebM 导出。
 ComfyTV，真正属于 ComfyUI 的画布式应用。
 

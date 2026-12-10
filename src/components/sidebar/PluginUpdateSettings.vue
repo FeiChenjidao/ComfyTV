@@ -99,8 +99,6 @@ const statusMessage = computed(() => {
   const value = status.value
   if (!value) return ''
   if (value.error_code === 'request_failed') return t('settings.pluginUpdate.error', { error: value.error })
-  if (!value.has_git) return t('settings.pluginUpdate.noGit')
-  if (!value.is_repo) return t('settings.pluginUpdate.notRepo')
   if (value.error) return t('settings.pluginUpdate.error', { error: value.error })
   if (!checked.value) return ''
   if (value.update_available) {
@@ -113,7 +111,7 @@ const statusMessage = computed(() => {
 const statusClass = computed(() => {
   if (checking.value) return 'ctv:bg-secondary-background-hover ctv:text-muted-foreground'
   const value = status.value
-  if (!value?.has_git || !value?.is_repo || value?.error) {
+  if (!value?.ok || value?.error) {
     return 'ctv:bg-destructive-background/15 ctv:text-destructive-background'
   }
   if (value.update_available || value.repair_available) return 'ctv:bg-amber-400/10 ctv:text-amber-400'
@@ -136,7 +134,8 @@ async function refresh(fetchRemote: boolean): Promise<PluginUpdateStatus | null>
     status.value = {
       ok: false,
       is_repo: false,
-      has_git: true,
+      source: 'registry',
+      has_git: false,
       update_available: false,
       local_version: status.value?.local_version || '',
       error: String(error?.message || error),

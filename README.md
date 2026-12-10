@@ -4,6 +4,8 @@
 
 # ComfyTV
 
+Internal registry updates, ZIP releases and publishing: [team update guide](docs/registry-updates.md).
+
 Utility: [Quick Black to Alpha / 快速去黑](docs/fast-black.md) — live preview, protection masks, outside-in edge cleanup, residual-black recoloring, and silent VP8 WebM alpha export.
 ComfyTV — the canvas-based app that truly belongs to ComfyUI.
 

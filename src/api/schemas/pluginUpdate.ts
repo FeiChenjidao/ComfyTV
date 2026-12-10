@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 export const PluginUpdateStatusSchema = z.object({
   ok: z.boolean(),
+  source: z.literal('registry').optional(),
   is_repo: z.boolean(),
   has_git: z.boolean(),
   update_available: z.boolean(),

@@ -82,7 +82,7 @@ export async function presentPluginUpdate(status: PluginUpdateStatus): Promise<P
   return action
 }
 
-/** Startup check: modal when origin is ahead of the local plugin checkout. */
+/** Startup check: show the newest compatible team registry release. */
 export function installPluginUpdateCheck(): void {
   void (async () => {
     let status: PluginUpdateStatus

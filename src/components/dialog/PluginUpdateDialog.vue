@@ -20,7 +20,7 @@
           class="ctv:flex ctv:gap-2 ctv:py-0.5 ctv:text-xs ctv:leading-relaxed"
         >
           <code class="ctv:shrink-0 ctv:text-muted-foreground">{{ commit.sha }}</code>
-          <span class="ctv:min-w-0 ctv:break-words">{{ commit.subject }}</span>
+          <span class="ctv:min-w-0 ctv:break-words ctv:whitespace-pre-wrap">{{ commit.subject }}</span>
         </li>
       </ul>
       <p v-if="status.behind > status.update_log.length" class="ctv:m-0 ctv:mt-1 ctv:text-2xs ctv:text-muted-foreground">

@@ -65,6 +65,7 @@ photoshop/data/
 .cursor/
 _muter2.json
 dist/*.sha256.txt
+/.comfytv-update/
 # GitHub auto-revokes PATs when they appear in commits (even private repos).
 # Configure via ComfyTV Settings / commit popup ? never git add the real file.
 secrets/comfytv-git-token
