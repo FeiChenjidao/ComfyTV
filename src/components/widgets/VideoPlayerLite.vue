@@ -16,7 +16,6 @@
       <template v-else>
         <video
           ref="videoEl"
-          data-ctv-media
           :src="effectiveUrl ?? undefined"
           :muted="muted"
           :loop="loop"

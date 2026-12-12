@@ -59548,7 +59548,7 @@ class ArrayStream {
 }
 let sparkPromise = null;
 function loadSpark() {
-  return sparkPromise ?? (sparkPromise = import("./spark.module-BUohZwFz.mjs"));
+  return sparkPromise ?? (sparkPromise = import("./spark.module-CEOrrZHQ.mjs"));
 }
 const MESH_MODEL_EXTENSIONS = [".glb", ".gltf", ".fbx", ".obj", ".stl", ".dae"];
 const SPLAT_MODEL_EXTENSIONS = [".spz", ".splat", ".ksplat"];
@@ -85072,7 +85072,7 @@ html[${LOD_ATTR}="far"] .v2-card, html[${LOD_ATTR}="far"] .v2-card *:not(.v2-rin
   transition: none !important;
 }
 `;
-let scope$4 = null;
+let scope$3 = null;
 let styleEl$1 = null;
 let far = false;
 const cullEntries = /* @__PURE__ */ new Map();
@@ -85137,12 +85137,12 @@ function onLodChange(fn3) {
   };
 }
 function installV2Lod() {
-  if (scope$4) return uninstallV2Lod;
+  if (scope$3) return uninstallV2Lod;
   styleEl$1 = document.createElement("style");
   styleEl$1.textContent = CSS$2;
   document.head.appendChild(styleEl$1);
-  scope$4 = effectScope(true);
-  scope$4.run(() => {
+  scope$3 = effectScope(true);
+  scope$3.run(() => {
     useRafFn(() => {
       var _a2;
       const canvas2 = app$1.canvas;
@@ -85155,8 +85155,8 @@ function installV2Lod() {
   return uninstallV2Lod;
 }
 function uninstallV2Lod() {
-  scope$4 == null ? void 0 : scope$4.stop();
-  scope$4 = null;
+  scope$3 == null ? void 0 : scope$3.stop();
+  scope$3 = null;
   styleEl$1 == null ? void 0 : styleEl$1.remove();
   styleEl$1 = null;
   setFar(false);
@@ -91766,7 +91766,7 @@ const _sfc_main$4U = /* @__PURE__ */ defineComponent({
       }
     });
     const AgentPanelRoot = /* @__PURE__ */ defineAsyncComponent({
-      loader: () => import("./AgentPanelRoot-DAM9bHsn.mjs"),
+      loader: () => import("./AgentPanelRoot-D2ehiAB4.mjs"),
       errorComponent: AgentPanelLoadError,
       onError: (error2, _retry, fail) => {
         reportError(error2, { errorType: "agent_panel_load_failure" });
@@ -141852,7 +141852,6 @@ const _sfc_main$4q = /* @__PURE__ */ defineComponent({
     return (_ctx, _cache2) => {
       return openBlock(), createElementBlock("video", {
         src: unref(url) ?? void 0,
-        "data-ctv-media": "",
         class: normalizeClass({ "ctv-alpha-checker": isAlphaSource.value }),
         onPointerenter: _cache2[0] || (_cache2[0] = //@ts-ignore
         (...args) => unref(wake) && unref(wake)(...args)),
@@ -141862,7 +141861,7 @@ const _sfc_main$4q = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const ProxiedVideo = /* @__PURE__ */ _export_sfc(_sfc_main$4q, [["__scopeId", "data-v-753e7c13"]]);
+const ProxiedVideo = /* @__PURE__ */ _export_sfc(_sfc_main$4q, [["__scopeId", "data-v-fa689369"]]);
 function parsePayloadList(type, content, wantType, key) {
   if (type !== wantType || !content) return [];
   try {
@@ -158084,8 +158083,8 @@ const BATCH_MAX = 100;
 const cache$1 = /* @__PURE__ */ new Map();
 const inflight = /* @__PURE__ */ new Map();
 const pending = /* @__PURE__ */ new Map();
-const scope$3 = effectScope(true);
-const flushTimer = scope$3.run(() => useTimeoutFn(() => {
+const scope$2 = effectScope(true);
+const flushTimer = scope$2.run(() => useTimeoutFn(() => {
   void flush();
 }, BATCH_MS, { immediate: false }));
 function remember(url, info) {
@@ -158268,8 +158267,8 @@ const _sfc_main$47 = /* @__PURE__ */ defineComponent({
 });
 const MediaMetaV2 = /* @__PURE__ */ _export_sfc(_sfc_main$47, [["__scopeId", "data-v-2873c4ed"]]);
 const queue$1 = /* @__PURE__ */ new Map();
-const scope$2 = effectScope(true);
-const raf = scope$2.run(() => useRafFn(() => {
+const scope$1 = effectScope(true);
+const raf = scope$1.run(() => useRafFn(() => {
   const readers = [...queue$1.values()];
   queue$1.clear();
   const writes = [];
@@ -161928,7 +161927,7 @@ const _sfc_main$41 = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const GradeEditorV2 = /* @__PURE__ */ _export_sfc(_sfc_main$41, [["__scopeId", "data-v-7897210e"]]);
+const GradeEditorV2 = /* @__PURE__ */ _export_sfc(_sfc_main$41, [["__scopeId", "data-v-e55d3f0b"]]);
 const _hoisted_1$5D = { class: "v2-ed__fit" };
 const _hoisted_2$3K = ["src"];
 const _hoisted_3$3F = {
@@ -167020,7 +167019,6 @@ const _sfc_main$3K = /* @__PURE__ */ defineComponent({
             createBaseVNode("video", {
               ref_key: "videoEl",
               ref: videoEl,
-              "data-ctv-media": "",
               src: unref(effectiveUrl) ?? void 0,
               muted: unref(muted),
               loop: loop2.value,
@@ -167135,7 +167133,7 @@ const _sfc_main$3K = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const VideoPlayerLite = /* @__PURE__ */ _export_sfc(_sfc_main$3K, [["__scopeId", "data-v-f472e6d6"]]);
+const VideoPlayerLite = /* @__PURE__ */ _export_sfc(_sfc_main$3K, [["__scopeId", "data-v-e1d331c0"]]);
 const _hoisted_1$5k = { class: "ctv:flex ctv:items-center ctv:gap-1" };
 const _hoisted_2$3s = ["onClick"];
 const _hoisted_3$3o = ["title"];
@@ -168380,7 +168378,7 @@ const _sfc_main$3C = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const VideoToFramesStageCard = /* @__PURE__ */ _export_sfc(_sfc_main$3C, [["__scopeId", "data-v-24559916"]]);
+const VideoToFramesStageCard = /* @__PURE__ */ _export_sfc(_sfc_main$3C, [["__scopeId", "data-v-74be56b2"]]);
 function evenDim(n) {
   return Math.max(2, Math.round(n / 2) * 2);
 }
@@ -172832,7 +172830,7 @@ function matchingMtlFiles(objFile, objText, resources2) {
 async function parseToObject(file, resources2, manager) {
   const lower = file.name.toLowerCase();
   if (resources2.some((resource) => resource.name.toLowerCase().endsWith(".tga"))) {
-    const { TGALoader } = await import("./TGALoader-8iPh7WKV.mjs");
+    const { TGALoader } = await import("./TGALoader-BdsAo1oP.mjs");
     manager.addHandler(/\.tga$/i, new TGALoader(manager));
   }
   if (lower.endsWith(".fbx")) {
@@ -172845,7 +172843,7 @@ async function parseToObject(file, resources2, manager) {
     const loader = new OBJLoader2(manager);
     const mtlFiles = matchingMtlFiles(file, text, resources2);
     if (mtlFiles.length) {
-      const { MTLLoader } = await import("./MTLLoader-imRUTdJ5.mjs");
+      const { MTLLoader } = await import("./MTLLoader-CIAF2b8W.mjs");
       const mtlText = (await Promise.all(mtlFiles.map((mtl) => mtl.text()))).join("\n");
       const materials = new MTLLoader(manager).parse(mtlText, "");
       materials.preload();
@@ -172854,7 +172852,7 @@ async function parseToObject(file, resources2, manager) {
     return loader.parse(text);
   }
   if (lower.endsWith(".stl")) {
-    const { STLLoader } = await import("./STLLoader-CHSFhDl9.mjs");
+    const { STLLoader } = await import("./STLLoader-BPEPe2mo.mjs");
     const geometry = new STLLoader().parse(await file.arrayBuffer());
     const material = new MeshStandardMaterial({ color: 13421772 });
     const group = new Group();
@@ -172862,7 +172860,7 @@ async function parseToObject(file, resources2, manager) {
     return group;
   }
   if (lower.endsWith(".dae")) {
-    const { ColladaLoader } = await import("./ColladaLoader-BDRrUc9W.mjs");
+    const { ColladaLoader } = await import("./ColladaLoader-BrU9MhvL.mjs");
     const collada = new ColladaLoader(manager).parse(await file.text(), "");
     if (!(collada == null ? void 0 : collada.scene)) throw new Error(`failed to parse ${file.name}`);
     return collada.scene;
@@ -259558,7 +259556,7 @@ const _sfc_main$o = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const ReferenceImageSizeButtonV2 = /* @__PURE__ */ _export_sfc(_sfc_main$o, [["__scopeId", "data-v-9421f70d"]]);
+const ReferenceImageSizeButtonV2 = /* @__PURE__ */ _export_sfc(_sfc_main$o, [["__scopeId", "data-v-f4ba23b4"]]);
 const _hoisted_1$l = ["aria-expanded"];
 const _hoisted_2$j = { class: "v2-gptopt__muted" };
 const _hoisted_3$i = { class: "v2-gptopt__muted" };
@@ -259874,7 +259872,7 @@ const _sfc_main$n = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const GptImageOptionsV2 = /* @__PURE__ */ _export_sfc(_sfc_main$n, [["__scopeId", "data-v-349a969d"]]);
+const GptImageOptionsV2 = /* @__PURE__ */ _export_sfc(_sfc_main$n, [["__scopeId", "data-v-5176345d"]]);
 const _hoisted_1$k = {
   viewBox: "0 0 24 24",
   width: "1.2em",
@@ -260187,7 +260185,7 @@ const _sfc_main$m = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const SeedreamOptionsV2 = /* @__PURE__ */ _export_sfc(_sfc_main$m, [["__scopeId", "data-v-fb71c857"]]);
+const SeedreamOptionsV2 = /* @__PURE__ */ _export_sfc(_sfc_main$m, [["__scopeId", "data-v-da85aee7"]]);
 const _hoisted_1$i = ["aria-expanded"];
 const _hoisted_2$h = { class: "v2-ignisopt__value" };
 const _hoisted_3$g = { class: "v2-ignisopt__title" };
@@ -266728,7 +266726,7 @@ const _sfc_main$k = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const FooterSelectsV2 = /* @__PURE__ */ _export_sfc(_sfc_main$k, [["__scopeId", "data-v-e2c23035"]]);
+const FooterSelectsV2 = /* @__PURE__ */ _export_sfc(_sfc_main$k, [["__scopeId", "data-v-cd5c6f6b"]]);
 const _hoisted_1$g = ["title"];
 const _hoisted_2$f = ["data-done", "title"];
 const _hoisted_3$e = ["fill"];
@@ -272380,7 +272378,7 @@ const _sfc_main$7 = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const PsdLayerTreeEditorV2 = /* @__PURE__ */ _export_sfc(_sfc_main$7, [["__scopeId", "data-v-61dc2db8"]]);
+const PsdLayerTreeEditorV2 = /* @__PURE__ */ _export_sfc(_sfc_main$7, [["__scopeId", "data-v-c354bcbe"]]);
 const LOADER_CSS = `
 .v2-loader-preview { cursor: pointer; }
 .v2-loader-preview[data-drag="1"] {
@@ -273367,7 +273365,7 @@ const _sfc_main$5 = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const ModelUVPreviewV2 = /* @__PURE__ */ _export_sfc(_sfc_main$5, [["__scopeId", "data-v-16ce8680"]]);
+const ModelUVPreviewV2 = /* @__PURE__ */ _export_sfc(_sfc_main$5, [["__scopeId", "data-v-9e106e93"]]);
 const _hoisted_1$3 = ["aria-label"];
 const _hoisted_2$3 = ["data-view"];
 const _hoisted_3$3 = ["src", "alt"];
@@ -273436,7 +273434,7 @@ const _sfc_main$4 = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const FourViewPreviewV2 = /* @__PURE__ */ _export_sfc(_sfc_main$4, [["__scopeId", "data-v-b7ab091a"]]);
+const FourViewPreviewV2 = /* @__PURE__ */ _export_sfc(_sfc_main$4, [["__scopeId", "data-v-6f44e000"]]);
 function useTextOutputEdit(state2) {
   const { t: t2 } = useI18n();
   const store2 = useStageStore();
@@ -275164,35 +275162,6 @@ async function hydrateV2Flag() {
     console.warn("[ComfyTV/v2] settings fetch failed — using cached flag", e);
   }
 }
-const CTV_MEDIA_ATTR = "data-ctv-media";
-const SELECTOR = `video[${CTV_MEDIA_ATTR}]`;
-function groupOf(v) {
-  return v.closest("[data-node-id]") ?? v;
-}
-let scope$1 = null;
-function installPlaybackArbiter(root = document) {
-  if (scope$1) return uninstallPlaybackArbiter;
-  scope$1 = effectScope(true);
-  scope$1.run(() => {
-    useEventListener(root, "play", (e) => {
-      const target = e.target;
-      if (!(target instanceof HTMLVideoElement)) return;
-      if (!target.matches(SELECTOR)) return;
-      if (target.paused) return;
-      const group = groupOf(target);
-      for (const v of root.querySelectorAll(SELECTOR)) {
-        if (v === target || v.paused) continue;
-        if (groupOf(v) === group) continue;
-        v.pause();
-      }
-    }, { capture: true, passive: true });
-  });
-  return uninstallPlaybackArbiter;
-}
-function uninstallPlaybackArbiter() {
-  scope$1 == null ? void 0 : scope$1.stop();
-  scope$1 = null;
-}
 const MOTION_LOD_CLASS = "ctv-cam-lod";
 const SETTLE_MS = 256;
 const HEAVY_NODE_COUNT = 30;
@@ -275327,7 +275296,6 @@ const pinia = createPinia();
 setActivePinia(pinia);
 loadStageMeta();
 const v2Ready = hydrateV2Flag();
-installPlaybackArbiter();
 installCameraMotionLod();
 installV2Lod();
 useExecutionStore().bindToApi(app$1.api);
@@ -275964,4 +275932,4 @@ export {
   DropdownMenuRadioItem_default as y,
   DropdownMenuRoot_default as z
 };
-//# sourceMappingURL=main-CMcYiM9l.mjs.map
+//# sourceMappingURL=main-CZDrb1-d.mjs.map

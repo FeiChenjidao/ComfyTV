@@ -1,7 +1,6 @@
 <template>
   <video
     :src="url ?? undefined"
-    data-ctv-media
     :class="{ 'ctv-alpha-checker': isAlphaSource }"
     @pointerenter="wake"
     @play="wake"

@@ -80,7 +80,6 @@ import '@/v2/customStageV2'
 import { V2_SHELLS } from '@/v2/registry'
 import { installDeleteKeyFix } from '@/v2/deleteKeyFix'
 import { hydrateV2Flag, isV2Enabled } from '@/v2/flagV2'
-import { installPlaybackArbiter } from '@/composables/widgets/playbackArbiter'
 import { installCameraMotionLod } from '@/composables/widgets/cameraMotionLod'
 import { migrateModelStageConfigureInfo, normalizeModelStageWidgets } from '@/composables/stages/modelStageMigration'
 import { installV2Lod } from '@/v2/lodV2'
@@ -94,7 +93,6 @@ loadStageMeta()
 
 const v2Ready = hydrateV2Flag()
 
-installPlaybackArbiter()
 installCameraMotionLod()
 installV2Lod()
 
