@@ -25,7 +25,7 @@ import { useEntryStore } from '@/stores/entryStore'
 import { usePinnedBatchStore } from '@/stores/pinnedBatchStore'
 import { useProjectStore } from '@/stores/projectStore'
 import { useStageStore } from '@/stores/stageStore'
-import { buildScopedPrompt, collectReachableNodeIds } from '@/utils/graphSerialize'
+import { addWorkflowPathToPrompt, buildScopedPrompt, collectReachableNodeIds } from '@/utils/graphSerialize'
 
 type Store = ReturnType<typeof useStageStore>
 
@@ -38,17 +38,19 @@ export interface BuiltRunPrompt {
 
 export async function buildRunPrompt(node: any, store: Store): Promise<BuiltRunPrompt | null> {
   const a = app as any
+  const graph = node.graph ?? a.graph
   const isBridgeIn = typeof node?.comfyClass === 'string'
                      && node.comfyClass.startsWith('ComfyTV.BridgeTo')
   const pm = isBridgeIn
-    ? await a.graphToPrompt()
-    : await buildScopedPrompt(a, collectReachableNodeIds(a, node))
+    ? await a.graphToPrompt(graph?.rootGraph ?? graph)
+    : await buildScopedPrompt({ graph }, collectReachableNodeIds({ graph }, node))
+  if (isBridgeIn) addWorkflowPathToPrompt(pm.workflow, graph)
 
   const entries = useEntryStore()
   const pid = useProjectStore().currentProjectId || ''
 
   const resolveStyle = async (graphNode: unknown) => {
-    const wfRef = mentionWorkflowRef(graphNode, a.graph)
+    const wfRef = mentionWorkflowRef(graphNode, graph)
     if (!wfRef) return normalizeMentionStyle(undefined)
     try {
       const meta = await fetchWorkflowMetaCached(wfRef.kind, wfRef.label)
@@ -81,8 +83,8 @@ export async function buildRunPrompt(node: any, store: Store): Promise<BuiltRunP
       if (!isBridgeIn && pm?.output?.[String(upstreamId)]) continue
       const upstreamSlotRaw = Number(val[1])
       const upstreamSlot = Number.isFinite(upstreamSlotRaw) && upstreamSlotRaw >= 0 ? upstreamSlotRaw : 0
-      const upstreamNode = a.graph?.getNodeById?.(Number(upstreamId))
-                        ?? a.graph?.getNodeById?.(String(upstreamId))
+      const upstreamNode = graph?.getNodeById?.(Number(upstreamId))
+                        ?? graph?.getNodeById?.(String(upstreamId))
       if (!upstreamNode) continue
       const upstreamState = store.getStage(upstreamNode)
       let snapshot: string | null | undefined
@@ -138,7 +140,7 @@ export async function buildRunPrompt(node: any, store: Store): Promise<BuiltRunP
   const pinnedBatches = usePinnedBatchStore()
 
   const graphNodeOf = (nid: string) =>
-    a.graph?.getNodeById?.(Number(nid)) ?? a.graph?.getNodeById?.(String(nid))
+    graph?.getNodeById?.(Number(nid)) ?? graph?.getNodeById?.(String(nid))
 
   const tablesByNode = new Map<string, ReturnType<typeof readMediaTable>>()
   let needsAssets = false

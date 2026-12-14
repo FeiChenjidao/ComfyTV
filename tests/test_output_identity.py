@@ -122,18 +122,29 @@ class TestPromptUid:
             pass
 
         monkeypatch.setattr(storage.outputs, "OUTPUT_RETENTION_PER_STAGE", 1)
-        for workflow_id in ("original", "copy", "copy"):
+        for name in ("original", "copy", "copy"):
             ImageStage.hidden = SimpleNamespace(unique_id="5", extra_pnginfo={"workflow": {
-                "id": workflow_id,
+                "id": "same-canvas",
+                "extra": {"comfytv_workflow_path": f"workflows/{name}.json"},
                 "nodes": [{"id": 5, "properties": {"comfytv_stage_uid": "shared"}}],
             }})
-            _persist("5", uid=stage_uid_from_hidden(ImageStage, "5"), url=f"/{workflow_id}.png")
+            _persist("5", uid=stage_uid_from_hidden(ImageStage, "5"), url=f"/{name}.png")
 
-        for workflow_id in ("original", "copy"):
-            row = storage.latest_output_by_uid("default", f"workflow-id:{workflow_id}::shared")
-            assert row["payload_url"] == f"/{workflow_id}.png"
+        for name in ("original", "copy"):
+            row = storage.latest_output_by_uid("default", f"workflow-file:workflows/{name}.json::shared")
+            assert row["payload_url"] == f"/{name}.png"
             assert storage.set_output_stage_uid(row["id"], "shared") is None
         assert len(storage.list_outputs("default", stage_node_id="5")) == 2
+
+        original_uid = "workflow-file:workflows/original.json::shared"
+        copy_uid = "workflow-file:workflows/copy.json::shared"
+        original = storage.latest_output_by_uid("default", original_uid)
+        copy = storage.latest_output_by_uid("default", copy_uid)
+        assert storage.update_output_picked_index(original["id"], 2, stage_uid=original_uid)
+        assert storage.update_output_picked_index(copy["id"], 3, stage_uid=copy_uid)
+        assert storage.update_output_picked_index(original["id"], 3, stage_uid=copy_uid) is None
+        assert storage.latest_output_by_uid("default", original_uid)["picked_index"] == 2
+        assert storage.latest_output_by_uid("default", copy_uid)["picked_index"] == 3
 
     def test_every_registered_stage_declares_extra_pnginfo(self):
         pytest.importorskip("torch")

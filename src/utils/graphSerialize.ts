@@ -1,5 +1,5 @@
 import { isChainable } from '@/composables/stages/useChainedFxPreview'
-import { workflowIdForGraph } from '@/composables/stages/stageIdentity'
+import { workflowIdForGraph, workflowPathForGraph } from '@/composables/stages/stageIdentity'
 
 const LG_MODE_NEVER = 2
 const LG_MODE_BYPASS = 4
@@ -93,12 +93,18 @@ export async function serializeNodeEntry(node: any): Promise<{
   }
 }
 
+export function addWorkflowPathToPrompt(workflow: any, graph: any): void {
+  const path = workflowPathForGraph(graph)
+  if (workflow && path) workflow.extra = { ...workflow.extra, comfytv_workflow_path: path }
+}
+
 export async function buildScopedPrompt(
   app: any,
   reachable: Set<number>,
 ): Promise<{ output: Record<string, any>; workflow: any }> {
   const graph = app?.graph
   const workflowId = workflowIdForGraph(graph)
+  const workflowPath = workflowPathForGraph(graph)
   const output: Record<string, any> = {}
   const nodes: Array<{ id: unknown; type: string; properties: Record<string, unknown> }> = []
   for (const n of graph?._nodes ?? []) {
@@ -113,5 +119,8 @@ export async function buildScopedPrompt(
       properties: typeof uid === 'string' && uid ? { comfytv_stage_uid: uid } : {},
     })
   }
-  return { output, workflow: { ...(workflowId ? { id: workflowId } : {}), nodes, links: [], version: 0.4 } }
+  const workflow: Record<string, unknown> = { nodes, links: [], version: 0.4 }
+  if (workflowId) workflow.id = workflowId
+  if (workflowPath) workflow.extra = { comfytv_workflow_path: workflowPath }
+  return { output, workflow }
 }

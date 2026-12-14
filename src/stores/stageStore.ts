@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { reactive, ref } from 'vue'
 import { autoProxyOutput } from '@/composables/widgets/useProxiedVideoUrl'
-import { claimStageUid, stageInstanceKey } from '@/composables/stages/stageIdentity'
+import { claimStageUid, stageInstanceKey, workflowKeyForNode } from '@/composables/stages/stageIdentity'
 import { OUTPUT_SLOTS, parseMultiOutputs } from '@/v2/customIo'
 import { FOUR_VIEW_ROLES, fourViewUrls, isFourViewNode } from '@/composables/stages/fourView'
 
@@ -290,6 +290,7 @@ export const useStageStore = defineStore('comfytv-stage', () => {
   }
 
   function refreshStageInputs(node: any, state: StageState, app: any) {
+    const graph = node.graph ?? app?.graph
     const out: ResolvedInput[] = []
     const inputs = node.inputs || []
     for (const inp of inputs) {
@@ -301,7 +302,7 @@ export const useStageStore = defineStore('comfytv-stage', () => {
         continue
       }
 
-      const upstream = resolveUpstreamValue(app, inp.link)
+      const upstream = resolveUpstreamValue({ graph }, inp.link)
       if (upstream != null) {
         out.push({ slot, type, source: 'upstream', content: upstream })
       } else {
@@ -377,10 +378,11 @@ export const useStageStore = defineStore('comfytv-stage', () => {
   }
 
   function setPickerPool(node: any, state: StageState, poolJson: string) {
+    if (node?.properties && poolJson) node.properties.comfytv_pool_workflow = workflowKeyForNode(node)
+    const w = node?.widgets?.find((x: any) => x.name === 'pool')
+    if (w && w.value !== poolJson) w.value = poolJson
     if (state.pool === poolJson) return
     state.pool = poolJson
-    const w = node?.widgets?.find((x: any) => x.name === 'pool')
-    if (w) w.value = poolJson
     notifyConsumers(state)
   }
 

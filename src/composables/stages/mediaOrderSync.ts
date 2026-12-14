@@ -45,7 +45,7 @@ export function rewritePromptTokens(node: unknown, remap: PositionRemap): Remove
 
 export function syncMediaTable(
   node: unknown,
-  graph: any = (app as any)?.graph,
+  graph: any = (node as any)?.graph ?? (app as any)?.graph,
 ): { changed: boolean; removed: RemovedToken[] } {
   relinkPastedMedia(node)
   const result = reconcileTable(node, graph)
@@ -185,7 +185,7 @@ export function mediaEntryUrl(node: unknown, entry: MediaEntry): string | null {
 export function mediaEntrySourceNode(
   node: unknown,
   entry: MediaEntry,
-  graph: any = (app as any)?.graph,
+  graph: any = (node as any)?.graph ?? (app as any)?.graph,
 ): any | null {
   if (entry.src !== 'link') return null
   const links = graph?.links

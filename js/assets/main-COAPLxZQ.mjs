@@ -59815,7 +59815,7 @@ class ArrayStream {
 }
 let sparkPromise = null;
 function loadSpark() {
-  return sparkPromise ?? (sparkPromise = import("./spark.module-BU4wODEj.mjs"));
+  return sparkPromise ?? (sparkPromise = import("./spark.module-BfgLXWpY.mjs"));
 }
 const MESH_MODEL_EXTENSIONS = [".glb", ".gltf", ".fbx", ".obj", ".stl", ".dae"];
 const SPLAT_MODEL_EXTENSIONS = [".spz", ".splat", ".ksplat"];
@@ -64021,7 +64021,20 @@ const PROP = "comfytv_stage_uid";
 const PROP_AT = "comfytv_stage_uid_at";
 const WORKFLOW_KEY = "__comfytvWorkflowKey";
 const graphKeys = /* @__PURE__ */ new WeakMap();
+const graphPaths = /* @__PURE__ */ new WeakMap();
 let nextGraphKey = 1;
+function bindWorkflowPath(graph, path) {
+  const root = (graph == null ? void 0 : graph.rootGraph) ?? graph;
+  if (root && typeof root === "object") graphPaths.set(root, typeof path === "string" ? path : "");
+}
+function workflowPathForGraph(graph) {
+  var _a2, _b2;
+  const root = (graph == null ? void 0 : graph.rootGraph) ?? graph;
+  const boundPath = graphPaths.get(root);
+  if (boundPath !== void 0) return boundPath;
+  const workflow2 = (_b2 = (_a2 = app$1 == null ? void 0 : app$1.extensionManager) == null ? void 0 : _a2.workflow) == null ? void 0 : _b2.activeWorkflow;
+  return root && (workflow2 == null ? void 0 : workflow2.graph) === root && typeof workflow2.path === "string" ? workflow2.path : "";
+}
 function workflowIdForGraph(graph) {
   var _a2;
   const id = (_a2 = (graph == null ? void 0 : graph.rootGraph) ?? graph) == null ? void 0 : _a2.id;
@@ -64037,8 +64050,9 @@ function workflowKeyForNode(node) {
   if (!node) return "workflow:unknown";
   const existing = node[WORKFLOW_KEY];
   if (typeof existing === "string" && existing) return existing;
+  const path = workflowPathForGraph(node.graph);
   const id = workflowIdForGraph(node.graph);
-  let key = id ? `workflow-id:${id}` : activeWorkflowKey();
+  let key = path ? `workflow-file:${path}` : id ? `workflow-id:${id}` : activeWorkflowKey();
   if (!key && node.graph && typeof node.graph === "object") {
     key = graphKeys.get(node.graph) ?? "";
     if (!key) {
@@ -64056,7 +64070,7 @@ function stageInstanceKey(node) {
 function stageOutputUid(node) {
   const key = workflowKeyForNode(node);
   const uid2 = ensureStageUid(node);
-  return key.startsWith("workflow-id:") ? `${key}::${uid2}` : uid2;
+  return key.startsWith("workflow-file:") || key.startsWith("workflow-id:") ? `${key}::${uid2}` : uid2;
 }
 function genUid() {
   const c2 = globalThis.crypto;
@@ -83111,6 +83125,7 @@ const useStageStore = /* @__PURE__ */ defineStore("comfytv-stage", () => {
     return picked && picked.length > 0 ? picked : null;
   }
   function refreshStageInputs(node, state2, app2) {
+    const graph = node.graph ?? (app2 == null ? void 0 : app2.graph);
     const out = [];
     const inputs = node.inputs || [];
     for (const inp of inputs) {
@@ -83120,7 +83135,7 @@ const useStageStore = /* @__PURE__ */ defineStore("comfytv-stage", () => {
         out.push({ slot, type, source: "empty", content: null });
         continue;
       }
-      const upstream = resolveUpstreamValue(app2, inp.link);
+      const upstream = resolveUpstreamValue({ graph }, inp.link);
       if (upstream != null) {
         out.push({ slot, type, source: "upstream", content: upstream });
       } else {
@@ -83179,10 +83194,11 @@ const useStageStore = /* @__PURE__ */ defineStore("comfytv-stage", () => {
   }
   function setPickerPool(node, state2, poolJson) {
     var _a2;
+    if ((node == null ? void 0 : node.properties) && poolJson) node.properties.comfytv_pool_workflow = workflowKeyForNode(node);
+    const w = (_a2 = node == null ? void 0 : node.widgets) == null ? void 0 : _a2.find((x) => x.name === "pool");
+    if (w && w.value !== poolJson) w.value = poolJson;
     if (state2.pool === poolJson) return;
     state2.pool = poolJson;
-    const w = (_a2 = node == null ? void 0 : node.widgets) == null ? void 0 : _a2.find((x) => x.name === "pool");
-    if (w) w.value = poolJson;
     notifyConsumers(state2);
   }
   function clearPickerPool(node, state2) {
@@ -92141,7 +92157,7 @@ const _sfc_main$4U = /* @__PURE__ */ defineComponent({
       }
     });
     const AgentPanelRoot = /* @__PURE__ */ defineAsyncComponent({
-      loader: () => import("./AgentPanelRoot-BSLwi1aO.mjs"),
+      loader: () => import("./AgentPanelRoot-BpsLPc3G.mjs"),
       errorComponent: AgentPanelLoadError,
       onError: (error2, _retry, fail) => {
         reportError(error2, { errorType: "agent_panel_load_failure" });
@@ -99353,7 +99369,7 @@ function rewritePromptTokens(node, remap) {
   }
   return removed;
 }
-function syncMediaTable(node, graph = app$1 == null ? void 0 : app$1.graph) {
+function syncMediaTable(node, graph = (node == null ? void 0 : node.graph) ?? (app$1 == null ? void 0 : app$1.graph)) {
   relinkPastedMedia(node);
   const result = reconcileTable(node, graph);
   if (result.hadLegacy) dropLegacyRefs(node);
@@ -99478,7 +99494,7 @@ function mediaEntryUrl(node, entry2) {
   }
   return ((_g = useAssetStore().byId(entry2.asset_id)) == null ? void 0 : _g.payload_url) ?? null;
 }
-function mediaEntrySourceNode(node, entry2, graph = app$1 == null ? void 0 : app$1.graph) {
+function mediaEntrySourceNode(node, entry2, graph = (node == null ? void 0 : node.graph) ?? (app$1 == null ? void 0 : app$1.graph)) {
   var _a2, _b2, _c;
   if (entry2.src !== "link") return null;
   const links = graph == null ? void 0 : graph.links;
@@ -155608,8 +155624,9 @@ function bindOutputRestore(opts) {
   const stopTagWatch = watch(
     () => state2.outputId,
     (oid) => {
-      if (oid && oid > 0 && !workflowIdForGraph(node.graph)) {
-        void projectStore.tagOutputStageUid(Number(oid), stageOutputUid(node));
+      if (oid && oid > 0) {
+        const uid2 = stageOutputUid(node);
+        if (uid2 === getStageUid(node)) void projectStore.tagOutputStageUid(Number(oid), uid2);
       }
     }
   );
@@ -155669,7 +155686,7 @@ function bindOutputRestore(opts) {
     try {
       let latest = await projectStore.fetchLatestOutput(projectId, uid2, outputTypeForKind(kind) || void 0);
       if (version2 !== restoreVersion) return;
-      if (!workflowIdForGraph(node.graph) && node.__comfytvFromSave && !adoptionTried) {
+      if (uid2 === getStageUid(node) && node.__comfytvFromSave && !adoptionTried) {
         adoptionTried = true;
         const adopted = await projectStore.adoptOutputs(
           projectId,
@@ -156422,10 +156439,15 @@ async function serializeNodeEntry(node) {
     _meta: { title: node.title }
   };
 }
+function addWorkflowPathToPrompt(workflow2, graph) {
+  const path = workflowPathForGraph(graph);
+  if (workflow2 && path) workflow2.extra = { ...workflow2.extra, comfytv_workflow_path: path };
+}
 async function buildScopedPrompt(app2, reachable) {
   var _a2;
   const graph = app2 == null ? void 0 : app2.graph;
   const workflowId = workflowIdForGraph(graph);
+  const workflowPath = workflowPathForGraph(graph);
   const output = {};
   const nodes = [];
   for (const n of (graph == null ? void 0 : graph._nodes) ?? []) {
@@ -156440,17 +156462,22 @@ async function buildScopedPrompt(app2, reachable) {
       properties: typeof uid2 === "string" && uid2 ? { comfytv_stage_uid: uid2 } : {}
     });
   }
-  return { output, workflow: { ...workflowId ? { id: workflowId } : {}, nodes, links: [], version: 0.4 } };
+  const workflow2 = { nodes, links: [], version: 0.4 };
+  if (workflowId) workflow2.id = workflowId;
+  if (workflowPath) workflow2.extra = { comfytv_workflow_path: workflowPath };
+  return { output, workflow: workflow2 };
 }
 async function buildRunPrompt(node, store2) {
-  var _a2, _b2, _c, _d, _e2, _f, _g, _h, _i, _j, _k, _l, _m2, _n2, _o, _p, _q;
+  var _a2, _b2, _c, _d, _e2, _f, _g, _h, _i, _j, _k, _l, _m2, _n2, _o;
   const a2 = app$1;
+  const graph = node.graph ?? a2.graph;
   const isBridgeIn = typeof (node == null ? void 0 : node.comfyClass) === "string" && node.comfyClass.startsWith("ComfyTV.BridgeTo");
-  const pm = isBridgeIn ? await a2.graphToPrompt() : await buildScopedPrompt(a2, collectReachableNodeIds(a2, node));
+  const pm = isBridgeIn ? await a2.graphToPrompt((graph == null ? void 0 : graph.rootGraph) ?? graph) : await buildScopedPrompt({ graph }, collectReachableNodeIds({ graph }, node));
+  if (isBridgeIn) addWorkflowPathToPrompt(pm.workflow, graph);
   const entries2 = useEntryStore();
   const pid = useProjectStore().currentProjectId || "";
   const resolveStyle = async (graphNode) => {
-    const wfRef = mentionWorkflowRef(graphNode, a2.graph);
+    const wfRef = mentionWorkflowRef(graphNode, graph);
     if (!wfRef) return normalizeMentionStyle(void 0);
     try {
       const meta = await fetchWorkflowMetaCached(wfRef.kind, wfRef.label);
@@ -156483,7 +156510,7 @@ async function buildRunPrompt(node, store2) {
       if (!isBridgeIn && ((_c = pm == null ? void 0 : pm.output) == null ? void 0 : _c[String(upstreamId)])) continue;
       const upstreamSlotRaw = Number(val[1]);
       const upstreamSlot = Number.isFinite(upstreamSlotRaw) && upstreamSlotRaw >= 0 ? upstreamSlotRaw : 0;
-      const upstreamNode = ((_e2 = (_d = a2.graph) == null ? void 0 : _d.getNodeById) == null ? void 0 : _e2.call(_d, Number(upstreamId))) ?? ((_g = (_f = a2.graph) == null ? void 0 : _f.getNodeById) == null ? void 0 : _g.call(_f, String(upstreamId)));
+      const upstreamNode = ((_d = graph == null ? void 0 : graph.getNodeById) == null ? void 0 : _d.call(graph, Number(upstreamId))) ?? ((_e2 = graph == null ? void 0 : graph.getNodeById) == null ? void 0 : _e2.call(graph, String(upstreamId)));
       if (!upstreamNode) continue;
       const upstreamState = store2.getStage(upstreamNode);
       let snapshot2;
@@ -156491,7 +156518,7 @@ async function buildRunPrompt(node, store2) {
         if (String(upstreamNode.comfyClass) === IMAGES_SPLIT_CLASS) {
           snapshot2 = imagesSplitUrlAt(upstreamState, upstreamSlot);
         } else {
-          const slotted = (_h = upstreamState.outputs) == null ? void 0 : _h[upstreamSlot];
+          const slotted = (_f = upstreamState.outputs) == null ? void 0 : _f[upstreamSlot];
           if (slotted != null && String(slotted).length > 0) {
             snapshot2 = slotted;
           } else if (upstreamSlot === 0 && upstreamState.output) {
@@ -156523,7 +156550,7 @@ async function buildRunPrompt(node, store2) {
     const list = [...new Set(missingUpstream)].join(", ");
     const msg = t("error.upstreamNotReadyDetail", { list });
     console.warn(`[ComfyTV/stage] ${msg}`);
-    (_k = (_j = (_i = app$1 == null ? void 0 : app$1.extensionManager) == null ? void 0 : _i.toast) == null ? void 0 : _j.add) == null ? void 0 : _k.call(_j, {
+    (_i = (_h = (_g = app$1 == null ? void 0 : app$1.extensionManager) == null ? void 0 : _g.toast) == null ? void 0 : _h.add) == null ? void 0 : _i.call(_h, {
       severity: "warn",
       summary: t("error.upstreamNotReady"),
       detail: msg,
@@ -156534,8 +156561,8 @@ async function buildRunPrompt(node, store2) {
   const assetStore2 = useAssetStore();
   const pinnedBatches = usePinnedBatchStore();
   const graphNodeOf = (nid) => {
-    var _a3, _b3, _c3, _d3;
-    return ((_b3 = (_a3 = a2.graph) == null ? void 0 : _a3.getNodeById) == null ? void 0 : _b3.call(_a3, Number(nid))) ?? ((_d3 = (_c3 = a2.graph) == null ? void 0 : _c3.getNodeById) == null ? void 0 : _d3.call(_c3, String(nid)));
+    var _a3, _b3;
+    return ((_a3 = graph == null ? void 0 : graph.getNodeById) == null ? void 0 : _a3.call(graph, Number(nid))) ?? ((_b3 = graph == null ? void 0 : graph.getNodeById) == null ? void 0 : _b3.call(graph, String(nid)));
   };
   const tablesByNode = /* @__PURE__ */ new Map();
   let needsAssets = false;
@@ -156556,7 +156583,7 @@ async function buildRunPrompt(node, store2) {
   };
   const brokenRefs = [];
   for (const [nid, table] of tablesByNode) {
-    const title = ((_l = graphNodeOf(nid)) == null ? void 0 : _l.title) || `#${nid}`;
+    const title = ((_j = graphNodeOf(nid)) == null ? void 0 : _j.title) || `#${nid}`;
     for (const type of MEDIA_TYPES) {
       table[type].forEach((e, i) => {
         var _a3;
@@ -156569,7 +156596,7 @@ async function buildRunPrompt(node, store2) {
     }
   }
   if (brokenRefs.length > 0) {
-    (_o = (_n2 = (_m2 = app$1 == null ? void 0 : app$1.extensionManager) == null ? void 0 : _m2.toast) == null ? void 0 : _n2.add) == null ? void 0 : _o.call(_n2, {
+    (_m2 = (_l = (_k = app$1 == null ? void 0 : app$1.extensionManager) == null ? void 0 : _k.toast) == null ? void 0 : _l.add) == null ? void 0 : _m2.call(_l, {
       severity: "error",
       summary: t("error.refMissing"),
       detail: t("error.refMissingDetail", { list: brokenRefs.join("、") }),
@@ -156602,7 +156629,7 @@ async function buildRunPrompt(node, store2) {
       obj.main_prompt = text;
     }
     const tl = obj.timeline_data;
-    if (typeof tl === "string" && ((_q = (_p = pm == null ? void 0 : pm.output) == null ? void 0 : _p[nid]) == null ? void 0 : _q.class_type) === "ComfyTV.DirectorStage") {
+    if (typeof tl === "string" && ((_o = (_n2 = pm == null ? void 0 : pm.output) == null ? void 0 : _n2[nid]) == null ? void 0 : _o.class_type) === "ComfyTV.DirectorStage") {
       const sharedRefs = { images: [], videos: [], audio: [] };
       const bucketOf = { image: "images", video: "videos", audio: "audio" };
       const nodeTable = readMediaTable(graphNode);
@@ -157426,7 +157453,19 @@ function bindStageWidgets(opts) {
     if (isPoolPickerKind(kind) || kind === "model") {
       const poolWidget = (_c = node.widgets) == null ? void 0 : _c.find((w) => w.name === "pool");
       const syncPool = () => {
-        state2.pool = poolWidget ? String(poolWidget.value ?? "") || null : null;
+        const pool = poolWidget ? String(poolWidget.value ?? "") : "";
+        if (!pool) {
+          state2.pool = null;
+          return;
+        }
+        const workflowKey = workflowKeyForNode(node);
+        const owner = node.properties.comfytv_pool_workflow;
+        if (typeof owner === "string" && owner && owner !== workflowKey) {
+          store2.clearPickerPool(node, state2);
+        } else {
+          state2.pool = pool;
+        }
+        node.properties.comfytv_pool_workflow = workflowKey;
       };
       syncPool();
       node.onConfigure = useChainCallback(node.onConfigure, syncPool);
@@ -157494,13 +157533,13 @@ async function postEditText(outputId, text) {
 async function postRestoreText(outputId) {
   return (await apiSend(`/comfytv/outputs/${outputId}/restore_text`, "POST", LatestOutputSchema, {})).output;
 }
-async function postPickedIndex(outputId, pickedIndex) {
+async function postPickedIndex(outputId, pickedIndex, stageUid) {
   var _a2, _b2;
   try {
     const res = await ((_b2 = (_a2 = app$1.api) == null ? void 0 : _a2.fetchApi) == null ? void 0 : _b2.call(_a2, `/comfytv/outputs/${outputId}/picked_index`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ picked_index: pickedIndex })
+      body: JSON.stringify({ picked_index: pickedIndex, stage_uid: stageUid })
     }));
     if (res && !res.ok && res.status !== 404) {
       console.warn("[ComfyTV/pick] persist picked_index failed", res.status);
@@ -157524,7 +157563,7 @@ function useStageNode(node, kind, variant = "generator") {
       const picked = computePickedFromBatch(toImagePoolJson(state2.output), idx);
       store2.setOutputSlot(state2, 1, picked);
       if (state2.outputId != null && state2.outputId > 0) {
-        void postPickedIndex(state2.outputId, idx);
+        void postPickedIndex(state2.outputId, idx, stageOutputUid(node));
       }
     }
   };
@@ -161624,7 +161663,7 @@ const _sfc_main$41 = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const GradeEditorV2 = /* @__PURE__ */ _export_sfc(_sfc_main$41, [["__scopeId", "data-v-7897210e"]]);
+const GradeEditorV2 = /* @__PURE__ */ _export_sfc(_sfc_main$41, [["__scopeId", "data-v-e55d3f0b"]]);
 const _hoisted_1$5D = { class: "v2-ed__fit" };
 const _hoisted_2$3K = ["src"];
 const _hoisted_3$3F = {
@@ -168075,7 +168114,7 @@ const _sfc_main$3C = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const VideoToFramesStageCard = /* @__PURE__ */ _export_sfc(_sfc_main$3C, [["__scopeId", "data-v-24559916"]]);
+const VideoToFramesStageCard = /* @__PURE__ */ _export_sfc(_sfc_main$3C, [["__scopeId", "data-v-74be56b2"]]);
 function evenDim(n) {
   return Math.max(2, Math.round(n / 2) * 2);
 }
@@ -172527,7 +172566,7 @@ function matchingMtlFiles(objFile, objText, resources2) {
 async function parseToObject(file, resources2, manager) {
   const lower = file.name.toLowerCase();
   if (resources2.some((resource) => resource.name.toLowerCase().endsWith(".tga"))) {
-    const { TGALoader } = await import("./TGALoader-52sDg6M5.mjs");
+    const { TGALoader } = await import("./TGALoader-CpdeHj-2.mjs");
     manager.addHandler(/\.tga$/i, new TGALoader(manager));
   }
   if (lower.endsWith(".fbx")) {
@@ -172540,7 +172579,7 @@ async function parseToObject(file, resources2, manager) {
     const loader = new OBJLoader2(manager);
     const mtlFiles = matchingMtlFiles(file, text, resources2);
     if (mtlFiles.length) {
-      const { MTLLoader } = await import("./MTLLoader-BQ0pM6Q0.mjs");
+      const { MTLLoader } = await import("./MTLLoader-WryZM-sf.mjs");
       const mtlText = (await Promise.all(mtlFiles.map((mtl) => mtl.text()))).join("\n");
       const materials = new MTLLoader(manager).parse(mtlText, "");
       materials.preload();
@@ -172549,7 +172588,7 @@ async function parseToObject(file, resources2, manager) {
     return loader.parse(text);
   }
   if (lower.endsWith(".stl")) {
-    const { STLLoader } = await import("./STLLoader-CeXU_SRV.mjs");
+    const { STLLoader } = await import("./STLLoader-DvTUW4dY.mjs");
     const geometry = new STLLoader().parse(await file.arrayBuffer());
     const material = new MeshStandardMaterial({ color: 13421772 });
     const group = new Group();
@@ -172557,7 +172596,7 @@ async function parseToObject(file, resources2, manager) {
     return group;
   }
   if (lower.endsWith(".dae")) {
-    const { ColladaLoader } = await import("./ColladaLoader-DFjFYI-M.mjs");
+    const { ColladaLoader } = await import("./ColladaLoader-BR38aX75.mjs");
     const collada = new ColladaLoader(manager).parse(await file.text(), "");
     if (!(collada == null ? void 0 : collada.scene)) throw new Error(`failed to parse ${file.name}`);
     return collada.scene;
@@ -259311,7 +259350,7 @@ const _sfc_main$o = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const ReferenceImageSizeButtonV2 = /* @__PURE__ */ _export_sfc(_sfc_main$o, [["__scopeId", "data-v-9421f70d"]]);
+const ReferenceImageSizeButtonV2 = /* @__PURE__ */ _export_sfc(_sfc_main$o, [["__scopeId", "data-v-f4ba23b4"]]);
 const _hoisted_1$l = ["aria-expanded"];
 const _hoisted_2$j = { class: "v2-gptopt__muted" };
 const _hoisted_3$i = { class: "v2-gptopt__muted" };
@@ -259627,7 +259666,7 @@ const _sfc_main$n = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const GptImageOptionsV2 = /* @__PURE__ */ _export_sfc(_sfc_main$n, [["__scopeId", "data-v-349a969d"]]);
+const GptImageOptionsV2 = /* @__PURE__ */ _export_sfc(_sfc_main$n, [["__scopeId", "data-v-5176345d"]]);
 const _hoisted_1$k = {
   viewBox: "0 0 24 24",
   width: "1.2em",
@@ -259940,7 +259979,7 @@ const _sfc_main$m = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const SeedreamOptionsV2 = /* @__PURE__ */ _export_sfc(_sfc_main$m, [["__scopeId", "data-v-fb71c857"]]);
+const SeedreamOptionsV2 = /* @__PURE__ */ _export_sfc(_sfc_main$m, [["__scopeId", "data-v-da85aee7"]]);
 const _hoisted_1$i = ["aria-expanded"];
 const _hoisted_2$h = { class: "v2-ignisopt__value" };
 const _hoisted_3$g = { class: "v2-ignisopt__title" };
@@ -266508,7 +266547,7 @@ const _sfc_main$k = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const FooterSelectsV2 = /* @__PURE__ */ _export_sfc(_sfc_main$k, [["__scopeId", "data-v-a640a301"]]);
+const FooterSelectsV2 = /* @__PURE__ */ _export_sfc(_sfc_main$k, [["__scopeId", "data-v-2d905a49"]]);
 const _hoisted_1$g = ["title"];
 const _hoisted_2$f = ["data-done", "title"];
 const _hoisted_3$e = ["fill"];
@@ -272171,7 +272210,7 @@ const _sfc_main$7 = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const PsdLayerTreeEditorV2 = /* @__PURE__ */ _export_sfc(_sfc_main$7, [["__scopeId", "data-v-61dc2db8"]]);
+const PsdLayerTreeEditorV2 = /* @__PURE__ */ _export_sfc(_sfc_main$7, [["__scopeId", "data-v-c354bcbe"]]);
 const LOADER_CSS = `
 .v2-loader-preview { cursor: pointer; }
 .v2-loader-preview[data-drag="1"] {
@@ -273158,7 +273197,7 @@ const _sfc_main$5 = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const ModelUVPreviewV2 = /* @__PURE__ */ _export_sfc(_sfc_main$5, [["__scopeId", "data-v-16ce8680"]]);
+const ModelUVPreviewV2 = /* @__PURE__ */ _export_sfc(_sfc_main$5, [["__scopeId", "data-v-9e106e93"]]);
 const _hoisted_1$3 = ["aria-label"];
 const _hoisted_2$3 = ["data-view"];
 const _hoisted_3$3 = ["src", "alt"];
@@ -273227,7 +273266,7 @@ const _sfc_main$4 = /* @__PURE__ */ defineComponent({
     };
   }
 });
-const FourViewPreviewV2 = /* @__PURE__ */ _export_sfc(_sfc_main$4, [["__scopeId", "data-v-b7ab091a"]]);
+const FourViewPreviewV2 = /* @__PURE__ */ _export_sfc(_sfc_main$4, [["__scopeId", "data-v-6f44e000"]]);
 function useTextOutputEdit(state2) {
   const { t: t2 } = useI18n();
   const store2 = useStageStore();
@@ -275223,6 +275262,7 @@ function mountProjectStage(node) {
     unregisterMount(mountKey);
   });
 }
+const configuringWorkflows = /* @__PURE__ */ new WeakSet();
 const extension = {
   name: "ComfyTV",
   topbarBadges: [execTopbarBadge, collabTopbarBadge],
@@ -275382,6 +275422,9 @@ const extension = {
     const proto = nodeType.prototype;
     const configured = proto.onConfigure;
     proto.onConfigure = function(info) {
+      var _a2;
+      const graph = ((_a2 = this.graph) == null ? void 0 : _a2.rootGraph) ?? this.graph;
+      if (graph && configuringWorkflows.has(graph)) this.__comfytvFromSave = true;
       if (nodeData.name === "ComfyTV.Model3DStage") migrateModelStageConfigureInfo(this, info);
       const result = configured == null ? void 0 : configured.call(this, info);
       if (nodeData.name === "ComfyTV.Model3DStage") normalizeModelStageWidgets(this);
@@ -275396,7 +275439,9 @@ const extension = {
         const state2 = store2.getStage(this);
         if (!state2) return;
         const outputUid = (_a2 = msg == null ? void 0 : msg.stage_uid) == null ? void 0 : _a2[0];
-        if (outputUid && outputUid !== stageOutputUid(this)) return;
+        const expectedUid = stageOutputUid(this);
+        if (outputUid && outputUid !== expectedUid) return;
+        if (!outputUid && (msg == null ? void 0 : msg.output_id) != null && expectedUid !== getStageUid(this)) return;
         store2.applyExecutedPayload(state2, msg);
         if (state2.kind === "model" && state2.variant === "generator") {
           mergeModelOutputIntoPool(this, state2, store2, state2.output);
@@ -275423,8 +275468,18 @@ const extension = {
       };
     }
   },
-  async afterConfigureGraph() {
+  beforeConfigureGraph(_data, _missingNodes, context2) {
+    var _a2;
+    const load = context2;
+    if (load == null ? void 0 : load.graph) {
+      configuringWorkflows.add(load.graph);
+      bindWorkflowPath(load.graph, (_a2 = load.workflow) == null ? void 0 : _a2.path);
+    }
+  },
+  async afterConfigureGraph(_missingNodes, context2) {
     var _a2, _b2;
+    const load = context2;
+    if (load == null ? void 0 : load.graph) configuringWorkflows.delete(load.graph);
     const { restoreMergeInputsFromSaved: restoreMergeInputsFromSaved2, IMAGE_MERGE_CLASS: IMAGE_MERGE_CLASS2 } = await Promise.resolve().then(() => imageMerge);
     await loadStageMeta();
     const nodes = (_a2 = app$1 == null ? void 0 : app$1.graph) == null ? void 0 : _a2._nodes;
@@ -275731,4 +275786,4 @@ export {
   DropdownMenuRadioItem_default as y,
   DropdownMenuRoot_default as z
 };
-//# sourceMappingURL=main-QKl-1r3F.mjs.map
+//# sourceMappingURL=main-COAPLxZQ.mjs.map

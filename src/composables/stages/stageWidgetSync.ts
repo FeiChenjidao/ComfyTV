@@ -1,7 +1,7 @@
 import { watch } from 'vue'
 
 import { useChainCallback } from '@/composables/functional/useChainCallback'
-import { claimStageUid } from '@/composables/stages/stageIdentity'
+import { claimStageUid, workflowKeyForNode } from '@/composables/stages/stageIdentity'
 import {
   isPoolPickerKind,
   type StageKind,
@@ -72,7 +72,19 @@ export function bindStageWidgets(opts: {
     if (isPoolPickerKind(kind) || kind === 'model') {
       const poolWidget = node.widgets?.find((w: any) => w.name === 'pool')
       const syncPool = () => {
-        state.pool = poolWidget ? (String(poolWidget.value ?? '') || null) : null
+        const pool = poolWidget ? String(poolWidget.value ?? '') : ''
+        if (!pool) {
+          state.pool = null
+          return
+        }
+        const workflowKey = workflowKeyForNode(node)
+        const owner = node.properties.comfytv_pool_workflow
+        if (typeof owner === 'string' && owner && owner !== workflowKey) {
+          store.clearPickerPool(node, state)
+        } else {
+          state.pool = pool
+        }
+        node.properties.comfytv_pool_workflow = workflowKey
       }
       syncPool()
       node.onConfigure = useChainCallback(node.onConfigure, syncPool)

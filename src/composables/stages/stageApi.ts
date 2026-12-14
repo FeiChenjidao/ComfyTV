@@ -10,12 +10,12 @@ export async function postRestoreText(outputId: number) {
   return (await apiSend(`/comfytv/outputs/${outputId}/restore_text`, 'POST', LatestOutputSchema, {})).output
 }
 
-export async function postPickedIndex(outputId: number, pickedIndex: number): Promise<void> {
+export async function postPickedIndex(outputId: number, pickedIndex: number, stageUid: string): Promise<void> {
   try {
     const res = await app.api?.fetchApi?.(`/comfytv/outputs/${outputId}/picked_index`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ picked_index: pickedIndex }),
+      body: JSON.stringify({ picked_index: pickedIndex, stage_uid: stageUid }),
     })
     if (res && !res.ok && res.status !== 404) {
       console.warn('[ComfyTV/pick] persist picked_index failed', res.status)

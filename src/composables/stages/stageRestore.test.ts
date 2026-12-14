@@ -18,6 +18,10 @@ const store: any = {
 }
 
 import { bindOutputRestore } from './stageRestore'
+import { bindWorkflowPath } from './stageIdentity'
+import { useStageNode } from './useStageNode'
+import { app } from '@/lib/comfyApp'
+import { useAssetStore } from '@/stores/assetStore'
 import { useStageStore } from '@/stores/stageStore'
 
 function makeState(): any {
@@ -44,12 +48,15 @@ beforeEach(() => {
 })
 
 describe('restoreLatestOutput', () => {
-  it('restores independently for Save As copies with the same canvas node ID and stage UID', async () => {
-    const original = { ...makeNode(), graph: { id: 'original' } }
-    const copy = { ...makeNode(), graph: { id: 'copy' } }
+  it('restores independently when both files contain the same canvas ID and node IDs', async () => {
+    const original = { ...makeNode(), graph: { id: 'same-canvas' } }
+    const copy = { ...makeNode(), graph: { id: 'same-canvas' } }
+    bindWorkflowPath(original.graph, 'workflows/original.json')
+    bindWorkflowPath(copy.graph, 'workflows/copy.json')
     const rows = new Map([
       ['uid-5', { id: 100, payload_url: '/legacy.png' }],
-      ['workflow-id:original::uid-5', { id: 101, payload_url: '/original.png' }],
+      ['workflow-id:same-canvas::uid-5', { id: 99, payload_url: '/previous-shared.png' }],
+      ['workflow-file:workflows/original.json::uid-5', { id: 101, payload_url: '/original.png' }],
     ])
     project.fetchLatestOutput.mockImplementation(async (_projectId, uid) => rows.get(uid) ?? null)
     const originalState = makeState()
@@ -61,8 +68,9 @@ describe('restoreLatestOutput', () => {
     expect(copyState.output).toBeNull()
     stopCopy()
 
-    rows.set('workflow-id:copy::uid-5', { id: 102, payload_url: '/copy.png' })
-    const reopenedCopy = { ...makeNode(), graph: { id: 'copy' } }
+    rows.set('workflow-file:workflows/copy.json::uid-5', { id: 102, payload_url: '/copy.png' })
+    const reopenedCopy = { ...makeNode(), graph: { id: 'same-canvas' } }
+    bindWorkflowPath(reopenedCopy.graph, 'workflows/copy.json')
     const reopenedState = makeState()
     const stopReopened = bindOutputRestore({ node: reopenedCopy, state: reopenedState, store, kind: 'image', variant: 'generator' })
     await flush()
@@ -71,6 +79,38 @@ describe('restoreLatestOutput', () => {
     expect(project.adoptOutputs).not.toHaveBeenCalled()
     stopOriginal()
     stopReopened()
+  })
+
+  it('changes and persists the selected image only for the canvas where the user picked it', async () => {
+    vi.spyOn(useAssetStore(), 'hydrate').mockResolvedValue(undefined)
+    const fetchApi = vi.mocked(app.api.fetchApi)
+    fetchApi.mockResolvedValue(new Response('{}'))
+    const payload = (canvas: string) => ({ images: [1, 2].map(index => ({
+      index: String(index), image_url: `/${canvas}-${index}.png`,
+    })) })
+    project.fetchLatestOutput.mockImplementation(async (_projectId, uid: string) => uid.includes('/original.json')
+      ? { id: 101, payload_json: payload('original'), picked_index: 1 }
+      : { id: 102, payload_json: payload('copy'), picked_index: 1 })
+    const mount = (name: string) => {
+      const graph = { id: 'same-canvas' }
+      bindWorkflowPath(graph, `workflows/${name}.json`)
+      const node = { ...makeNode(), graph, onRemoved: () => {} }
+      return { node, ...useStageNode(node, 'image-batch') }
+    }
+    const original = mount('original')
+    const copy = mount('copy')
+    await flush()
+    original.onAction('pick-item', { index: '2' })
+
+    expect(original.state.outputs[1]).toBe('/original-2.png')
+    expect(copy.state.outputs[1]).toBe('/copy-1.png')
+    expect(copy.state.pickedIndex).toBe(1)
+    expect(fetchApi).toHaveBeenCalledWith('/comfytv/outputs/101/picked_index', expect.objectContaining({
+      body: JSON.stringify({ picked_index: 2, stage_uid: 'workflow-file:workflows/original.json::uid-5' }),
+    }))
+    expect(fetchApi.mock.calls.some(([url]) => url === '/comfytv/outputs/102/picked_index')).toBe(false)
+    original.node.onRemoved()
+    copy.node.onRemoved()
   })
 
   it('restores all four direction sockets without applying a saved batch selection to front', async () => {

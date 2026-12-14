@@ -1,6 +1,6 @@
 import { watch } from 'vue'
 
-import { getStageUidClaimedAt, stageClassName, stageOutputUid, workflowIdForGraph } from '@/composables/stages/stageIdentity'
+import { getStageUid, getStageUidClaimedAt, stageClassName, stageOutputUid } from '@/composables/stages/stageIdentity'
 import { outputTypeForKind } from '@/composables/stages/stageOutputType'
 import { readWidgetStr } from '@/utils/widget'
 import { useProjectStore } from '@/stores/projectStore'
@@ -46,8 +46,9 @@ export function bindOutputRestore(opts: {
   const stopTagWatch = watch(
     () => state.outputId,
     (oid) => {
-      if (oid && oid > 0 && !workflowIdForGraph(node.graph)) {
-        void projectStore.tagOutputStageUid(Number(oid), stageOutputUid(node))
+      if (oid && oid > 0) {
+        const uid = stageOutputUid(node)
+        if (uid === getStageUid(node)) void projectStore.tagOutputStageUid(Number(oid), uid)
       }
     },
   )
@@ -119,7 +120,7 @@ export function bindOutputRestore(opts: {
       if (version !== restoreVersion) return
 
       // Legacy rows identified by canvas node number have no workflow owner.
-      if (!workflowIdForGraph(node.graph) && node.__comfytvFromSave && !adoptionTried) {
+      if (uid === getStageUid(node) && node.__comfytvFromSave && !adoptionTried) {
         adoptionTried = true
         const adopted = await projectStore.adoptOutputs(
           projectId, String(node.id), stageClassName(node), uid, outputTypeForKind(kind) || undefined,

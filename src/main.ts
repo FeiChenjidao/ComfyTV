@@ -17,7 +17,7 @@ import ProjectCard from '@/components/stages/ProjectCard.vue'
 import ComfyTVMountHost from '@/components/ComfyTVMountHost.vue'
 import { registerMount, unregisterMount } from '@/composables/stages/widgetMounts'
 import { useStageNode } from '@/composables/stages/useStageNode'
-import { stageOutputUid } from '@/composables/stages/stageIdentity'
+import { bindWorkflowPath, getStageUid, stageOutputUid } from '@/composables/stages/stageIdentity'
 import { mergeModelOutputIntoPool } from '@/composables/stages/modelPool'
 import { useChainCallback } from '@/composables/functional/useChainCallback'
 import {
@@ -235,6 +235,9 @@ function mountProjectStage(node: ComfyNode) {
   })
 }
 
+type WorkflowConfigureContext = { graph?: object; workflow?: { path?: string } }
+const configuringWorkflows = new WeakSet<object>()
+
 const extension: ComfyExtension = {
   name: 'ComfyTV',
 
@@ -395,6 +398,8 @@ const extension: ComfyExtension = {
     const proto = nodeType.prototype as ComfyNode
     const configured = proto.onConfigure
     proto.onConfigure = function (this: ComfyNode, info: any) {
+      const graph = this.graph?.rootGraph ?? this.graph
+      if (graph && configuringWorkflows.has(graph)) (this as any).__comfytvFromSave = true
       if (nodeData.name === 'ComfyTV.Model3DStage') migrateModelStageConfigureInfo(this, info)
       const result = configured?.call(this, info)
       if (nodeData.name === 'ComfyTV.Model3DStage') normalizeModelStageWidgets(this)
@@ -408,7 +413,9 @@ const extension: ComfyExtension = {
         const state = store.getStage(this)
         if (!state) return
         const outputUid = msg?.stage_uid?.[0]
-        if (outputUid && outputUid !== stageOutputUid(this)) return
+        const expectedUid = stageOutputUid(this)
+        if (outputUid && outputUid !== expectedUid) return
+        if (!outputUid && msg?.output_id != null && expectedUid !== getStageUid(this)) return
         store.applyExecutedPayload(state, msg)
         if (state.kind === 'model' && state.variant === 'generator') {
           mergeModelOutputIntoPool(this, state, store, state.output)
@@ -438,7 +445,17 @@ const extension: ComfyExtension = {
     }
   },
 
-  async afterConfigureGraph() {
+  beforeConfigureGraph(_data, _missingNodes, context) {
+    const load = context as unknown as WorkflowConfigureContext | undefined
+    if (load?.graph) {
+      configuringWorkflows.add(load.graph)
+      bindWorkflowPath(load.graph, load.workflow?.path)
+    }
+  },
+
+  async afterConfigureGraph(_missingNodes, context) {
+    const load = context as unknown as WorkflowConfigureContext | undefined
+    if (load?.graph) configuringWorkflows.delete(load.graph)
     const { restoreMergeInputsFromSaved, IMAGE_MERGE_CLASS } =
       await import('@/composables/stages/imageMerge')
     await loadStageMeta()

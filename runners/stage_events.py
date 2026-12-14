@@ -76,6 +76,10 @@ def stage_uid_from_hidden(cls, node_id) -> str | None:
                 continue
             uid = (node.get("properties") or {}).get("comfytv_stage_uid")
             workflow_id = workflow.get("id")
+            extra = workflow.get("extra")
+            workflow_path = extra.get("comfytv_workflow_path") if isinstance(extra, dict) else None
+            if uid and isinstance(workflow_path, str) and workflow_path:
+                return f"workflow-file:{workflow_path}::{uid}"
             if uid and isinstance(workflow_id, str) and workflow_id:
                 return f"workflow-id:{workflow_id}::{uid}"
             return str(uid) if uid else None

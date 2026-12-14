@@ -37,7 +37,7 @@ import {
   syncImagesSplitStage,
 } from '@/composables/stages/imagesSplit'
 import { addWorkflowUploadButton } from '@/composables/stages/workflowUpload'
-import { releaseStageUid } from '@/composables/stages/stageIdentity'
+import { releaseStageUid, stageOutputUid } from '@/composables/stages/stageIdentity'
 import { createStageNodeActions } from '@/composables/stages/stageNodeActions'
 import { bindOutputRestore } from '@/composables/stages/stageRestore'
 import { createStageRun } from '@/composables/stages/stageRun'
@@ -85,7 +85,7 @@ export function useStageNode(
       const picked = computePickedFromBatch(toImagePoolJson(state.output), idx)
       store.setOutputSlot(state, 1, picked)
       if (state.outputId != null && state.outputId > 0) {
-        void postPickedIndex(state.outputId, idx)
+        void postPickedIndex(state.outputId, idx, stageOutputUid(node))
       }
     }
   }

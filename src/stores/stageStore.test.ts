@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
 import { app } from '@/lib/comfyApp'
-import { claimStageUid } from '@/composables/stages/stageIdentity'
+import { bindWorkflowPath, claimStageUid } from '@/composables/stages/stageIdentity'
 
 const autoProxyOutput = vi.fn(async () => {})
 vi.mock('@/composables/widgets/useProxiedVideoUrl', () => ({
@@ -185,6 +185,34 @@ describe('stageStore.bumpStateTick + notifyDownstream', () => {
 })
 
 describe('stageStore.refreshStageInputs', () => {
+  it('uses the picker’s own canvas when the active canvas has the same link and node IDs', () => {
+    setActivePinia(createPinia())
+    const store = useStageStore()
+    const makeCanvas = (name: string) => {
+      const graph = { id: 'same-canvas', links: { 10: { origin_id: 1, origin_slot: 1 } }, getNodeById: vi.fn() }
+      bindWorkflowPath(graph, `workflows/${name}.json`)
+      const image = { graph, id: 1, properties: { comfytv_stage_uid: 'same-image' } }
+      const picker = { graph, id: 2, properties: { comfytv_stage_uid: 'same-picker' },
+        inputs: [{ name: 'image', type: 'COMFYTV_IMAGE', link: 10 }] }
+      graph.getNodeById.mockReturnValue(image)
+      const imageState = store.registerStage(image, 'image-batch')
+      const pickerState = store.registerStage(picker, 'image-picker')
+      store.setOutputSlot(imageState, 1, `/${name}-1.png`)
+      return { graph, imageState, picker, pickerState }
+    }
+    const original = makeCanvas('original')
+    const copy = makeCanvas('copy')
+    original.imageState.pickedIndex = 2
+    store.setOutputSlot(original.imageState, 1, '/original-2.png')
+
+    store.refreshStageInputs(copy.picker, copy.pickerState, { graph: original.graph })
+    expect(copy.pickerState.inputs[0].content).toBe('/copy-1.png')
+    expect(copy.imageState.pickedIndex).toBeUndefined()
+    expect(copy.imageState.outputs[1]).toBe('/copy-1.png')
+    store.refreshStageInputs(original.picker, original.pickerState, { graph: copy.graph })
+    expect(original.pickerState.inputs[0].content).toBe('/original-2.png')
+  })
+
   beforeEach(() => setActivePinia(createPinia()))
 
   it('marks unconnected inputs as empty', () => {

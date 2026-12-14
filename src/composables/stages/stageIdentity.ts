@@ -5,7 +5,21 @@ const PROP_AT = 'comfytv_stage_uid_at'
 const WORKFLOW_KEY = '__comfytvWorkflowKey'
 
 const graphKeys = new WeakMap<object, string>()
+const graphPaths = new WeakMap<object, string>()
 let nextGraphKey = 1
+
+export function bindWorkflowPath(graph: any, path: unknown): void {
+  const root = graph?.rootGraph ?? graph
+  if (root && typeof root === 'object') graphPaths.set(root, typeof path === 'string' ? path : '')
+}
+
+export function workflowPathForGraph(graph: any): string {
+  const root = graph?.rootGraph ?? graph
+  const boundPath = graphPaths.get(root)
+  if (boundPath !== undefined) return boundPath
+  const workflow = (app as any)?.extensionManager?.workflow?.activeWorkflow
+  return root && workflow?.graph === root && typeof workflow.path === 'string' ? workflow.path : ''
+}
 
 export function workflowIdForGraph(graph: any): string {
   const id = (graph?.rootGraph ?? graph)?.id
@@ -22,8 +36,9 @@ export function workflowKeyForNode(node: any): string {
   if (!node) return 'workflow:unknown'
   const existing = node[WORKFLOW_KEY]
   if (typeof existing === 'string' && existing) return existing
+  const path = workflowPathForGraph(node.graph)
   const id = workflowIdForGraph(node.graph)
-  let key = id ? `workflow-id:${id}` : activeWorkflowKey()
+  let key = path ? `workflow-file:${path}` : id ? `workflow-id:${id}` : activeWorkflowKey()
   if (!key && node.graph && typeof node.graph === 'object') {
     key = graphKeys.get(node.graph) ?? ''
     if (!key) {
@@ -43,7 +58,7 @@ export function stageInstanceKey(node: any): string {
 export function stageOutputUid(node: any): string {
   const key = workflowKeyForNode(node)
   const uid = ensureStageUid(node)
-  return key.startsWith('workflow-id:') ? `${key}::${uid}` : uid
+  return key.startsWith('workflow-file:') || key.startsWith('workflow-id:') ? `${key}::${uid}` : uid
 }
 
 function genUid(): string {

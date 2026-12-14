@@ -261,10 +261,12 @@ def find_output_by_param(
         return _output_to_dict(out) if out is not None else None
 
 
-def update_output_picked_index(output_id: int, picked_index: int) -> Optional[dict]:
+def update_output_picked_index(
+    output_id: int, picked_index: int, *, stage_uid: Optional[str] = None
+) -> Optional[dict]:
     with db.get_session() as s:
         out = s.get(Output, int(output_id))
-        if out is None:
+        if out is None or (stage_uid is not None and out.stage_uid != stage_uid):
             return None
         out.picked_index = int(picked_index) if picked_index is not None else None
         s.commit()

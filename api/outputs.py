@@ -146,7 +146,10 @@ async def patch_output_picked_index(request: web.Request) -> web.Response:
         picked = int(picked)
     except (TypeError, ValueError):
         return web.json_response({"error": "picked_index must be an integer"}, status=400)
-    row = storage.update_output_picked_index(oid, picked)
+    stage_uid = body.get("stage_uid")
+    if stage_uid is not None and (not isinstance(stage_uid, str) or not stage_uid):
+        return web.json_response({"error": "stage_uid must be a nonempty string"}, status=400)
+    row = storage.update_output_picked_index(oid, picked, stage_uid=stage_uid)
     if row is None:
         return web.json_response({"error": "output not found"}, status=404)
     return web.json_response({"output": row})

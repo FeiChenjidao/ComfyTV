@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { bindWorkflowPath } from '@/composables/stages/stageIdentity'
 
 import {
   collectReachableNodeIds,
@@ -209,8 +210,11 @@ describe('buildScopedPrompt', () => {
       { id: 7, comfyClass: 'ComfyTV.ImageStage', properties: { comfytv_stage_uid: 'uid-7', other: 1 },
         graph: { links: new Map() }, widgets: [], inputs: [] },
     ]
-    const pm = await buildScopedPrompt({ graph: { id: 'workflow-copy', _nodes: nodes } }, new Set([7]))
+    const graph = { id: 'workflow-copy', _nodes: nodes }
+    bindWorkflowPath(graph, 'workflows/copy.json')
+    const pm = await buildScopedPrompt({ graph }, new Set([7]))
     expect(pm.workflow.id).toBe('workflow-copy')
+    expect(pm.workflow.extra).toEqual({ comfytv_workflow_path: 'workflows/copy.json' })
     expect(pm.workflow.nodes).toEqual([{ id: 7, type: 'ComfyTV.ImageStage', properties: { comfytv_stage_uid: 'uid-7' } }])
   })
 })
