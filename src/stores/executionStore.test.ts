@@ -268,6 +268,11 @@ describe('executionStore.bindToApi', () => {
     })
     expect(first).toHaveLength(0)
     expect(second).toHaveLength(1)
+    api.fire('comfytv-stage-run', {
+      node_id: '7', stage_uid: 'uid-closed-workflow', job_id: 'job-c', status: 'done',
+    })
+    expect(first).toHaveLength(0)
+    expect(second).toHaveLength(1)
   })
 
   it('replays the latest stage event when a workflow node remounts', async () => {

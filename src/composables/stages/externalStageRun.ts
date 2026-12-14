@@ -10,6 +10,7 @@
 export interface ExternalStageRunContext {
   nodeId: string | number
   projectId: string
+  stageUid: string
   /** Prompt this page is running itself, if any. */
   runPromptId: string | null
   running: boolean
@@ -22,6 +23,7 @@ export function shouldApplyExternalRun(
 ): boolean {
   if (!d || d.external !== true) return false
   if (String(d.node_id ?? '') !== String(ctx.nodeId)) return false
+  if (d.stage_uid !== ctx.stageUid) return false
   if (d.project_id && ctx.projectId && String(d.project_id) !== ctx.projectId) return false
   // Ignore the echo of a prompt this page queued itself (bridge-in runs).
   if (d.prompt_id && ctx.runPromptId && String(d.prompt_id) === ctx.runPromptId) return false

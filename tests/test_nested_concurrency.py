@@ -7,8 +7,6 @@ import types
 class _Executor:
     def __init__(self, state):
         self.state = state
-        self.success = True
-        self.status_messages = []
 
     def execute(self, *args):
         with self.state["lock"]:
@@ -17,6 +15,7 @@ class _Executor:
         time.sleep(0.05)
         with self.state["lock"]:
             self.state["active"] -= 1
+        return types.SimpleNamespace(success=True, status_messages=[], history_result={})
 
 
 async def _run_pair(monkeypatch, allow_parallel):

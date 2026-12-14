@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>团队软件包仓库</title><link rel="stylesheet" href="/style.css"></head>
+<body><header><div><span class="eyebrow">TEAM PACKAGE REGISTRY</span><h1>团队软件包仓库</h1><p>在一台电脑上发布，让团队的软件和插件保持同步。</p></div><div class="header-actions"><nav class="page-tabs" aria-label="发布空间"><a id="package-tab" href="/" aria-current="page">软件包</a><a id="downloads-tab" href="/#downloads">软件下载</a><a href="/workflows">工作流</a></nav><span id="health" class="badge">连接中</span></div></header>
+<main><div id="package-view"><section><div class="section-heading"><h2>已发布的软件包</h2><button id="refresh" type="button">刷新目录</button></div><p>默认显示可获取的版本。撤回后停止新更新并隐藏；勾选“显示已撤回版本”可以管理和删除其记录。</p><label>发布 / 管理密钥<input id="token" type="password" autocomplete="off" placeholder="管理版本时填写 adminToken；浏览和下载无需填写"></label><label>产品<select id="products"><option value="">选择产品</option></select></label><label class="checkbox-label"><input id="show-withdrawn" type="checkbox">显示已撤回版本</label><p id="catalog-status" role="status" aria-live="polite"></p><p id="hidden-count"></p><div id="catalog" aria-live="polite"></div></section>
+<section><h2>发布新版本</h2><p>发布密钥在服务器的 config.json 中。客户端下载无需密钥。所有信息校验通过后，新版本才会出现在目录里。</p>
+<form id="publish">
+<div class="grid"><label>产品 ID<input name="product" required placeholder="例如 jspace、maya-tools" pattern="[a-z0-9][a-z0-9._-]*"></label><label>软件包 ID<input name="package" required placeholder="例如 com.team.batch-export"></label><label>显示名称<input name="name" maxlength="160" placeholder="例如 批量导出工具"></label><label>类型<select name="kind"><option value="plugin">插件</option><option value="application">应用程序</option><option value="tool">工具</option><option value="asset">资源包</option></select></label><label>版本号<input name="version" required placeholder="1.0.0"></label><label>平台<select name="platform"><option>any</option><option>win32-x64</option><option>win32-arm64</option><option>darwin-arm64</option><option>darwin-x64</option><option>linux-x64</option><option>linux-arm64</option></select></label><label>通道<select name="channel"><option value="stable">正式版 stable</option><option value="beta">测试版 beta</option></select></label><label>ZIP 文件<input id="file" type="file" accept=".zip" required></label></div>
+<label>更新说明<textarea name="notes" maxlength="2000" rows="3" placeholder="这个版本做了哪些改进？"></textarea></label><button class="primary" id="submit" type="submit">上传并发布</button><progress id="progress" hidden></progress><p id="status" role="status"></p></form></section>
+<section class="help"><h2>连接其他软件</h2><p>客户端地址使用本机的内网 IP，例如 <code>http://192.168.1.10:8787</code>。J Space 选择产品 <code>jspace</code>。其他软件可以使用不同产品 ID，读取同一套版本接口。</p><p>更新检测：<code>GET /api/v1/update-check?product=产品&amp;package=包ID&amp;currentVersion=1.0.0&amp;platform=win32-x64</code>，返回新版、下载地址、SHA-256 和累计更新日志。</p><p>历史日志：<code>GET /api/v1/products/{product}/packages/{package}/changelog</code>，支持版本范围、平台和分页。便携包 <code>clients</code> 目录包含 JavaScript、Python 客户端，接入示例见 README。</p></section></div>
+<section id="downloads-view" class="downloads" aria-labelledby="downloads-title" hidden>
+  <h2 id="downloads-title" tabindex="-1">软件下载</h2>
+  <a class="download-card" href="/#comfytv">
+    <span class="comfytv-icon" aria-hidden="true"></span>
+    <span class="download-card-copy"><strong>ComfyTV 插件</strong><span>安装 ComfyTV，或把现有插件接入团队更新。</span></span>
+    <span class="download-arrow" aria-hidden="true">→</span>
+  </a>
+  <a class="download-card" href="/#photoshop">
+    <span class="download-icon photoshop-icon" aria-hidden="true">Ps</span>
+    <span class="download-card-copy"><strong>ComfyTV Photoshop 插件</strong><span>在 Photoshop 中连接 ComfyTV。</span></span>
+    <span class="download-arrow" aria-hidden="true">→</span>
+  </a>
+  <a class="download-card" href="/#jspace">
+    <span class="download-icon jspace-icon" aria-hidden="true">J</span>
+    <span class="download-card-copy"><strong>J Space</strong><span>安装团队资产管理客户端。</span></span>
+    <span class="download-arrow" aria-hidden="true">→</span>
+  </a>
+</section>
+<section id="comfytv-view" class="downloads" aria-labelledby="comfytv-title" hidden>
+  <a class="download-back" href="/#downloads">← 返回软件下载</a>
+  <div class="download-hero"><span class="comfytv-icon" aria-hidden="true"></span><div><h2 id="comfytv-title" tabindex="-1">ComfyTV 插件</h2><p id="comfytv-release" data-release role="status">正在读取团队稳定版…</p></div></div>
+  <div class="download-options">
+    <div class="download-panel">
+      <h3>Windows 安装助手</h3>
+      <p>在运行 ComfyUI 的电脑上运行下载的 <code>ComfyTVSetup.exe</code>，选择要管理的 ComfyUI 实例。</p>
+      <a id="comfytv-installer" class="download-button" download="ComfyTVSetup.exe" data-installer-download hidden>下载 ComfyTVSetup.exe</a>
+    </div>
+    <div class="download-panel">
+      <h3>手动安装</h3>
+      <p>关闭 ComfyUI，把插件 ZIP 的内容解压到 <code>custom_nodes/ComfyTV</code>，确认这一层有 <code>__init__.py</code> 后启动 ComfyUI。</p>
+      <a id="comfytv-zip" class="download-button secondary" data-package hidden>下载插件 ZIP</a>
+    </div>
+  </div>
+  <div class="migration-note"><h3>从 Git 版迁移</h3><p>已安装 1.16.1 的同事在安装助手里点「接入团队更新」。重启 ComfyUI 后，在「设置 → ComfyTV 更新」安装团队稳定版。</p></div>
+</section>
+<section id="photoshop-view" class="downloads" aria-labelledby="photoshop-title" hidden>
+  <a class="download-back" href="/#downloads">← 返回软件下载</a>
+  <div class="download-hero"><span class="download-icon photoshop-icon" aria-hidden="true">Ps</span><div><h2 id="photoshop-title" tabindex="-1">ComfyTV Photoshop 插件</h2><p data-release role="status">正在查询团队仓…</p></div></div>
+  <div class="download-panel">
+    <h3>Windows 64 位安装程序</h3>
+    <p>关闭 Photoshop，下载后运行安装程序，再打开 Photoshop。</p>
+    <button class="download-button" type="button" data-exe hidden>下载 EXE</button>
+    <a class="download-button secondary" data-package hidden>下载 ZIP</a>
+    <p class="download-status" data-download-status role="status" hidden></p>
+  </div>
+</section>
+<section id="jspace-view" class="downloads" aria-labelledby="jspace-title" hidden>
+  <a class="download-back" href="/#downloads">← 返回软件下载</a>
+  <div class="download-hero"><span class="download-icon jspace-icon" aria-hidden="true">J</span><div><h2 id="jspace-title" tabindex="-1">J Space</h2><p data-release role="status">正在查询团队仓…</p></div></div>
+  <div class="download-panel">
+    <h3>Windows 64 位安装程序</h3>
+    <p>下载后运行 <code>JSpaceSetup.exe</code>。</p>
+    <button class="download-button" type="button" data-exe hidden>下载 EXE</button>
+    <a class="download-button secondary" data-package hidden>下载 ZIP</a>
+    <p class="download-status" data-download-status role="status" hidden></p>
+  </div>
+</section>
+</main>
+<footer>只在可信内网使用。发布端口与管理员密钥由服务器维护者管理。</footer><script src="/app.js" defer></script></body></html>

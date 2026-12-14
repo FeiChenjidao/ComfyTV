@@ -81,6 +81,7 @@
       @pointermove.stop
       @pointerup.stop
       @wheel.stop
+      @keydown.stop
     >
       <header class="ctv:flex ctv:shrink-0 ctv:items-center ctv:gap-1 ctv:border-b ctv:border-white/10 ctv:px-2 ctv:py-1.5">
         <IconBox class="ctv:size-3.5 ctv:text-[#b8ef45]" />
@@ -182,15 +183,21 @@
             <div class="ctv:mb-1.5 ctv:text-2xs ctv:font-medium ctv:text-white/65">
               {{ $t('modelPreview.lightingTitle') }}
             </div>
-            <div class="ctv:grid ctv:grid-cols-4 ctv:gap-1">
+            <div class="ctv:grid ctv:grid-cols-5 ctv:gap-1">
               <button
                 v-for="mode in lightings"
                 :key="mode"
                 type="button"
                 :class="segmentClass(lighting === mode)"
+                :aria-pressed="lighting === mode"
                 @click.stop="emit('update:lighting', mode)"
               >{{ $t(`modelPreview.lighting.${mode}`) }}</button>
             </div>
+            <ModelPreviewCustomLights
+              v-if="lighting === 'custom'"
+              :lights="customLights"
+              @update:lights="emit('update:custom-lights', $event)"
+            />
           </section>
 
           <section>
@@ -269,7 +276,8 @@ import {
   type PreviewPbrKey,
   type PreviewPbrState,
 } from './modelPreviewTypes'
-import { PREVIEW_LIGHTINGS, type PreviewLighting } from '@/widgets/three/previewShading'
+import ModelPreviewCustomLights from './ModelPreviewCustomLights.vue'
+import { PREVIEW_LIGHTING_MODES, type CustomPreviewLight, type PreviewLighting } from '@/widgets/three/previewShading'
 import type { MaterialMapKey } from '@/widgets/material/types'
 import type { NormalPreviewMode, ViewChannel } from '@/widgets/three/channelShading'
 
@@ -278,6 +286,7 @@ const props = defineProps<{
   normalMode: NormalPreviewMode
   hasNormalMap: boolean
   lighting: PreviewLighting
+  customLights: CustomPreviewLight[]
   pbr: PreviewPbrState
   mapSlots: PreviewMapSlot[]
   stats: ModelViewerStats
@@ -289,6 +298,7 @@ const emit = defineEmits<{
   (e: 'update:channel', value: ViewChannel): void
   (e: 'update:normal-mode', value: NormalPreviewMode): void
   (e: 'update:lighting', value: PreviewLighting): void
+  (e: 'update:custom-lights', lights: CustomPreviewLight[]): void
   (e: 'update:pbr', key: PreviewPbrKey, value: number): void
   (e: 'reset-pbr'): void
   (e: 'map-file', key: MaterialMapKey, file: File): void
@@ -299,7 +309,7 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
-const lightings = PREVIEW_LIGHTINGS
+const lightings = PREVIEW_LIGHTING_MODES
 const pbrRanges = PREVIEW_PBR_RANGES
 const pbrKeys = Object.keys(PREVIEW_PBR_RANGES) as PreviewPbrKey[]
 const channelItems: { key: ViewChannel; icon: Component }[] = [

@@ -1,3 +1,4 @@
+import asyncio
 import json
 import logging
 import time
@@ -143,7 +144,19 @@ async def _invoke_runner(
         )
 
     merged_options = _merge_custom_params(kind, custom_params, options, option_defaults)
-    runner = _route_server(runner, merged_options.pop('__server', None))
+    painter_edit = None
+    use_generated_alpha = False
+    if kind in ('erase', 'inpaint'):
+        from ....runners._painter_edit import PAINTER_EDIT_RUNNERS, has_transparency, load_painter_edit
+        if runner.id in PAINTER_EDIT_RUNNERS:
+            if kind == 'inpaint' and not str(main_prompt or '').strip():
+                raise StageError("Describe the change you want in the painted area before running.")
+            images = (upstream or {}).get('images') or ['']
+            painter_edit = await asyncio.to_thread(load_painter_edit, images[0], merged_options.get('mask_data'))
+            if kind == 'inpaint' and has_transparency(painter_edit[0]):
+                use_generated_alpha = True
+                merged_options['background'] = 'transparent'
+    server_id = merged_options.pop('__server', None)
     set_last_provenance(build_provenance(
         label=label, main_prompt=main_prompt, options=merged_options))
 
@@ -154,6 +167,12 @@ async def _invoke_runner(
     }
     if main_prompt is not None:
         ctx_kwargs['main_prompt'] = main_prompt
+    if use_generated_alpha:
+        ctx_kwargs['main_prompt'] += (
+            "\n\nReturn a transparent PNG with a real alpha channel. Render the edited "
+            "asset's new silhouette and semitransparent details in the alpha channel. "
+            "Leave empty space transparent. Do not draw a matte, checkerboard, or brush outline."
+        )
     if progress is not None:
         ctx_kwargs['progress'] = progress
 
@@ -162,7 +181,19 @@ async def _invoke_runner(
     reset_invoke_duration()
     started = time.perf_counter()
     try:
-        payload = await runner.invoke(ctx)
+        payload = None
+        if kind == 'erase' and painter_edit is not None:
+            from ....runners._painter_edit import erase_transparent_edge
+            payload = await asyncio.to_thread(erase_transparent_edge, *painter_edit)
+        if payload is None:
+            runner = _route_server(runner, server_id)
+            payload = await runner.invoke(ctx)
+            if payload and painter_edit is not None:
+                from ....runners._painter_edit import confine_painter_output
+                payload = await asyncio.to_thread(
+                    confine_painter_output, payload, *painter_edit,
+                    use_generated_alpha=use_generated_alpha,
+                )
     except NotImplementedError as e:
         raise StageNotImplemented(
             f"stage {kind} not implemented yet: {e}"

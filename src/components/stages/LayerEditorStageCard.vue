@@ -2,7 +2,7 @@
   <div
     v-if="isCanvasStage && !fullscreen"
     data-testid="canvas-output-preview"
-    class="ctv:group ctv:relative ctv:size-full ctv:min-h-[260px] ctv:overflow-hidden ctv:rounded-md ctv:border ctv:border-border-subtle ctv:bg-black ctv:cursor-zoom-in ctv:select-none"
+    class="canvas-output-preview ctv:group ctv:relative ctv:size-full ctv:min-h-[260px] ctv:overflow-hidden ctv:rounded-md ctv:border ctv:border-border-subtle ctv:cursor-zoom-in ctv:select-none"
     role="button"
     tabindex="0"
     :title="$t('canvas.openHint')"
@@ -251,3 +251,10 @@ const iconToolBtnClass =
   'ctv:bg-transparent ctv:text-muted-foreground ctv:cursor-pointer ctv:transition-colors ' +
   'ctv:hover:bg-secondary-background ctv:hover:text-base-foreground'
 </script>
+
+<style scoped>
+.canvas-output-preview {
+  background: var(--v2-checker, #1d1d22 repeating-conic-gradient(#25252b 0% 25%, #1d1d22 0% 50%));
+  background-size: 18px 18px;
+}
+</style>

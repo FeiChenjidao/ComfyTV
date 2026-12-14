@@ -39,13 +39,18 @@
       @click.stop="a.onClick()"
       v-html="a.icon"
     />
-    <div v-if="(!gptImageOptions || imagePanelMode === 'nanobanana') && (autoHas('aspect_ratio') || autoHas('resolution') || autoHas('batch_size'))" class="v2-fsel__item">
+    <div v-if="(!gptImageOptions || imagePanelMode === 'nanobanana' || imagePanelMode === 'nanobanana3') && (autoHas('aspect_ratio') || autoHas('resolution') || autoHas('batch_size'))" class="v2-fsel__item">
       <GenOptionsV2
         :ratio="autoHas('aspect_ratio') ? sv('aspect_ratio') : null"
         :ratio-options="optionsOf('aspect_ratio')"
         :resolution="autoHas('resolution') ? sv('resolution') : null"
         :resolution-options="optionsOf('resolution')"
         :batch="autoHas('batch_size') ? (sv('batch_size') || '1') : null"
+        :nano-banana3="imagePanelMode === 'nanobanana3'"
+        :width="Number(customValue('width', 1536))"
+        :height="Number(customValue('height', 1024))"
+        :background="String(customValue('background', 'auto'))"
+        :thinking-level="String(customValue('thinking_level', 'MEDIUM'))"
         @update="(name, v) => writeVal(name, v)"
       />
     </div>
@@ -103,6 +108,7 @@ import { comboOptionsVersion, lastFavoriteOption } from '@/composables/stages/wo
 import type { LGraphNode } from '@/lib/comfyApp'
 import { useWidgetValues } from '@/v2/useWidgetValues'
 import { fetchWorkflowConfig } from '@/api'
+import { parseParamItems, serializeParamItems } from '@/composables/stages/useCustomParams'
 
 const AUTO_NAMES = ['workflow', 'aspect_ratio', 'resolution', 'batch_size']
 
@@ -122,7 +128,7 @@ const { values, widgetOf, write } = useWidgetValues(
   [...new Set([...AUTO_NAMES, 'custom_params', ...nodeWidgetNames, ...(props.extra ?? []).map(x => x.name)])],
 )
 
-const imagePanelMode = ref<'nanobanana' | 'gpt' | 'seedream'>('nanobanana')
+const imagePanelMode = ref<'nanobanana' | 'nanobanana3' | 'gpt' | 'seedream'>('nanobanana')
 const boundOnlyFields = ref<Set<string> | null>(null)
 const remoteProvider = ref('')
 let panelRequest = 0
@@ -138,7 +144,7 @@ watch(() => String(values.workflow ?? ''), async (label) => {
     const config = await fetchWorkflowConfig(props.linkKind ?? 'image', label)
     if (request === panelRequest) {
       const panel = String(config.meta?.image_panel ?? '')
-      imagePanelMode.value = panel === 'gpt' || panel === 'seedream' ? panel : 'nanobanana'
+      imagePanelMode.value = panel === 'gpt' || panel === 'seedream' || panel === 'nanobanana3' ? panel : 'nanobanana'
       remoteProvider.value = String(config.meta?.remote_provider ?? '')
       boundOnlyFields.value = config.meta?.bound_only_params === true
         ? new Set(config.exposed_widgets.map(widget => String(widget.widget_name)))
@@ -154,6 +160,7 @@ watch(() => String(values.workflow ?? ''), async (label) => {
 }, { immediate: true })
 
 function autoHas(name: string): boolean {
+  if (imagePanelMode.value === 'nanobanana3' && (name === 'resolution' || name === 'aspect_ratio')) return true
   if (!has(name)) return false
   if (
     String(values.workflow ?? '') === 'Seedance 2.5 Official'
@@ -164,6 +171,10 @@ function autoHas(name: string): boolean {
 }
 
 function sv(name: string): string {
+  if (imagePanelMode.value === 'nanobanana3' && !has(name)) {
+    if (name === 'resolution') return String(customValue(name, '2K'))
+    if (name === 'aspect_ratio') return String(customValue(name, 'auto'))
+  }
   const v = values[name]
   return v == null ? '' : String(v)
 }
@@ -171,6 +182,10 @@ function sv(name: string): string {
 function optionsOf(name: string): string[] {
   void comboOptionsVersion.value
   const vals = widgetOf(name)?.options?.values
+  if (!Array.isArray(vals) && imagePanelMode.value === 'nanobanana3') {
+    if (name === 'resolution') return ['1K', '2K', '4K', '8K', 'custom']
+    if (name === 'aspect_ratio') return ['auto', '1:1', '2:3', '3:2', '3:4', '4:3', '4:5', '5:4', '9:16', '16:9', '21:9', '1:4', '4:1', '1:8', '8:1']
+  }
   return Array.isArray(vals) ? vals.map(String) : []
 }
 
@@ -217,7 +232,22 @@ function isNumberWidget(name: string): boolean {
 }
 
 function writeVal(name: string, v: string | number) {
+  if (imagePanelMode.value === 'nanobanana3' && (['width', 'height', 'background', 'thinking_level'].includes(name)
+    || (!has(name) && ['resolution', 'aspect_ratio'].includes(name)))) {
+    const items = parseParamItems(String(values.custom_params ?? '{}'))
+    const current = items.find(item => item.key === name || item.key.split('.').pop() === name)
+    const value = name === 'width' || name === 'height' ? Number(v) : v
+    if (current) current.value = value
+    else items.push({ key: name, value })
+    write('custom_params', serializeParamItems(items))
+    return
+  }
   write(name, name === 'batch_size' || isNumberWidget(name) ? Number(v) : v)
+}
+
+function customValue(name: string, fallback: string | number): unknown {
+  return parseParamItems(String(values.custom_params ?? '{}'))
+    .find(item => item.key === name || item.key.split('.').pop() === name)?.value ?? fallback
 }
 
 function onLinkWorkflow() {

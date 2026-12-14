@@ -21,6 +21,7 @@ from . import fx_preview  # noqa: F401
 from . import expression_eval  # noqa: F401
 from . import score_editor  # noqa: F401
 from . import proxies    # noqa: F401
+from . import painter_editor  # noqa: F401
 from . import thumbs     # noqa: F401
 from . import model_export  # noqa: F401
 from . import media_info  # noqa: F401
@@ -41,6 +42,7 @@ from . import blender    # noqa: F401
 from . import llm        # noqa: F401
 from . import prompt_beautify  # noqa: F401
 from . import native_workflow_git  # noqa: F401
+from . import native_workflow_space  # noqa: F401
 from . import ignis  # noqa: F401
 from . import plugin_update  # noqa: F401
 from . import view_patch  # noqa: F401

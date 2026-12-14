@@ -13,6 +13,7 @@ function renderControls(overrides: Record<string, unknown> = {}) {
       normalMode: 'geometry',
       hasNormalMap: false,
       lighting: 'default',
+      customLights: [],
       pbr: { ...DEFAULT_PREVIEW_PBR },
       mapSlots: MATERIAL_MAP_KEYS.map((key) => ({
         key,

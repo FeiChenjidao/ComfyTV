@@ -10,10 +10,13 @@ from uuid import uuid4
 
 WORKFLOW_ALIASES = {
     "ComfyTV.ImageStage": {
-        "NanoBanana2": "NanoBanana 2.1",
+        "NanoBanana2": "NanoBanana 3",
+        "NanoBanana 2.1": "NanoBanana 3",
         "GPT_Image_2.5": "GPT_Image_2.6",
     },
     "ComfyTV.Model3DStage": {"Meshy": "Meshy Multi"},
+    "ComfyTV.EraseStage": {"LaMa Erase": "Online GPT Erase"},
+    "ComfyTV.InpaintStage": {"Nanobanana 局部重绘": "NanoBanana 3 局部重绘"},
     "ComfyTV.LayerSeparationStage": {"Seedream5.0Pro 图层分离": "Seedream5.5 图层分离"},
 }
 _CONTROLS = {"fixed", "increment", "decrement", "randomize"}
@@ -71,6 +74,9 @@ def prepare_template_graph(graph: dict, schemas: dict, *, new_instance: bool = F
             properties["comfytv_stage_uid_at"] = claimed_at
         values = node.get("widgets_values")
         named = node.get("widgets_values_named")
+        aliases = WORKFLOW_ALIASES.get(cls, {})
+        if isinstance(named, dict) and isinstance(named.get("workflow"), str):
+            named["workflow"] = aliases.get(named["workflow"], named["workflow"])
         if not isinstance(values, list) or not values:
             continue
 
@@ -87,10 +93,8 @@ def prepare_template_graph(graph: dict, schemas: dict, *, new_instance: bool = F
                 if is_custom:
                     values[28:28] = [1, "", True]
 
-        if cls in WORKFLOW_ALIASES and len(values) > 3 and isinstance(values[3], str):
-            values[3] = WORKFLOW_ALIASES[cls].get(values[3], values[3])
-            if isinstance(named, dict) and isinstance(named.get("workflow"), str):
-                named["workflow"] = WORKFLOW_ALIASES[cls].get(named["workflow"], named["workflow"])
+        if aliases and len(values) > 3 and isinstance(values[3], str):
+            values[3] = aliases.get(values[3], values[3])
 
         names = _widget_names(schemas.get(cls, {}), values)
         for index, name in enumerate(names):

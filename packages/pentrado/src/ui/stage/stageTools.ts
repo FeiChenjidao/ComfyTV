@@ -17,6 +17,7 @@ export function createStageTools(ctx: StageCtx) {
     editor.setBrush({
       size: brushSize.value, hardness: brushHardness.value, opacity: brushOpacity.value,
       flow: 1, color: brushColor.value, bgColor: backgroundColor.value, spacing: 0.1,
+      dynamics: tool.value === 'smudge' ? { opacity: true } : undefined,
       symmetry: symmetryMode.value === 'none'
         ? undefined
         : { mode: symmetryMode.value, sectors: symmetrySectors.value, cx: d.width / 2, cy: d.height / 2 },

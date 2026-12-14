@@ -10,7 +10,7 @@ _mirrors: dict[str, dict] = {}
 
 
 def _stage_key(stage: dict) -> str:
-    uid = str(stage.get("uid") or "")
+    uid = str(stage.get("output_uid") or stage.get("uid") or "")
     return uid or f"node:{stage.get('graph_node_id')}"
 
 

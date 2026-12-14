@@ -1,0 +1,4 @@
+修复阻断生成的最新版 ComfyUI 进度接口异常。移除旧的线程进度补丁，使用 ComfyUI 原生按任务隔离的进度注册、客户端路由与清理。
+适配最新版 PromptExecutor 返回的 PromptRun，修复页面运行、嵌套工作流和 agent 运行读取结果及错误的路径。
+内置 NanoBanana 生图和局部重绘升级为官方 Nano Banana 3，支持新版分辨率、背景和思考强度，保留返回的全部图片。既有 NanoBanana 工作流入口自动迁移。
+本版本只支持最新版 ComfyUI。安装更新后必须重启 ComfyUI，刷新网页。

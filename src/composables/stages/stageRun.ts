@@ -2,12 +2,13 @@ import { cancelRemoteJob, cancelStageRun, remoteRun, startStageRun } from '@/api
 import { isAutoPickerEnabled } from '@/composables/stages/autoPicker'
 import { shouldApplyExternalRun } from '@/composables/stages/externalStageRun'
 import { outputHasLinks, spawnConsumingNode } from '@/composables/stages/spawnFollowUp'
-import { stageInstanceKey } from '@/composables/stages/stageIdentity'
+import { stageInstanceKey, stageOutputUid } from '@/composables/stages/stageIdentity'
 import { mergeModelOutputIntoPool } from '@/composables/stages/modelPool'
 import { buildRunPrompt } from '@/composables/stages/stagePromptBuild'
 import { useRemotePreflight } from '@/composables/stages/useRemotePreflight'
 import { cancelPrompt, promptInQueue } from '@/composables/stages/queueControl'
 import { getStageMeta } from '@/composables/stages/stageMeta'
+import { migrateWorkflowLabel } from '@/composables/stages/workflowLabelAliases'
 import { t } from '@/i18n'
 import { app } from '@/lib/comfyApp'
 import { useExecutionStore } from '@/stores/executionStore'
@@ -49,6 +50,7 @@ export function createStageRun(opts: {
   }
 
   const preRunHooks: Array<() => unknown> = []
+  let preparingRun = false
   const registerPreRun = (fn: () => unknown) => {
     preRunHooks.push(fn)
     return () => {
@@ -58,13 +60,14 @@ export function createStageRun(opts: {
   }
 
   const onRunRequest = async () => {
-    if (state.running) return
+    if (state.running || preparingRun) return
     if (variant === 'loader') return
+    const workflowKind = getStageMeta(node.comfyClass)?.workflow_kind ?? kind
+    migrateWorkflowLabel(node, workflowKind)
     const wfWidget = node.widgets?.find((w: any) => w.name === 'workflow')
     const wfOptions = wfWidget?.options?.values
     if (wfWidget && Array.isArray(wfOptions) && wfOptions.length === 0) {
-      const wfKind = getStageMeta(node.comfyClass)?.workflow_kind ?? kind
-      const message = t('stage.noWorkflowInstalled', { kind: wfKind })
+      const message = t('stage.noWorkflowInstalled', { kind: workflowKind })
       store.applyExecutionError(state, { message, type: 'no_workflow' })
       ;(app as any)?.extensionManager?.toast?.add?.({
         severity: 'warn', summary: message, life: 6000,
@@ -80,12 +83,16 @@ export function createStageRun(opts: {
       })
       return
     }
-    for (const fn of [...preRunHooks]) {
-      try {
-        await fn()
-      } catch (e) {
-        console.warn('[ComfyTV] pre-run hook failed, running anyway:', e)
-      }
+    preparingRun = true
+    try {
+      for (const fn of [...preRunHooks]) await fn()
+    } catch (e) {
+      const error = extractRunError(e, node.id)
+      store.applyExecutionError(state, error)
+      ;(app as any)?.extensionManager?.toast?.add?.({ severity: 'warn', summary: error.message, life: 5000 })
+      return
+    } finally {
+      preparingRun = false
     }
     refresh()
 
@@ -146,6 +153,7 @@ export function createStageRun(opts: {
         const resp = await remoteRun({
           server_id: remoteServerId,
           prompt: pm.output,
+          workflow: pm.workflow,
           target_node_id: targetId,
           project_id: pid,
           stage_uid: stageInstanceKey(node),
@@ -327,6 +335,7 @@ export function createStageRun(opts: {
     if (!shouldApplyExternalRun(d, {
       nodeId: node.id,
       projectId: currentProject,
+      stageUid: stageOutputUid(node),
       runPromptId: state.runPromptId ?? null,
       running: state.running,
       runStageRunId: state.runStageRunId ?? null,
@@ -385,6 +394,7 @@ export function createStageRun(opts: {
   const nodeRunHandlers = {
     getNodeId: () => String(node.id),
     getStageUid: () => stageInstanceKey(node),
+    getOutputUid: () => stageOutputUid(node),
     onProgress,
     onProgressText,
     onError: onExecError,

@@ -23,7 +23,6 @@ async def _make_client(monkeypatch, *, executor_factory=None):
     )
     if executor_factory is not None:
         monkeypatch.setattr(execution, "PromptExecutor", executor_factory, raising=False)
-    monkeypatch.setattr(agent_runs, "install_progress_isolation", lambda: None)
 
     agent_runs.AGENT_RUNS.clear()
     app = web.Application()
@@ -50,17 +49,16 @@ class _FakeExecutor:
 
     def __init__(self, server, **kwargs):
         self.server = server
-        self.success = True
-        self.history_result = {}
         self.calls = []
         _FakeExecutor.instances.append(self)
 
     def execute(self, prompt, prompt_id, extra_data, execute_outputs):
         self.calls.append((prompt, prompt_id, extra_data, execute_outputs))
-        self.history_result = {
+        history_result = {
             "outputs": {"7": {"output": ["/view?filename=a.png&type=output"]}},
             "meta": {"7": {"node_id": "7"}},
         }
+        return types.SimpleNamespace(success=True, status_messages=[], history_result=history_result)
 
 
 def test_agent_prompt_runs_a_stage_and_reports_history(monkeypatch):
@@ -162,12 +160,12 @@ def test_agent_history_unknown_id_is_empty(monkeypatch):
 def test_agent_run_records_a_failure(monkeypatch):
     class FailingExecutor(_FakeExecutor):
         def execute(self, prompt, prompt_id, extra_data, execute_outputs):
-            self.success = False
-            self.status_messages = [("execution_error", {
+            messages = [("execution_error", {
                 "exception_message": "Unauthorized: Please login first",
                 "exception_type": "ApiError",
                 "traceback": ["tb\n"],
             })]
+            return types.SimpleNamespace(success=False, status_messages=messages, history_result={})
 
     async def run():
         _FakeExecutor.instances.clear()

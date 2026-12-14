@@ -91,6 +91,7 @@ vi.mock('@/widgets/three/RendererView', () => {
 
 import ModelPreview from './ModelPreview.vue'
 import ModelPreviewControls from './ModelPreviewControls.vue'
+import { MODEL_PREVIEW_LIGHTING_PROPERTY } from './modelPreviewTypes'
 
 class MockSplatMesh extends THREE.Object3D {
   static instances: MockSplatMesh[] = []
@@ -258,6 +259,41 @@ describe('ModelPreview', () => {
       expect(renderScene).toHaveBeenCalledTimes(1)
     } finally {
       unmount()
+    }
+  })
+
+  it('renders saved custom lights and stores edits in the node properties', async () => {
+    const original = { rotation: [20, 30, 40], color: '#ff8844', intensity: 2 }
+    const node = markRaw({
+      selected: true,
+      properties: { [MODEL_PREVIEW_LIGHTING_PROPERTY]: { mode: 'custom', lights: [original] } },
+      graph: { change: vi.fn() },
+    } as unknown as LGraphNode)
+    const wrapper = mount(ModelPreview, {
+      props: { src: '/view?filename=model.glb', controls: true, node },
+      global: { plugins: [makeI18n()], stubs: { ModelPreviewControls: true } },
+    })
+    try {
+      await flushPromises()
+      const controls = wrapper.getComponent(ModelPreviewControls)
+      expect(controls.props('lighting')).toBe('custom')
+      expect(controls.props('customLights')).toEqual([original])
+
+      const updated = { rotation: [0, 0, 90], color: '#4488ff', intensity: 3 }
+      controls.vm.$emit('update:custom-lights', [updated])
+      expect(node.properties[MODEL_PREVIEW_LIGHTING_PROPERTY]).toEqual({ mode: 'custom', lights: [updated] })
+      expect(node.graph?.change).toHaveBeenCalled()
+
+      wrapper.vm.captureCanvas(32, 32)
+      const [scene] = h.viewInstances[0].renderToCanvas.mock.lastCall as [THREE.Scene]
+      const lights = scene.children.filter((object): object is THREE.Light => object instanceof THREE.Light)
+      expect(lights).toHaveLength(1)
+      expect(lights[0]).toBeInstanceOf(THREE.DirectionalLight)
+      expect(lights[0].position.toArray()).toEqual([expect.closeTo(-5), expect.closeTo(3), expect.closeTo(4)])
+      expect(lights[0].color.getHexString()).toBe('4488ff')
+      expect(lights[0].intensity).toBe(3)
+    } finally {
+      wrapper.unmount()
     }
   })
 

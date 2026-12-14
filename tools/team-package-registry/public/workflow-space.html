@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ComfyTV 工作流空间</title><link rel="stylesheet" href="/workflow-space.css"></head>
+<body>
+  <header><a class="brand" href="/workflows"><span class="mark">W</span><span>COMFYTV <strong>工作流空间</strong></span></a><nav class="page-tabs" aria-label="发布空间"><a href="/">软件包</a><a href="/#downloads">软件下载</a><a href="/workflows" aria-current="page">工作流</a></nav><div class="session-actions"><span id="identity" hidden></span><button id="logout" hidden>退出登录</button></div></header>
+  <main>
+    <section class="intro"><span class="eyebrow">CREATE · SHARE · BUILD TOGETHER</span><h1>把好用的工作流<br>分享给团队。</h1><p>每个人都能发布，更新有记录，旧版本随时可下载。</p><div class="intro-footer"><span class="status-dot"></span><span id="connection" role="status">正在连接团队服务器…</span></div></section>
+    <div class="workspace">
+      <section class="library" aria-labelledby="library-title"><div class="section-heading"><div><span class="eyebrow">TEAM LIBRARY</span><h2 id="library-title">团队工作流 <span id="count">0</span></h2></div><button id="refresh">刷新</button></div><label class="search-label"><span>搜索工作流</span><input id="search" type="search" placeholder="按名称、发布人或说明搜索" autocomplete="off"></label><p id="library-status" class="message" role="status" aria-live="polite"></p><div id="workflows" class="cards"></div></section>
+      <aside>
+        <section class="panel" id="account-panel"><span class="eyebrow">YOUR WORKSPACE</span><h2>登录后即可发布</h2><p class="muted">每位同事使用自己的账号，无需管理员密钥。</p><div class="tabs" role="group" aria-label="账号操作"><button type="button" id="login-tab" aria-pressed="true">登录</button><button type="button" id="register-tab" aria-pressed="false">注册账号</button></div>
+          <form id="account-form"><label>账号<input name="username" required minlength="3" maxlength="32" pattern="[a-zA-Z0-9][a-zA-Z0-9._-]{2,31}" autocomplete="username" placeholder="例如 chen.wei"></label><label id="display-label" hidden>显示名称<input name="displayName" maxlength="60" autocomplete="nickname" placeholder="同事如何称呼你"></label><label>密码<input id="password" name="password" type="password" required maxlength="128" autocomplete="current-password" placeholder="请输入密码"></label><p id="password-hint" class="muted small" hidden>至少 12 个字符，请使用独立密码。注册后团队内即可看到你的显示名称。</p><button id="account-submit" class="primary" type="submit">登录</button><p id="account-status" class="message" role="status" aria-live="polite"></p></form>
+        </section>
+        <section class="panel" id="publish-panel" hidden><span class="eyebrow">SHARE WITH THE TEAM</span><h2>发布工作流</h2><p class="muted">发布新模板，或为现有模板提交新版本。</p><form id="publish-form"><label>发布目标<select id="target" name="target"><option value="">创建新工作流</option></select></label><p id="base-version" class="small muted"></p><label>工作流名称<input name="name" required maxlength="160" placeholder="例如：产品白底图 · 高清修复"></label><label class="file-drop">工作流文件<input id="workflow-file" type="file" accept=".json,.zip" required><span>GUI 格式 JSON，或含素材的 ZIP</span><small id="upload-limit">JSON 最大 16 MB</small></label><label>更新说明<textarea name="notes" rows="3" maxlength="2000" placeholder="用途、所需模型与节点，或本次修改内容"></textarea></label><p class="small muted">发布前请检查密钥和个人信息。其他同事也可发布此模板的新版本；已发布版本保留，不能覆盖。</p><button class="primary" id="publish-submit" type="submit">发布到团队</button><p id="publish-status" class="message" role="status" aria-live="polite"></p></form></section>
+        <section class="note"><h3>分享的是模板，保留你的创作</h3><p>下载后导入 ComfyUI 使用。JSON 不包含素材；带素材的工作流请下载完整 ZIP。模型和自定义节点需要另行安装。</p><p>这是独立的内网发布空间；ComfyTV 内的 Git 模板同步尚未切换到这里。</p></section>
+      </aside>
+    </div>
+  </main>
+  <footer>COMFYTV TEAM WORKFLOWS <span>仅用于受信任的团队内网 · 账号会话最长 12 小时</span></footer>
+  <script src="/workflow-space.js" defer></script>
+</body></html>

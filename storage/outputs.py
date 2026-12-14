@@ -61,19 +61,20 @@ def persist_output(
         s.commit()
         new_id = out.id
         if stage_node_id is not None:
-            from sqlalchemy import select
-            keepers = select(Output.id).where(
+            stage_scope = (
                 Output.project_id == pid,
                 Output.stage_node_id == str(stage_node_id),
-            ).order_by(Output.id.desc()).limit(OUTPUT_RETENTION_PER_STAGE)
+                Output.stage_uid == out.stage_uid,
+            )
+            keepers = (select(Output.id).where(*stage_scope)
+                       .order_by(Output.id.desc()).limit(OUTPUT_RETENTION_PER_STAGE))
             referenced_parents = (
                 select(Output.parent_output_id)
                 .where(Output.parent_output_id.isnot(None))
                 .distinct()
             )
             s.query(Output).filter(
-                Output.project_id == pid,
-                Output.stage_node_id == str(stage_node_id),
+                *stage_scope,
                 Output.id.notin_(keepers),
                 Output.id.notin_(referenced_parents),
             ).delete(synchronize_session=False)
@@ -159,12 +160,15 @@ def set_output_stage_uid(output_id: int, stage_uid: str) -> Optional[dict]:
     if not stage_uid:
         return None
     with db.get_session() as s:
-        out = s.get(Output, int(output_id))
-        if out is None:
+        oid = int(output_id)
+        updated = s.query(Output).filter(
+            Output.id == oid,
+            (Output.stage_uid.is_(None) | (Output.stage_uid == stage_uid)),
+        ).update({Output.stage_uid: stage_uid}, synchronize_session=False)
+        if not updated:
             return None
-        out.stage_uid = str(stage_uid)
         s.commit()
-        return _output_to_dict(out)
+        return _output_to_dict(s.get(Output, oid))
 
 
 def adopt_outputs(

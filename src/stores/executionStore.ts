@@ -20,6 +20,7 @@ export interface NodeProgress {
 export interface NodeRunHandlers {
   getNodeId: () => string
   getStageUid?: () => string
+  getOutputUid?: () => string
   onProgress?: (detail: any) => void
   onProgressText?: (detail: any) => void
   onError?: (detail: any) => void
@@ -72,8 +73,10 @@ export const useExecutionStore = defineStore('comfytv-execution', () => {
     const uid = detail?.stage_uid != null ? String(detail.stage_uid) : ''
     if (uid) {
       for (const handler of nodeHandlers) {
-        if (handler.getStageUid?.() === uid) return handler
+        const handlerUid = detail.external ? handler.getOutputUid?.() : handler.getStageUid?.()
+        if (handlerUid === uid) return handler
       }
+      return undefined
     }
     return handlersForId(nodeId)
   }

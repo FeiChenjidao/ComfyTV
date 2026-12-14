@@ -43,7 +43,10 @@ class TestSeed:
         assert cfg["bindings"][0]["from"] == "option:seed"
 
     @pytest.mark.parametrize("kind, stem, old_label, new_label", [
-        ("image", "NanoBanana 2.1", "NanoBanana2", "NanoBanana 2.1"),
+        ("erase", "lama-erase", "LaMa Erase", "Online GPT Erase"),
+        ("image", "NanoBanana 2.1", "NanoBanana2", "NanoBanana 3"),
+        ("image", "NanoBanana 2.1", "NanoBanana 2.1", "NanoBanana 3"),
+        ("inpaint", "Nanobanana 局部重绘", "Nanobanana 局部重绘", "NanoBanana 3 局部重绘"),
         ("layer-separation", "Seedream5.0Pro 图层分离", "Seedream5.0Pro 图层分离", "Seedream5.5 图层分离"),
     ])
     def test_seed_migrates_renamed_shipped_workflow_label(

@@ -2,8 +2,49 @@ import asyncio
 import struct
 import types
 
+import pytest
 from aiohttp import web
 from aiohttp.test_utils import TestClient, TestServer
+
+
+@pytest.mark.parametrize("success", [True, False])
+@pytest.mark.parametrize("returns_result", [True, False])
+async def test_stage_run_reads_prompt_run_result(monkeypatch, success, returns_result):
+    import execution
+    from ComfyTV.api import stage_runs
+
+    calls, events = [], []
+    result = types.SimpleNamespace(
+        success=success,
+        history_result={"outputs": {"7": {"images": [{"filename": "one.png"}, {"filename": "two.png"}]}}},
+        status_messages=[("execution_error", {"exception_message": "native failure", "exception_type": "ValueError"})],
+    )
+
+    class Executor:
+        def __init__(self, server, **kwargs):
+            self.server = server
+
+        def execute(self, prompt, prompt_id, extra_data, execute_outputs):
+            calls.append((prompt_id, extra_data["client_id"], execute_outputs))
+            if returns_result:
+                return result
+            self.success = result.success
+            self.history_result = result.history_result
+            self.status_messages = result.status_messages
+
+    monkeypatch.setattr(execution, "PromptExecutor", Executor)
+    monkeypatch.setattr(stage_runs, "_send_run_event", lambda run, state, **data: events.append((state, data)))
+    run = stage_runs.StageRun("native-run", "7", "client-new")
+    stage_runs.ACTIVE_STAGE_RUNS[run.id] = run
+    await stage_runs._execute_stage_run(run, {"7": {}}, ["7"], {})
+    assert calls == [(run.id, "client-new", ["7"])]
+    assert run.id not in stage_runs.ACTIVE_STAGE_RUNS
+    assert events[0][0] == "running"
+    if success:
+        assert events[-1] == ("done", {"ui": result.history_result["outputs"]["7"]})
+    else:
+        assert events[-1][0] == "error"
+        assert events[-1][1]["error"] == "native failure"
 
 
 async def _make_client(monkeypatch):
@@ -105,6 +146,35 @@ def test_stage_run_rejects_non_comfytv_nodes(monkeypatch):
     asyncio.run(run())
 
 
+@pytest.mark.parametrize("saved_label,expected_status", [("LaMa Erase", 200), ("Unknown Erase", 400)])
+async def test_stage_run_validates_the_migrated_workflow_value(monkeypatch, saved_label, expected_status):
+    import execution
+    from ComfyTV.api import workflow_migration
+
+    test_client, stage_runs, gate = await _make_client(monkeypatch)
+    try:
+        validated = []
+        monkeypatch.setattr(workflow_migration, "RUNNER_REGISTRY", types.SimpleNamespace(
+            labels_for_kind=lambda kind: ["Online GPT Erase"] if kind == "erase" else [],
+        ))
+
+        async def validate_prompt(prompt_id, prompt, targets):
+            value = prompt["1"]["inputs"]["workflow"]
+            validated.append(value)
+            ok = value == "Online GPT Erase"
+            return ok, None if ok else {"type": "value_not_in_list"}, targets, {}
+
+        monkeypatch.setattr(execution, "validate_prompt", validate_prompt)
+        response = await test_client.post("/comfytv/stage_runs", json={
+            "prompt": {"1": {"class_type": "ComfyTV.EraseStage", "inputs": {"workflow": saved_label}}},
+            "target_node_id": "1",
+        })
+        assert response.status == expected_status
+        assert validated == ["Online GPT Erase" if expected_status == 200 else saved_label]
+    finally:
+        await _close_client(test_client, stage_runs, gate)
+
+
 def test_safe_extra_data_whitelists_auth_and_workflow():
     from ComfyTV.api.stage_runs import _safe_extra_data
 
@@ -122,7 +192,8 @@ def test_safe_extra_data_whitelists_auth_and_workflow():
     }
 
 
-def test_stage_run_server_rewrites_inner_progress(monkeypatch):
+@pytest.mark.parametrize("prompt_id", [None, b"", b"nested-prompt"])
+def test_stage_run_server_rewrites_inner_progress(monkeypatch, prompt_id):
     from ComfyTV.api import stage_runs
     import server as server_module
 
@@ -160,15 +231,31 @@ def test_stage_run_server_rewrites_inner_progress(monkeypatch):
     assert payload["job_id"] == "job-1"
     assert payload["stage_uid"] == "stage-uid-42"
 
-    text = "Waiting for server: 12s".encode("utf-8")
-    inner_node = b"280"
-    stage_server.send_sync(
-        text_event,
-        struct.pack(">I", len(inner_node)) + inner_node + text,
-    )
+    text = "Status: Waiting for server\nTime elapsed: 12s · 生成中"
+    inner_node = b"17"
+    raw = struct.pack(">I", len(inner_node)) + inner_node + text.encode("utf-8")
+    if prompt_id is not None:
+        def supports_feature(metadata, sid, key):
+            return metadata.get(sid, {}).get("feature_flags", {}).get(key) is True
+
+        monkeypatch.setattr(
+            server_module.PromptServer.instance,
+            "sockets_metadata",
+            {"source-client": {"feature_flags": {"supports_progress_text_metadata": True}}},
+            raising=False,
+        )
+        monkeypatch.setattr(
+            server_module,
+            "feature_flags",
+            types.SimpleNamespace(supports_feature=supports_feature),
+            raising=False,
+        )
+        raw = struct.pack(">I", len(prompt_id)) + prompt_id + raw
+
+    stage_server.send_sync(text_event, raw, "source-client")
     event, payload, sid = sent.pop(0)
     assert event == "progress_text"
     assert sid == "client-1"
     assert payload["nodeId"] == "42"
-    assert payload["text"] == text.decode("utf-8")
+    assert payload["text"] == text
     assert payload["stage_uid"] == "stage-uid-42"

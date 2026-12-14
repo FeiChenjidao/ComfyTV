@@ -29,11 +29,11 @@ from typing import Any
 
 from aiohttp import web
 
-from ..runners._nested_exec import last_execution_error, use_execution_server
+from ..runners._nested_exec import execute_prompt, last_execution_error, use_execution_server
 from ..runners.auth_extra import remember_credentials
-from ..runners.progress_isolation import install_progress_isolation
 from ._common import routes
 from .stage_runs import StageRun, StageRunServer, _is_stage_class, _safe_extra_data
+from .workflow_migration import migrate_prompt_workflow_labels
 
 _log = logging.getLogger(__name__)
 
@@ -166,7 +166,6 @@ def _stage_run_of(run: AgentRun) -> StageRun:
 async def _execute_run(run: AgentRun) -> None:
     from execution import CacheType, PromptExecutor
 
-    install_progress_isolation()
     server = StageRunServer(_stage_run_of(run))
     executor = PromptExecutor(
         server,
@@ -174,13 +173,14 @@ async def _execute_run(run: AgentRun) -> None:
         cache_args={"lru": 0, "ram": 0, "ram_inactive": 0},
     )
 
-    def execute() -> None:
+    def execute():
         global _EXECUTING_AGENT
         with _RUNS_LOCK:
             _EXECUTING_AGENT = run.id
         try:
             with use_execution_server(server):
-                executor.execute(
+                return execute_prompt(
+                    executor,
                     run.prompt,
                     run.id,
                     extra_data={**run.extra_data, "client_id": run.client_id},
@@ -192,7 +192,7 @@ async def _execute_run(run: AgentRun) -> None:
                     _EXECUTING_AGENT = None
 
     try:
-        await asyncio.to_thread(execute)
+        execution_result = await asyncio.to_thread(execute)
     except Exception as exc:  # noqa: BLE001 - reported through the run record
         run.status = "cancelled" if run.cancelled else "error"
         run.error = str(exc)
@@ -204,17 +204,17 @@ async def _execute_run(run: AgentRun) -> None:
     # A cancel that lands after the graph already finished must not rewrite a
     # successful result. Only an interrupt that actually stopped the executor
     # counts as cancelled.
-    if run.cancelled and not executor.success:
+    if run.cancelled and not execution_result.success:
         run.status = "cancelled"
-    elif executor.success:
+    elif execution_result.success:
         run.status = "success"
     else:
-        detail = last_execution_error(executor) or {}
+        detail = last_execution_error(execution_result) or {}
         run.status = "error"
         run.error = str(detail.get("exception_message") or "execution failed")
         trace = detail.get("traceback")
         run.traceback = "".join(trace) if isinstance(trace, list) else str(trace or "")
-    result = executor.history_result or {}
+    result = execution_result.history_result or {}
     run.outputs = result.get("outputs", {}) or {}
     run.meta = result.get("meta", {}) or {}
     run.finished_at_ms = _now_ms()
@@ -261,6 +261,7 @@ async def start_agent_prompt(request: web.Request) -> web.Response:
     from execution import validate_prompt
 
     PromptServer.instance.node_replace_manager.apply_replacements(prompt)
+    migrate_prompt_workflow_labels(prompt)
     supplied_id = body.get("prompt_id")
     if supplied_id not in (None, ""):
         run_id = str(supplied_id)

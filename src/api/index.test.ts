@@ -66,6 +66,21 @@ describe('apiFetch', () => {
 describe('apiSend', () => {
   beforeEach(() => vi.resetModules())
 
+  it('uses only the current ComfyUI ID token for workflow publisher identity', async () => {
+    const fetchApi = vi.fn(async () => json({ ok: true, configured: true, authenticated: true, email: 'alice@example.com' }))
+    vi.doMock('@/lib/comfyApp', () => ({ app: { api: {
+      fetchApi, authToken: 'stale-workspace-token', apiKey: 'private-api-key',
+      getAuthStore: () => ({ currentUser: { email: 'alice@example.com', getIdToken: async () => 'fresh-id-token' } }),
+    } } }))
+    const { fetchWorkflowSpaceSession } = await import('./index')
+    expect((await fetchWorkflowSpaceSession()).email).toBe('alice@example.com')
+    const [url, options] = fetchApi.mock.calls[0] as unknown as [string, RequestInit]
+    expect(url).toBe('/comfytv/workflows/native/space/session')
+    expect(JSON.parse(options.body as string)).toEqual({ comfy_token: 'fresh-id-token' })
+    expect(options.body).not.toContain('private-api-key')
+    expect(options.body).not.toContain('stale-workspace-token')
+  })
+
   it('sends the manual Git executable path and preserves the user PATH warning', async () => {
     const result = {
       ok: true, path: 'C:\\Git\\cmd\\git.exe', version: 'git version 2.47.0',

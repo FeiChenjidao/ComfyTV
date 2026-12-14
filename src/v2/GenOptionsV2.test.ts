@@ -74,4 +74,23 @@ describe('GenOptionsV2', () => {
       ['batch_size', '4'],
     ])
   })
+
+  it('Nano Banana 3 exposes custom dimensions, transparency and thinking without an aspect selector', async () => {
+    const wrapper = await openPopup({ nanoBanana3: true, ratio: 'auto', ratioOptions: RATIOS,
+      resolution: 'custom', resolutionOptions: ['1K', '2K', '4K', '8K', 'custom'], width: 1536, height: 1024 })
+    expect(wrapper.find('.v2-genopt__label').text()).toContain('1536×1024')
+    expect(pop()!.querySelector('.v2-genopt__grid')).toBeNull()
+    const inputs = [...pop()!.querySelectorAll<HTMLInputElement>('input')]
+    expect(inputs.map(input => [input.value, input.min, input.max, input.step])).toEqual([
+      ['1536', '512', '5632', '32'], ['1024', '512', '5632', '32'],
+    ])
+    inputs[0].value = '2048'
+    inputs[0].dispatchEvent(new Event('change'))
+    const transparent = [...pop()!.querySelectorAll('button')].find(button => button.textContent === '透明')!
+    transparent.click()
+    const high = [...pop()!.querySelectorAll('button')].find(button => button.textContent === 'HIGH')!
+    high.click()
+    await nextTick()
+    expect(wrapper.emitted('update')).toEqual([['width', '2048'], ['background', 'transparent'], ['thinking_level', 'HIGH']])
+  })
 })

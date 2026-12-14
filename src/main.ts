@@ -17,6 +17,7 @@ import ProjectCard from '@/components/stages/ProjectCard.vue'
 import ComfyTVMountHost from '@/components/ComfyTVMountHost.vue'
 import { registerMount, unregisterMount } from '@/composables/stages/widgetMounts'
 import { useStageNode } from '@/composables/stages/useStageNode'
+import { stageOutputUid } from '@/composables/stages/stageIdentity'
 import { mergeModelOutputIntoPool } from '@/composables/stages/modelPool'
 import { useChainCallback } from '@/composables/functional/useChainCallback'
 import {
@@ -59,6 +60,7 @@ import { installPluginUpdateCheck } from '@/composables/pluginUpdateCheck'
 import { installWorkflowAutoSave } from '@/composables/workflowAutoSave'
 import { guardGhostPlacement } from '@/composables/ghostPlacementInert'
 import { installWorkflowRegistrySync } from '@/composables/stages/workflowRegistrySync'
+import { migrateWorkflowLabel } from '@/composables/stages/workflowLabelAliases'
 import {
   migrateVideoStageConfigureInfo,
   normalizeVideoStageWidgets,
@@ -401,10 +403,12 @@ const extension: ComfyExtension = {
     }
     proto.onExecuted = useChainCallback(
       proto.onExecuted,
-      function (this: ComfyNode, msg: unknown) {
+      function (this: ComfyNode, msg: any) {
         const store = useStageStore()
         const state = store.getStage(this)
         if (!state) return
+        const outputUid = msg?.stage_uid?.[0]
+        if (outputUid && outputUid !== stageOutputUid(this)) return
         store.applyExecutedPayload(state, msg)
         if (state.kind === 'model' && state.variant === 'generator') {
           mergeModelOutputIntoPool(this, state, store, state.output)
@@ -437,9 +441,12 @@ const extension: ComfyExtension = {
   async afterConfigureGraph() {
     const { restoreMergeInputsFromSaved, IMAGE_MERGE_CLASS } =
       await import('@/composables/stages/imageMerge')
+    await loadStageMeta()
     const nodes = (app as any)?.graph?._nodes
     if (!Array.isArray(nodes)) return
     for (const node of nodes) {
+      const workflowKind = getStageMeta(node?.comfyClass)?.workflow_kind
+      if (workflowKind) migrateWorkflowLabel(node, workflowKind)
       if (String(node?.comfyClass || '') !== IMAGE_MERGE_CLASS) continue
       restoreMergeInputsFromSaved(
         node,

@@ -44,6 +44,35 @@ beforeEach(() => {
 })
 
 describe('restoreLatestOutput', () => {
+  it('restores independently for Save As copies with the same canvas node ID and stage UID', async () => {
+    const original = { ...makeNode(), graph: { id: 'original' } }
+    const copy = { ...makeNode(), graph: { id: 'copy' } }
+    const rows = new Map([
+      ['uid-5', { id: 100, payload_url: '/legacy.png' }],
+      ['workflow-id:original::uid-5', { id: 101, payload_url: '/original.png' }],
+    ])
+    project.fetchLatestOutput.mockImplementation(async (_projectId, uid) => rows.get(uid) ?? null)
+    const originalState = makeState()
+    const copyState = makeState()
+    const stopOriginal = bindOutputRestore({ node: original, state: originalState, store, kind: 'image', variant: 'generator' })
+    const stopCopy = bindOutputRestore({ node: copy, state: copyState, store, kind: 'image', variant: 'generator' })
+    await flush()
+    expect(originalState.output).toBe('/original.png')
+    expect(copyState.output).toBeNull()
+    stopCopy()
+
+    rows.set('workflow-id:copy::uid-5', { id: 102, payload_url: '/copy.png' })
+    const reopenedCopy = { ...makeNode(), graph: { id: 'copy' } }
+    const reopenedState = makeState()
+    const stopReopened = bindOutputRestore({ node: reopenedCopy, state: reopenedState, store, kind: 'image', variant: 'generator' })
+    await flush()
+    expect(reopenedState.output).toBe('/copy.png')
+    expect(originalState.output).toBe('/original.png')
+    expect(project.adoptOutputs).not.toHaveBeenCalled()
+    stopOriginal()
+    stopReopened()
+  })
+
   it('restores all four direction sockets without applying a saved batch selection to front', async () => {
     const payload = { images: ['front', 'left', 'back', 'right'].map(role => ({ role, image_url: `/${role}.png` })) }
     project.fetchLatestOutput.mockResolvedValue({ id: 1900, payload_json: payload, picked_index: 4 })

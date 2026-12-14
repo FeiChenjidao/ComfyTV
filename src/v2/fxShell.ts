@@ -37,6 +37,7 @@ export interface FxShellConfig {
   card: Component
   hasRun: boolean
   embed?: boolean
+  compact?: boolean
   plain?: boolean
   outputKind?: 'video' | 'image' | 'audio'
   outputStrip?: boolean
@@ -336,7 +337,7 @@ function attach(node: ComfyNode, kind: StageKind, variant: StageVariant, config:
   let wfAnchor: HTMLElement | null = null
   let customAnchor: HTMLElement | null = null
   let controlsAnchor: HTMLElement | null = null
-  if (config.hasRun && config.embed !== false) {
+  if (config.hasRun && (config.embed !== false || config.compact)) {
     if (config.controls?.length) {
       controlsAnchor = el('div', 'v2-fx-promptpanel')
       card.appendChild(controlsAnchor)
@@ -366,7 +367,7 @@ function attach(node: ComfyNode, kind: StageKind, variant: StageVariant, config:
   ensureMinSize(node, config.minW ?? 340, config.minH ?? 460)
 
   const stageApi = useStageNode(node as any, kind, variant)
-  const { state: stageState, onRunRequest, onCancelRequest, onDisconnect, onAction } = stageApi
+  const { state: stageState, onRunRequest, onCancelRequest, onDisconnect, onAction, registerPreRun } = stageApi
   const scope = createNodeScope(node)
   scope.run(() => bindProgressRing(card, stageState))
   attachOutputToolbar(node, card, kind, stageState, onAction, { video: config.videoToolbar })
@@ -376,7 +377,9 @@ function attach(node: ComfyNode, kind: StageKind, variant: StageVariant, config:
     islands.unmountAll()
     const specs: Array<[unknown, Record<string, unknown>, HTMLElement]> = [
       config.embed === false
-        ? [config.card, { node, state: stageState, onAction, onRunRequest, onCancelRequest }, embedAnchor]
+        ? [config.card, { node, state: stageState, onAction, onRunRequest, onCancelRequest,
+            ...(config.compact ? { compact: true, onDisconnect, registerPreRun } : {}),
+          }, embedAnchor]
         : [CardEmbedV2, {
             card: config.card, node, state: stageState,
             onRunRequest, onCancelRequest, onDisconnect, onAction,

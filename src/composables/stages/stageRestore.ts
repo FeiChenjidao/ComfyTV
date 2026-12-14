@@ -1,6 +1,6 @@
 import { watch } from 'vue'
 
-import { ensureStageUid, getStageUidClaimedAt, stageClassName } from '@/composables/stages/stageIdentity'
+import { getStageUidClaimedAt, stageClassName, stageOutputUid, workflowIdForGraph } from '@/composables/stages/stageIdentity'
 import { outputTypeForKind } from '@/composables/stages/stageOutputType'
 import { readWidgetStr } from '@/utils/widget'
 import { useProjectStore } from '@/stores/projectStore'
@@ -29,6 +29,7 @@ export function bindOutputRestore(opts: {
   const { node, state, store, kind, variant } = opts
   const projectStore = useProjectStore()
   const projectIdWidget = node.widgets?.find((w: any) => w.name === 'project_id')
+  let restoreVersion = 0
 
   if (projectIdWidget) {
     projectIdWidget.value = projectStore.currentProjectId
@@ -45,8 +46,8 @@ export function bindOutputRestore(opts: {
   const stopTagWatch = watch(
     () => state.outputId,
     (oid) => {
-      if (oid && oid > 0) {
-        void projectStore.tagOutputStageUid(Number(oid), ensureStageUid(node))
+      if (oid && oid > 0 && !workflowIdForGraph(node.graph)) {
+        void projectStore.tagOutputStageUid(Number(oid), stageOutputUid(node))
       }
     },
   )
@@ -110,11 +111,15 @@ export function bindOutputRestore(opts: {
     if (kind === 'material') return
     if (isPoolPickerKind(kind)) return
     if (!node.id || node.id < 0) return
-    const uid = ensureStageUid(node)
+    const uid = stageOutputUid(node)
+    const version = ++restoreVersion
+    const outputAtStart = state.outputId
     try {
       let latest = await projectStore.fetchLatestOutput(projectId, uid, outputTypeForKind(kind) || undefined)
+      if (version !== restoreVersion) return
 
-      if (node.__comfytvFromSave && !adoptionTried) {
+      // Legacy rows identified by canvas node number have no workflow owner.
+      if (!workflowIdForGraph(node.graph) && node.__comfytvFromSave && !adoptionTried) {
         adoptionTried = true
         const adopted = await projectStore.adoptOutputs(
           projectId, String(node.id), stageClassName(node), uid, outputTypeForKind(kind) || undefined,
@@ -122,8 +127,10 @@ export function bindOutputRestore(opts: {
         )
         if (adopted && (!latest || Number(adopted.id) > Number(latest.id))) latest = adopted
       }
+      if (version !== restoreVersion || state.outputId !== outputAtStart) return
       if (latest && kind === 'custom' && !outputMatchesWorkflow(latest)) latest = null
       if (!latest) {
+        state.outputId = null
         if (state.output != null) {
           store.setOutputSlot(state, 0, null)
           if (state.outputs.length > 1) state.outputs[1] = null
@@ -138,7 +145,9 @@ export function bindOutputRestore(opts: {
   }
 
   let restoreAttempts = 0
+  let stopped = false
   const attemptRestore = () => {
+    if (stopped) return
     if (node.id != null && node.id >= 0) {
       void restoreLatestOutput(projectStore.currentProjectId)
       return
@@ -150,6 +159,8 @@ export function bindOutputRestore(opts: {
   queueMicrotask(attemptRestore)
 
   return () => {
+    stopped = true
+    restoreVersion++
     stopProjectWatch()
     stopTagWatch()
   }

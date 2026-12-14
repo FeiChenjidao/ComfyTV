@@ -16,6 +16,10 @@
       "model.complexity": {
         "from": "literal:high",
         "default": "high"
+      },
+      "model.background": {
+        "from": "option:background",
+        "default": "auto"
       }
     },
     "13": {

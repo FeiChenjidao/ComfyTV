@@ -128,6 +128,20 @@
     "cancel": "Cancel",
     "close": "Close"
   },
+  "workflowSpace": {
+    "message": "Release notes (optional)",
+    "confirm": "Confirm publication",
+    "pick": "Select workflows to publish",
+    "authFailed": "Your ComfyUI login has expired. Sign in to ComfyUI before publishing.",
+    "publishing": "Publishing to the workflow space…",
+    "updating": "Downloading workflow updates from the intranet…",
+    "behind": "{n} workflow update(s) available on the intranet",
+    "dirty": "Local workflows are ready to publish",
+    "synced": "Synced with the intranet workflow space",
+    "publish": "Publish workflows",
+    "account": "Publisher identity",
+    "legend": "Publish using your ComfyUI login email. Downloads require no login. Updated templates are backed up; local workflows are preserved."
+  },
   "pluginUpdate": {
     "title": "ComfyTV update available",
     "repairTitle": "Restore ComfyTV",
@@ -843,12 +857,12 @@
       "error": "Update check failed: {error}"
     },
     "teamGit": {
-      "section": "Team workflows Git",
-      "desc": "Used to sync cloud templates and push local workflows. Paste the PAT from your admin; it stays on this machine only — do not commit it to GitHub.",
+      "section": "Intranet workflow space",
+      "desc": "Publish with your current ComfyUI login email. No separate registration is needed.",
       "configured": "Configured ({hint})",
       "missing": "No token configured",
       "placeholder": "Paste GitHub PAT (github_pat_… / ghp_…)",
-      "save": "Save token",
+      "save": "Sign in",
       "saveOk": "Saved locally",
       "saveFailed": "Save failed"
     },
@@ -858,7 +872,7 @@
       "configured": "Configured ({hint})",
       "missing": "No token configured",
       "placeholder": "Paste Ignis token (ignis_ct_…)",
-      "save": "Save token",
+      "save": "Sign in",
       "saveOk": "Saved locally",
       "saveFailed": "Save failed",
       "configDesc": "You can also paste the full setup instructions, a config link, or config JSON. ComfyTV extracts and saves the token automatically.",
@@ -2502,7 +2516,16 @@
     "color": "Color",
     "opacity": "Opacity",
     "hardness": "Hardness",
-    "clear": "Clear"
+    "clear": "Clear",
+    "editor": "Mask editor",
+    "openEditor": "Double-click to edit the mask",
+    "saveAndClose": "Save and close",
+    "saveFailed": "Could not save the mask. Try again.",
+    "restoreFailed": "Could not restore the mask. Clear it and paint again.",
+    "imageLoadFailed": "Could not load the source image.",
+    "saveChanged": "The image or mask changed while saving. Try again.",
+    "sourceRequired": "Connect or select a source image first.",
+    "maskRequired": "Paint the editing area before running."
   },
   "camera": {
     "horizontal": "H",
@@ -2850,6 +2873,10 @@
     "replaceMap": "Replace",
     "restoreMap": "Restore",
     "lightingTitle": "Lighting",
+    "selectLight": "Light {index}",
+    "removeLight": "Remove light {index}",
+    "lightRotation": "Rotation (°)",
+    "lightRotationAxis": "{axis} rotation",
     "pbrStrength": "PBR strength multipliers",
     "reset": "Reset",
     "navigationHint": "Drag to orbit, scroll to zoom, and right-drag to pan.",
@@ -2880,7 +2907,8 @@
       "default": "Lit",
       "studio": "Studio",
       "dramatic": "Dramatic",
-      "flat": "Flat"
+      "flat": "Flat",
+      "custom": "Custom"
     }
   },
   "modelLoader": {

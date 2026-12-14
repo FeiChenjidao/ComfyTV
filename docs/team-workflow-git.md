@@ -1,5 +1,7 @@
 # Team workflows: public Git sync (native canvases)
 
+ComfyTV 1.16.3 and later use the [intranet workflow space (Chinese guide)](workflow-space.zh.md). The Git instructions below are retained for older versions.
+
 [简体中文](team-workflow-git.zh.md) | **English**
 
 Publish **full ComfyUI graphs** as team templates via a public Git repo cloned as:

@@ -537,6 +537,19 @@ describe('V2 shell smoke', () => {
     }
   })
 
+  it.each(['ComfyTV.EraseStage', 'ComfyTV.InpaintStage'])('%s shows the workflow and Run beside the integrated comparison', (className) => {
+    const node = makeNode(className)
+    try {
+      V2_SHELLS[className](node as any, 'image', 'generator')
+      const shell = node.widgets.find((w: any) => w.name === 'v2_shell')?.element as HTMLElement
+      expect(shell.querySelectorAll('.v2-fx-footer button.v2-run')).toHaveLength(1)
+      expect(mounts.some(m => m.component === FooterSelectsV2)).toBe(true)
+      expect(shell.querySelector('.v2-fx-output')).toBeNull()
+    } finally {
+      node.onRemoved?.()
+    }
+  })
+
   it('covers every registered shell with meta', () => {
     const missing = shellEntries.map(([cls]) => cls).filter(cls => !SHELL_META[cls])
     expect(missing, `add SHELL_META entries for: ${missing.join(', ')}`).toEqual([])

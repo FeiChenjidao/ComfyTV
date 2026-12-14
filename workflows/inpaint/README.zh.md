@@ -2,6 +2,8 @@
 
 # `inpaint/` 工作流
 
+双击节点预览打开 ComfyUI 自带的遮罩编辑器。保存后，节点预览可对比标记图与生成结果。
+
 这个目录下的工作流出现在 **Inpaint** 下拉框。用户在源图上涂抹 mask,工作流按提示词重新生成被涂的区域。
 
 ## stage 提供的输入
@@ -25,7 +27,10 @@
 
 ## 当前内置
 
-- **GPT局部重绘**（`GPT局部重绘.json` + `_preset.json`），使用 `OpenAIGPTImageNodeV2` 做蒙版重绘。
-- **Nanobanana 局部重绘**（`Nanobanana 局部重绘.json` + `_preset.json`），使用 `GeminiNanoBanana2V2` 做蒙版重绘。
+- **GPT局部重绘** 使用 GPT Image 2.6，分别传入原图、红色标记叠加图 `markup` 和画笔覆盖度 `markup_alpha`。
+- **NanoBanana 3 局部重绘** 将原图与红色标记参考图作为两张图片传给 NanoBanana 3。
+- **Ignis GPT Guided Inpaint** 在配置 Ignis 后可选。它用原图、红色标记参考图和用户提示词引导 GPT Image 2.6。
 
-两个工作流都使用 ComfyUI API 节点，需要登录 Comfy 账号并具备相应模型的使用权限。
+前两个工作流使用 ComfyUI API 节点，需要登录 Comfy 账号并具备相应模型的使用权限。内置方案会把生成结果合成回原图，成片沿用原图尺寸，并保留未涂抹区域的像素。
+
+原图含透明像素时，工作流会请求带 Alpha 的 PNG。涂抹区域可以使用模型生成的新轮廓和半透明细节，画笔边缘按预乘 Alpha 混合。若模型只返回不透明图像，节点会提示切换到支持透明输出的工作流。

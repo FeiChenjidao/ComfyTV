@@ -7,7 +7,6 @@ import { i18n } from '@/i18n'
 import { app } from '@/lib/comfyApp'
 import type { StageState } from '@/stores/stageStore'
 import { installV2ShellCss } from '@/v2/shellCss'
-import { uploadedImages, failNextUpload } from './stubs/uploadCanvas'
 
 installV2ShellCss()
 document.body.setAttribute('data-v2-panel-on-select', '')
@@ -41,27 +40,42 @@ const selected = ref(false)
 const key = ref(0)
 const node: any = {
   id: 101,
+  comfyClass: new URLSearchParams(location.search).get('kind') === 'erase'
+    ? 'ComfyTV.EraseStage' : 'ComfyTV.InpaintStage',
   selected: false,
-  properties: {},
+  properties: JSON.parse(sessionStorage.getItem('test-painter-workflow') ?? '{}'),
   widgets: [{ name: 'mask_data', value: '' }],
   __comfytvStageApi: { registerPreRun: () => () => {} },
 }
 ;(app as any).canvas = {
   selectNode() { node.selected = true; selected.value = true },
 }
-;(app as any).api.apiURL = (url: string) => {
-  const params = new URL(url, window.location.origin).searchParams
-  return uploadedImages.get(`${params.get('subfolder')}/${params.get('filename')}`) || url
+let prepared = 0
+let target: any
+;(app as any).api.apiURL = (url: string) => url.includes('marked.png') ? sourceUrl : url
+;(app as any).api.fetchApi = async (url: string) => {
+  if (url.endsWith('/prepare')) {
+    prepared++
+    return Response.json({ url: '/view?filename=source.png&type=temp' })
+  }
+  return Response.json({
+    mask: 'comfytv/painter/mask.png [input]', editor: 'clipspace/clipspace-painted-masked-1.png [input]',
+    preview: '/view?filename=marked.png',
+  })
+}
+;(app as any).constructor = {
+  open_maskeditor() { target = this.clipspace_return_node },
 }
 
 ;(window as any).maskHarness = {
-  node, state, failNextUpload,
-  remount() { key.value++ },
+  node, state,
+  get prepared() { return prepared },
+  get editorImage() { return target?.widgets[0].value },
+  saveMask() { target.widgets[0].value = 'clipspace/clipspace-painted-masked-1.png [input]' },
+  saveWorkflow() { sessionStorage.setItem('test-painter-workflow', JSON.stringify(node.properties)) },
   showResult() {
     ctx.fillStyle = '#f4cf75'
-    ctx.beginPath()
-    ctx.arc(480, 270, 80, 0, Math.PI * 2)
-    ctx.fill()
+    ctx.fillRect(400, 200, 140, 140)
     state.output = source.toDataURL()
   },
 }

@@ -188,3 +188,17 @@ def test_editor_assets_pack_and_restore_with_their_original_folders(tmp_path):
     assert restored.restored == 2
     assert (fresh / "input" / "edit.png").read_bytes() == b"edited-layer"
     assert (fresh / "output" / "layers" / "piece.png").read_bytes() == b"compositor-layer"
+
+
+def test_publish_replaces_cached_media_after_same_size_edit(tmp_path):
+    mod, input_dir, _, _ = _load_assets_mod(tmp_path)
+    source = input_dir / "image.png"
+    source.write_bytes(b"old-content")
+    root = tmp_path / "templates"
+    root.mkdir()
+    (root / "demo.json").write_text(json.dumps({"nodes": [{"type": "LoadImage", "widgets_values": ["image.png"]}]}), encoding="utf-8")
+    mod.pack_for_workflows(root, ["demo.json"])
+    source.write_bytes(b"new-content")
+    result = mod.pack_for_workflows(root, ["demo.json"])
+    assert not result.warnings
+    assert (root / "_assets/demo/input/image.png").read_bytes() == b"new-content"

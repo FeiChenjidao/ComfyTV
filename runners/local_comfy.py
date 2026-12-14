@@ -37,6 +37,7 @@ from ._batch_loop import (
     merge_loop_payloads,
     prepare_iteration,
 )
+from ._painter_guides import apply_numbered_painter_guide
 
 _log = logging.getLogger(__name__)
 
@@ -66,6 +67,7 @@ def prepare_workflow(runner_id: str, kinds, ctx: RunnerContext) -> tuple[dict, d
     _apply_overrides(workflow, config, resolver, pruned_nodes)
     _apply_model_compatibility(workflow)
     _apply_text_replacements(workflow, datetime.now())
+    apply_numbered_painter_guide(workflow, runner_id, ctx)
 
     result_meta = _custom_multi_result(config) or config.get("result") or {}
     if not result_meta.get("node"):
@@ -110,8 +112,8 @@ class LocalComfyUIRunner(Runner):
             run_kwargs = {"execute_outputs": execute_outputs}
             if allow_parallel:
                 run_kwargs["allow_parallel"] = True
-            executor = await _run_subprompt(workflow, sub_prompt_id, **run_kwargs)
-            return await _extract_result(executor, result_meta)
+            result = await _run_subprompt(workflow, sub_prompt_id, **run_kwargs)
+            return await _extract_result(result, result_meta)
 
         _log.info("[ComfyTV/%s] BatchLoop x%d  stage_prompt=%r",
                   self.id, n, (ctx.main_prompt or "")[:80])
@@ -130,9 +132,7 @@ class LocalComfyUIRunner(Runner):
             run_kwargs = {"execute_outputs": execute_outputs}
             if allow_parallel:
                 run_kwargs["allow_parallel"] = True
-            executor = await _run_subprompt(wf, sub_prompt_id, **run_kwargs)
-            payloads.append(await _extract_result(executor, result_meta))
-            if hasattr(executor, "history_result"):
-                executor.history_result = None
-            executor.reset()
+            result = await _run_subprompt(wf, sub_prompt_id, **run_kwargs)
+            payloads.append(await _extract_result(result, result_meta))
+            result.history_result.clear()
         return merge_loop_payloads(payloads, result_meta)

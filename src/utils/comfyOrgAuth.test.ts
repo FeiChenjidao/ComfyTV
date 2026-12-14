@@ -4,6 +4,7 @@ import {
   attachComfyOrgAuth,
   comfyOrgExecutionExtraData,
   readComfyOrgAuthSnapshot,
+  readComfyPublisherIdentity,
 } from './comfyOrgAuth'
 
 describe('attachComfyOrgAuth', () => {
@@ -17,6 +18,70 @@ describe('attachComfyOrgAuth', () => {
 
   it('is a no-op on a missing api', async () => {
     await expect(attachComfyOrgAuth(null)).resolves.toBeUndefined()
+  })
+
+  it('reads publisher email and a current Firebase token without changing execution auth', async () => {
+    const user = { uid: 'alice', email: 'alice@example.com', getIdToken: vi.fn().mockResolvedValue('firebase-id-token') }
+    const api = { getAuthStore: () => ({ currentUser: user }), authToken: 'workspace-token', apiKey: 'private-key' }
+    expect(await readComfyPublisherIdentity(api)).toEqual({ email: user.email, token: 'firebase-id-token' })
+    expect(api.authToken).toBe('workspace-token')
+    expect(api.apiKey).toBe('private-key')
+  })
+
+  it('does not reuse old execution credentials after ComfyUI signs out', async () => {
+    const api = { getAuthStore: () => ({ currentUser: null, isAuthenticated: false }), authToken: 'stale-token' }
+    expect(await readComfyPublisherIdentity(api)).toBeNull()
+  })
+
+  it('rejects publisher credentials when the account changes during token lookup', async () => {
+    const store: any = { currentUser: null }
+    store.currentUser = { email: 'alice@example.com', getIdToken: async () => {
+      store.currentUser = { email: 'bob@example.com' }
+      return 'alice-token'
+    } }
+    expect(await readComfyPublisherIdentity({ getAuthStore: () => store })).toBeNull()
+  })
+
+  it('recognizes desktop login with no Firebase currentUser', async () => {
+    const store = { currentUser: null, isAuthenticated: true, userId: 'desktop-alice',
+      userEmail: 'alice@example.com', getIdToken: async () => 'desktop-session-token' }
+    expect(await readComfyPublisherIdentity({ getAuthStore: () => store })).toEqual({ email: 'alice@example.com', token: 'desktop-session-token' })
+  })
+
+  it('recognizes SSO session users and reads their current session token', async () => {
+    const store = { currentUser: null, sessionUser: { id: 'sso-alice', email: 'alice@example.com' },
+      isAuthenticated: true, getIdToken: async () => undefined, getAuthToken: async () => 'sso-session-token' }
+    expect(await readComfyPublisherIdentity({ getAuthStore: () => store })).toEqual({ email: 'alice@example.com', token: 'sso-session-token' })
+  })
+
+  it('uses the live API auth provider even when no Pinia email is exposed', async () => {
+    expect(await readComfyPublisherIdentity({ authProvider: { getAuthToken: async () => 'current-session-token' } }))
+      .toEqual({ email: '', token: 'current-session-token' })
+  })
+
+  it('prefers the mounted publisher store over a signed-out deprecated API store', async () => {
+    const root = document.createElement('div')
+    root.id = 'vue-app'
+    ;(root as any).__vue_app__ = { config: { globalProperties: { $pinia: { _s: new Map([
+      ['auth', { currentUser: null, isAuthenticated: true, userEmail: 'alice@example.com', getIdToken: async () => 'live-desktop-token' }],
+    ]) } } } }
+    document.body.appendChild(root)
+    expect(await readComfyPublisherIdentity({ getAuthStore: () => ({ currentUser: null, isAuthenticated: false }) }))
+      .toEqual({ email: 'alice@example.com', token: 'live-desktop-token' })
+  })
+
+  it('identifies API-key profile email without reading or forwarding the API key', async () => {
+    const getApiKey = vi.fn(() => 'must-never-be-read')
+    ;(window as any).__comfytv_host_pinia = { _s: new Map([
+      ['auth', { currentUser: null, isAuthenticated: false }],
+      ['apiKeyAuth', { isAuthenticated: true, currentUser: { email: 'alice@example.com' }, getApiKey }],
+    ]) }
+    expect(await readComfyPublisherIdentity({})).toEqual({ email: 'alice@example.com', token: '' })
+    expect(getApiKey).not.toHaveBeenCalled()
+  })
+
+  it('reports missing host auth interfaces instead of claiming the user signed out', async () => {
+    await expect(readComfyPublisherIdentity({})).rejects.toThrow('登录接口')
   })
 
   it('prefers the mounted host session over a stale Pinia captured by an extension', async () => {

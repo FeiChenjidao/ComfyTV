@@ -14,6 +14,11 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock('@/api', () => ({
+  fetchWorkflowSpaceStatus: mocks.fetchNativeWorkflowGitStatus,
+  fetchWorkflowSpaceSession: mocks.fetchNativeWorkflowGitToken,
+  pullWorkflowSpace: mocks.pullNativeWorkflowGit,
+  pushWorkflowSpace: vi.fn(),
+  loginWorkflowSpace: vi.fn(), logoutWorkflowSpace: vi.fn(),
   fetchNativeWorkflowGitStatus: mocks.fetchNativeWorkflowGitStatus,
   saveGitExecutable: mocks.saveGitExecutable,
   fetchNativeWorkflowGitToken: mocks.fetchNativeWorkflowGitToken,
@@ -39,6 +44,17 @@ async function openGitPath() {
   await userEvent.click(await screen.findByRole('button', { name: 'Set Git path' }))
   return screen.getByLabelText('Set Git path')
 }
+
+it('uses the workflow space without offering Git installation or clone controls', async () => {
+  mocks.fetchNativeWorkflowGitStatus.mockResolvedValue({ ok: true, source: 'registry', registry_available: true, has_git: false, is_repo: false, behind: 0, files: [] })
+  renderWithPlugins(BottomBar)
+  await userEvent.click(screen.getByRole('button', { name: 'Workflows' }))
+  expect(await screen.findByText('Synced with the intranet workflow space')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Publisher identity' })).toBeEnabled()
+  expect(screen.getByRole('button', { name: 'Update templates' })).toBeEnabled()
+  expect(screen.queryByRole('button', { name: 'Set Git path' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Connect team repo' })).not.toBeInTheDocument()
+})
 
 describe('manual Git path', () => {
   beforeEach(() => {

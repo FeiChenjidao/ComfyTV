@@ -33,6 +33,7 @@ export default defineConfig({
         modelviewer: fileURLToPath(new URL('./e2e/harness/modelviewer.html', import.meta.url)),
         fourview: fileURLToPath(new URL('./e2e/harness/fourview.html', import.meta.url)),
         nodeLayout: fileURLToPath(new URL('./e2e/harness/node-layout.html', import.meta.url)),
+        mask: fileURLToPath(new URL('./e2e/harness/mask.html', import.meta.url)),
       },
     },
   },

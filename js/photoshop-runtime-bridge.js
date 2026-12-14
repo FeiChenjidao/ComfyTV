@@ -159,7 +159,7 @@ function applyPromptEnhancement(request) {
 
 function profileNode(profile) {
   if (profile?.family === 'nanobanana') {
-    return nodes().find((item) => nodeType(item) === 'GeminiNanoBanana2V2' || String(item?.title || '') === 'NanoBanana')
+    return nodes().find((item) => nodeType(item) === 'GeminiNanoBanana3')
   }
   if (profile?.family === 'pro') {
     return nodes().find((item) => nodeType(item) === 'GeminiImage2Node' || String(item?.title || '') === 'NanoBanana Pro')
@@ -182,13 +182,20 @@ function profileNode(profile) {
 function applyNodeProfile(profile) {
   const node = profileNode(profile)
   if (!node) return
-  setNodeWidget(node, 'model', profile.model)
   if (profile.family === 'nanobanana') {
-    setNodeWidget(node, 'model.aspect_ratio', profile.aspect || 'auto')
-    setNodeWidget(node, 'model.resolution', profile.resolution || '2K')
-    setNodeWidget(node, 'model.thinking_level', profile.quality || 'MINIMAL')
+    const resolution = String(profile.resolution || '2K').toLowerCase() === 'custom' ? 'custom' : profile.resolution || '2K'
+    setNodeWidget(node, 'resolution', resolution)
+    if (resolution === 'custom') {
+      setNodeWidget(node, 'resolution.width', Number(profile.customWidth) || 1536)
+      setNodeWidget(node, 'resolution.height', Number(profile.customHeight) || 1024)
+    } else {
+      setNodeWidget(node, 'resolution.aspect_ratio', profile.aspect || 'auto')
+    }
+    setNodeWidget(node, 'background', profile.background || 'auto')
+    setNodeWidget(node, 'thinking_level', profile.quality || 'MEDIUM')
     return
   }
+  setNodeWidget(node, 'model', profile.model)
   if (profile.family === 'pro') {
     setNodeWidget(node, 'aspect_ratio', profile.aspect || 'auto')
     setNodeWidget(node, 'resolution', profile.resolution || '2K')

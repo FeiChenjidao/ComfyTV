@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
+import { runInNewContext } from 'node:vm'
 
 const bridgeSource = readFileSync(new URL('../runtime/photoshop-runtime-bridge.js', import.meta.url), 'utf8')
 const photoshopWorkflow = JSON.parse(readFileSync(new URL('../workflows/image/PS_NanoBanana_GPTImage.json', import.meta.url), 'utf8'))
@@ -14,7 +15,7 @@ test('prompt enhancement workflow stays out of the visible model list', () => {
   const sendNode = photoshopWorkflow.nodes.find((node) => node.type === '🔹SendPromptTo Photoshop Plugin')
   const promptGroup = photoshopWorkflow.groups.find((group) => group.title === '提示词美化')
   assert.equal(chatNode.title, '提示词美化')
-  assert.equal(chatNode.widgets_values_named.model, 'gpt-5.6-sol')
+  assert.equal(chatNode.widgets_values_named.model, 'gpt-6.2-sol')
   assert.equal(sendNode.title, '提示词美化')
   assert.ok(promptGroup)
 })
@@ -40,6 +41,36 @@ test('Photoshop profiles map to the current GPT and Seedream nodes', () => {
   assert.equal(separation.title, 'Seedream 图层分离')
   assert.ok(generation.inputs.some((input) => input.name === 'model.images.image_7'))
   assert.ok(generation.inputs.some((input) => input.name === 'model.seed' && input.link))
+})
+
+test('Photoshop NanoBanana profiles set native Nano Banana 3 widgets', () => {
+  const nano3 = photoshopWorkflow.nodes.find((node) => node.type === 'GeminiNanoBanana3')
+  assert.ok(nano3)
+  const writes = new Map()
+  const context = {
+    nodes: () => [nano3],
+    nodeType: (node) => node.type,
+    setNodeWidget: (node, name, value) => {
+      assert.equal(node, nano3)
+      writes.set(name, value)
+    },
+  }
+  const start = bridgeSource.indexOf('function profileNode(')
+  const end = bridgeSource.indexOf('function applyProfile(', start)
+  runInNewContext(bridgeSource.slice(start, end), context)
+
+  context.applyNodeProfile({ family: 'nanobanana', resolution: '4K', aspect: '16:9' })
+  assert.deepEqual(Object.fromEntries(writes), {
+    resolution: '4K', 'resolution.aspect_ratio': '16:9', background: 'auto', thinking_level: 'MEDIUM',
+  })
+
+  writes.clear()
+  context.applyNodeProfile({ family: 'nanobanana', resolution: 'Custom', customWidth: 1536,
+    customHeight: 1024, background: 'transparent', quality: 'HIGH' })
+  assert.deepEqual(Object.fromEntries(writes), {
+    resolution: 'custom', 'resolution.width': 1536, 'resolution.height': 1024,
+    background: 'transparent', thinking_level: 'HIGH',
+  })
 })
 
 test('ComfyUI bridge cancels only the requested Photoshop job', () => {

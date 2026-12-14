@@ -6,6 +6,7 @@ ComfyUI input/output/temp so existing widgets keep working.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import shutil
@@ -255,10 +256,11 @@ def pack_for_workflows(root: Path, workflow_rels: list[str]) -> PackResult:
             dest = dest_root / kind / store_rel
             dest.parent.mkdir(parents=True, exist_ok=True)
             try:
-                if dest.exists() and dest.stat().st_size == size:
-                    # cheap same-size skip; still stage path
-                    pass
-                else:
+                identical = False
+                if dest.is_file() and dest.stat().st_size == size:
+                    with disk.open("rb") as original, dest.open("rb") as cached:
+                        identical = hashlib.file_digest(original, "sha256").digest() == hashlib.file_digest(cached, "sha256").digest()
+                if not identical:
                     shutil.copy2(disk, dest)
                 rel_git = dest.relative_to(root).as_posix()
                 result.added.append(rel_git)

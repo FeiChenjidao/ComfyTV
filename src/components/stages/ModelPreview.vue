@@ -23,7 +23,8 @@
       :channel="activeChannel"
       :normal-mode="normalPreviewMode"
       :has-normal-map="hasNormalMap"
-      :lighting="lightingMode"
+      :lighting="lightingState.mode"
+      :custom-lights="lightingState.lights"
       :pbr="pbr"
       :map-slots="mapSlots"
       :downloading-map="downloadingMap"
@@ -32,6 +33,7 @@
       @update:channel="onChannelChange"
       @update:normal-mode="onNormalModeChange"
       @update:lighting="onLightingChange"
+      @update:custom-lights="onCustomLightsChange"
       @update:pbr="onPbrChange"
       @reset-pbr="resetPbr"
       @map-file="onMapFile"
@@ -44,7 +46,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js'
@@ -52,6 +54,9 @@ import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js
 import ModelPreviewControls from './ModelPreviewControls.vue'
 import {
   DEFAULT_PREVIEW_PBR,
+  MODEL_PREVIEW_LIGHTING_PROPERTY,
+  readModelPreviewLighting,
+  type ModelPreviewLightingState,
   type ModelViewerStats,
   type PreviewMapSlot,
   type PreviewPbrKey,
@@ -85,6 +90,7 @@ import {
   clearPreviewMaterialClones,
   loadTextureFromFile,
   replaceSceneLights,
+  type CustomPreviewLight,
   type PreviewLighting,
 } from '@/widgets/three/previewShading'
 import {
@@ -121,7 +127,7 @@ const modelReady = ref(false)
 
 const internalChannel = ref<ViewChannel>('material')
 const normalPreviewMode = ref<NormalPreviewMode>('geometry')
-const lightingMode = ref<PreviewLighting>('default')
+const lightingState = shallowRef(readModelPreviewLighting(undefined))
 const pbr = reactive({ ...DEFAULT_PREVIEW_PBR })
 const mapSlots = ref<PreviewMapSlot[]>(emptyMapSlots())
 const viewerStats = ref<ModelViewerStats>({
@@ -191,6 +197,12 @@ let modelRoot: THREE.Object3D | null = null
 let modelDispose: (() => void) | null = null
 let sparkRenderer: THREE.Object3D | null = null
 let frameId: number | null = null
+
+watch(() => props.node, (node) => {
+  lightingState.value = readModelPreviewLighting(node?.properties?.[MODEL_PREVIEW_LIGHTING_PROPERTY])
+  syncLighting()
+  requestRender()
+}, { immediate: true })
 
 const previewEmit: typeof emit = ((event: any, ...args: any[]) => {
   if (event === 'part-materials-ready') {
@@ -318,7 +330,8 @@ function refreshViewerMetadata(root: THREE.Object3D): void {
 
 function syncLighting(): void {
   if (!scene) return
-  replaceSceneLights(scene, lightingMode.value)
+  const { mode, lights } = lightingState.value
+  replaceSceneLights(scene, mode, lights)
 }
 
 function applyMaterialAdjustments(): void {
@@ -358,7 +371,21 @@ function onNormalModeChange(mode: NormalPreviewMode): void {
 }
 
 function onLightingChange(mode: PreviewLighting): void {
-  lightingMode.value = mode
+  if (lightingState.value.mode === mode) return
+  updateLighting({ ...lightingState.value, mode })
+}
+
+function onCustomLightsChange(lights: CustomPreviewLight[]): void {
+  updateLighting({ mode: 'custom', lights })
+}
+
+function updateLighting(state: ModelPreviewLightingState): void {
+  lightingState.value = state
+  if (props.node) {
+    const properties = (props.node.properties ??= {})
+    properties[MODEL_PREVIEW_LIGHTING_PROPERTY] = state
+    props.node.graph?.change?.()
+  }
   syncLighting()
   emitViewChanged()
 }

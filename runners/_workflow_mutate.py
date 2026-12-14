@@ -445,9 +445,25 @@ def _apply_model_compatibility(workflow: dict) -> None:
     _adapt_file3d_outputs(workflow)
     adjusted = []
     for node_id, node in workflow.items():
-        if node.get("class_type") not in _TRIPO_GENERATION_NODES:
-            continue
+        class_type = node.get("class_type")
         inputs = node.get("inputs") or {}
+        if class_type == "OpenAIGPTImageNodeV3":
+            model = inputs.get("model")
+            if model == "gpt-image-2":
+                inputs["model"] = "gpt-image-2.6-flare"
+            elif model in ("gpt-image-2.5-flare", "gpt-image-2.5-sunburst"):
+                inputs.pop("model.complexity", None)
+        if class_type == "GeminiNanoBanana3":
+            # Preset bindings can populate both DynamicCombo branches. Keep
+            # only the fields selected by the run's resolved tier.
+            resolution = inputs.get("resolution")
+            if resolution == "custom":
+                inputs.pop("resolution.aspect_ratio", None)
+            elif isinstance(resolution, str):
+                inputs.pop("resolution.width", None)
+                inputs.pop("resolution.height", None)
+        if class_type not in _TRIPO_GENERATION_NODES:
+            continue
         if not str(inputs.get("model_version", "")).startswith("v3.5-"):
             continue
         for name in ("quad", "smart_low_poly"):

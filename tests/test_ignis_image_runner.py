@@ -39,6 +39,8 @@ def test_ignis_runners_are_hidden_until_token_is_configured(monkeypatch):
             label.startswith("Ignis ")
             for label in runners.RUNNER_REGISTRY.labels_for_kind("video")
         )
+        assert "Ignis GPT Guided Erase" not in runners.RUNNER_REGISTRY.labels_for_kind("erase")
+        assert "Ignis GPT Guided Inpaint" not in runners.RUNNER_REGISTRY.labels_for_kind("inpaint")
 
         monkeypatch.setattr(runners, "has_ignis_token", lambda: True)
         runners.refresh_registry()
@@ -46,6 +48,8 @@ def test_ignis_runners_are_hidden_until_token_is_configured(monkeypatch):
         video_labels = runners.RUNNER_REGISTRY.labels_for_kind("video")
         assert "Ignis Nano Banana 2.1" in image_labels
         assert "Ignis Seedance 2.5" in video_labels
+        assert "Ignis GPT Guided Erase" in runners.RUNNER_REGISTRY.labels_for_kind("erase")
+        assert "Ignis GPT Guided Inpaint" in runners.RUNNER_REGISTRY.labels_for_kind("inpaint")
     finally:
         monkeypatch.setattr(runners, "has_ignis_token", original)
         runners.refresh_registry()
@@ -56,10 +60,64 @@ def test_legacy_nanobanana_label_resolves_to_renamed_workflow():
     from ComfyTV.runners.base import Runner
 
     registry = runners.RunnerRegistry()
-    renamed = Runner("image/NanoBanana 2.1", "NanoBanana 2.1", {"image"})
+    renamed = Runner("image/NanoBanana 3", "NanoBanana 3", {"image"})
     registry.register(renamed)
 
     assert registry.by_label("NanoBanana2", "image") is renamed
+    assert registry.by_label("NanoBanana 2.1", "image") is renamed
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("kind", ["erase", "inpaint"])
+async def test_guided_edit_uses_original_and_aligned_annotation(monkeypatch, tmp_path, kind):
+    import folder_paths
+    from PIL import Image
+
+    from ComfyTV.runners._media_paths import view_url_to_path
+    from ComfyTV.runners.base import RunnerContext
+    from ComfyTV.runners.ignis_erase import IgnisGuidedEditRunner
+
+    monkeypatch.setattr(folder_paths, "get_directory_by_type", lambda _: str(tmp_path))
+    monkeypatch.setattr(folder_paths, "get_temp_directory", lambda: str(tmp_path))
+    source_url = "/view?filename=original.png&type=input"
+    source_color = (40, 80, 120)
+    Image.new("RGB", (24, 16), source_color).save(tmp_path / "original.png")
+    mask = Image.new("RGBA", (12, 8), (0, 0, 0, 255))
+    mask.paste((0, 0, 0, 77), (3, 2, 9, 6))
+    masks = tmp_path / "masks"
+    masks.mkdir()
+    mask.save(masks / "erase mask.png")
+
+    runner = IgnisGuidedEditRunner(kind)
+    assert runner.workflow_usage()["required_slots"]["image"] == [0]
+    assert runner.workflow_usage()["uses_mask"] is True
+    assert runner.workflow_usage()["prompt_required"] == (kind == "inpaint")
+    assert runner.workflow_config()["exposed_widgets"] == []
+    guides = []
+
+    async def edit(ctx):
+        original_url, guide_url = ctx.upstream["images"]
+        assert original_url == source_url
+        assert ctx.options == {"aspect_ratio": "3:2", "batch_size": 1,
+                               "background": "transparent" if kind == "inpaint" else "auto"}
+        assert ("Add yellow flowers" in ctx.main_prompt) == (kind == "inpaint")
+        guides.append(view_url_to_path(guide_url))
+        with Image.open(guides[0]) as guide:
+            assert guide.mode == "RGB" and guide.size == (24, 16)
+            assert guide.getpixel((0, 0)) == source_color
+            assert guide.getpixel((12, 8)) == (190, 24, 36)
+        return json.dumps({"images": [{"image_url": "/view?filename=edited.png"}]})
+
+    monkeypatch.setattr(runner.editor, "invoke", edit)
+    result = await runner.invoke(RunnerContext(
+        kind,
+        main_prompt="Add yellow flowers",
+        upstream={"images": [source_url]},
+        options={"mask_data": "masks/erase mask.png [input]", "background": "transparent"},
+    ))
+
+    assert result == "/view?filename=edited.png"
+    assert not guides[0].exists()
 
 
 def test_virtual_config_exposes_ratio_background_and_count_but_not_resolution():

@@ -63,14 +63,12 @@ export function createStageCapture(ctx: StageCtx) {
     }
   }
   function flattenComposite(): HTMLCanvasElement {
-    const img = compositor.readback()
-    const tmp = newCanvas(img.width, img.height)
-    tmp.getContext('2d')!.putImageData(img, 0, 0)
-    const out = newCanvas(img.width, img.height)
+    const source = readbackCanvas()
+    const out = newCanvas(source.width, source.height)
     const g = out.getContext('2d')!
     g.fillStyle = '#ffffff'
-    g.fillRect(0, 0, img.width, img.height)
-    g.drawImage(tmp, 0, 0)
+    g.fillRect(0, 0, source.width, source.height)
+    g.drawImage(source, 0, 0)
     return out
   }
 
@@ -115,7 +113,7 @@ export function createStageCapture(ctx: StageCtx) {
     const seq = ++captureSeq
     try {
       editor.render()
-      const snapshot = flattenComposite()
+      const snapshot = readbackCanvas()
       const commit = storage.beginCapture()
       const url = await host.uploadCanvas(snapshot, { subfolder: storage.subfolder, filenamePrefix: `pentrado-cap-${instanceId}` })
       const stale = seq !== captureSeq
@@ -147,7 +145,7 @@ export function createStageCapture(ctx: StageCtx) {
     try {
       editor.render()
       const commit = storage.beginCapture()
-      const compositeUrl = await host.uploadCanvas(flattenComposite(), { subfolder: storage.subfolder, filenamePrefix: `pentrado-cap-${instanceId}` })
+      const compositeUrl = await host.uploadCanvas(readbackCanvas(), { subfolder: storage.subfolder, filenamePrefix: `pentrado-cap-${instanceId}` })
       commit(compositeUrl, false)
       capturedImageUrl.value = compositeUrl
       opts?.onCaptured?.(compositeUrl)
@@ -160,9 +158,7 @@ export function createStageCapture(ctx: StageCtx) {
           if (!saved[i] || children[i].kind === 'adjustment') continue
           children.forEach((n, j) => (n.visible = j === i))
           editor.render()
-          const layerImage = compositor.readback()
-          const layer = newCanvas(layerImage.width, layerImage.height)
-          layer.getContext('2d')!.putImageData(layerImage, 0, 0)
+          const layer = readbackCanvas()
           const url = await host.uploadCanvas(cropLayerToContent(layer), { subfolder: storage.subfolder, filenamePrefix: `pentrado-layer-${instanceId}` })
           images.push({ index: idx++, label: children[i].name, image_url: url })
         }

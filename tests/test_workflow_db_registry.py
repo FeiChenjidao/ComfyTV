@@ -207,6 +207,27 @@ class TestDefaultWorkflow:
         (wdir / "image" / "bbb.json").unlink()
         assert default_for("image") == "aaa"
 
+    def test_image_nodes_default_to_shipped_nano_banana_3(self, reset_db, tmp_path, monkeypatch):
+        from pathlib import Path
+
+        pytest.importorskip("torch")
+        from ComfyTV.nodes.stages.generators import BatchImageStage, ImageStage
+        from ComfyTV.runners import refresh_registry
+
+        wdir, ids = self._seed_two(tmp_path, monkeypatch)
+        wdb.set_favorite_workflow(ids["aaa"], True)
+        shipped = Path(__file__).resolve().parents[1] / "workflows" / "image"
+        preset = "NanoBanana 2.1_preset.json"
+        (wdir / "image" / preset).write_bytes((shipped / preset).read_bytes())
+        (wdir / "image" / "NanoBanana 2.1.json").write_text('{"nodes": []}', encoding="utf-8")
+        wdb.seed_workflows_from_disk(("image",))
+        refresh_registry()
+
+        for stage in (ImageStage, BatchImageStage):
+            combo = next(item for item in stage.define_schema().kw["inputs"] if item.args == ("workflow",))
+            assert combo.kw["default"] == "NanoBanana 3"
+            assert combo.kw["options"][:2] == ["NanoBanana 3", "aaa"]
+
     def test_star_implies_favorite_but_unstar_keeps_it(self, reset_db, tmp_path, monkeypatch):
         _, ids = self._seed_two(tmp_path, monkeypatch)
         wdb.set_default_workflow(ids["bbb"], True)

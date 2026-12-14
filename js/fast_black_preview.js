@@ -1,6 +1,6 @@
 import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
-import { createRenderer, makeMatte, replacementRGB, residualBlackWeight, allBlackWeight } from "./comfytv/fast_black_matte.js";
+import { createRenderer, makeMatte, replacementRGB, residualBlackWeight, allBlackWeight } from "./fast_black_matte.js";
 
 const NODE = "VideoBlackToAlphaVP8";
 const DEFAULT_SIZE = [800, 740];

@@ -23,8 +23,21 @@ _LEGACY_WORKFLOWS_DIR: Optional[Path] = (
 _WORKFLOWS_DIR: Optional[Path] = None
 
 _SHIPPED_LABEL_RENAMES = {
-    ("image", "NanoBanana 2.1.json", "NanoBanana2"): "NanoBanana 2.1",
+    ("erase", "lama-erase.json", "LaMa Erase"): "Online GPT Erase",
+    ("image", "NanoBanana 2.1.json", "NanoBanana2"): "NanoBanana 3",
+    ("image", "NanoBanana 2.1.json", "NanoBanana 2.1"): "NanoBanana 3",
+    ("inpaint", "Nanobanana 局部重绘.json", "Nanobanana 局部重绘"): "NanoBanana 3 局部重绘",
     ("layer-separation", "Seedream5.0Pro 图层分离.json", "Seedream5.0Pro 图层分离"): "Seedream5.5 图层分离",
+}
+_SHIPPED_API_REQUIREMENTS = {
+    "image/NanoBanana 2.1.json": ("17", "GeminiNanoBanana3", {}),
+    "inpaint/Nanobanana 局部重绘.json": ("101", "GeminiNanoBanana3", {"images.image_2": ["201", 0]}),
+    "inpaint/GPT局部重绘.json": ("10", "OpenAIGPTImageNodeV3", {
+        "model.markup": ["201", 0], "model.markup_alpha": ["202", 0],
+    }),
+    "erase/lama-erase.json": ("9", "OpenAIGPTImageNodeV3", {
+        "model.markup": ["10", 0], "model.markup_alpha": ["11", 0],
+    }),
 }
 
 
@@ -352,6 +365,25 @@ def _migrate_shipped_label(s, row: db.Workflow, file_path: Path) -> bool:
     return changed
 
 
+def _invalidate_legacy_shipped_api(row: db.Workflow, relative_path: str) -> None:
+    requirement = _SHIPPED_API_REQUIREMENTS.get(relative_path)
+    if requirement is None or not row.api_json:
+        return
+    # The shipped graphs retain their paths and node IDs. An older prompt can
+    # survive the upgrade when the mirrored file has the same timestamp.
+    node_id, class_type, expected_inputs = requirement
+    try:
+        node = json.loads(row.api_json)[node_id]
+        inputs = node.get("inputs") or {}
+        valid = node.get("class_type") == class_type and all(
+            inputs.get(name) == value for name, value in expected_inputs.items()
+        )
+    except (ValueError, KeyError, TypeError, AttributeError):
+        valid = False
+    if not valid:
+        row.api_json = None
+
+
 def reset_workflow_to_preset(workflow_id: int) -> Optional[dict]:
     with db.get_session() as s:
         row = s.get(db.Workflow, workflow_id)
@@ -436,13 +468,16 @@ def seed_workflows_from_disk(kinds: tuple[str, ...]) -> dict:
                 if path.name.endswith(".api.json"):
                     continue
                 row, is_new = _upsert_workflow_row(s, kind, path)
+                relative_path = path.relative_to(root).as_posix()
                 _migrate_shipped_label(s, row, path)
+                if relative_path in manifest:
+                    _invalidate_legacy_shipped_api(row, relative_path)
                 if is_new:
                     added.append({"kind": kind, "label": row.label})
                     preset_hash = _file_sha256(_preset_file_path(path))
                     if preset_hash is not None:
                         _record_applied_preset(
-                            ledger, path.relative_to(root).as_posix(),
+                            ledger, relative_path,
                             preset_hash, _row_state_hash(s, row))
                         ledger_dirty = True
                 else:

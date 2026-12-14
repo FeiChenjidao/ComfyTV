@@ -1,0 +1,5 @@
+Team Package Registry 1.3.2 — ComfyUI desktop and SSO identity compatibility
+Requires existing Node 24+ runtime; no npm installation needed.
+Adds signed ComfyUI email identity for ComfyTV 1.16.5. Retains v1 registry APIs and existing workflows.
+Firebase logins require HTTPS access to www.googleapis.com for public identity certificates.
+Desktop/SSO sessions are validated by HTTPS GET https://api.comfy.org/customers/me.

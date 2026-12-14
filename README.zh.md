@@ -92,6 +92,34 @@ git clone https://github.com/jtydhr88/ComfyTV
 3. **检查目录结构。** `custom_nodes/ComfyTV/` 的第一层必须能看到 `__init__.py`；如果看到的是嵌套的 `ComfyTV/ComfyTV/…`，把里层那个文件夹往上提一层。
 4. **完整重启 ComfyUI 后端**（退出并重新打开 Desktop 应用，或停掉再重启服务——不是刷新浏览器）。成功时启动日志里会看到 ComfyTV 加载并注册节点。
 
+### 插件稳定性诊断
+
+在 ComfyTV 仓库根目录运行。线上出现偶发问题时，先使用实例的实际地址连续采样。这个命令只用 Python 3.11 以上的标准库，通过 GET 查询状态。
+
+```powershell
+python scripts/diagnose.py --live-only --url http://127.0.0.1:8188 --repeat 5 --interval 3
+```
+
+现场探测覆盖宿主状态、插件版本与节点注册、前端入口和分块、工作流目录、任务队列及默认项目的产物索引。掌握出错任务的 ComfyUI `prompt_id` 时，添加 `--prompt-id <任务ID>`，可查看已结束任务的结果或失败节点类型。未找到任务历史会标记为 `WARN`。现场探测使用现有任务记录，无需提交生成任务。
+
+```powershell
+python scripts/diagnose.py
+python scripts/diagnose.py --stage workflow --stage execution
+python scripts/diagnose.py --deep --browser-channel msedge
+```
+
+- `package` 检查版本、前端文件完整性和升级回归。
+- `startup` 检查数据库初始化、设置备份、API 和节点注册。
+- `frontend` 检查类型、前端 API、底栏和登录凭证回归。
+- `workflow` 检查工作流转换、目录、资产引用和自动保存。
+- `execution` 检查本地与远程运行、取消、事件和前端运行状态。
+- `output` 检查产物归属、资产索引和文件返回。
+- `build` 与 `browser` 由 `--deep` 加入，也可单独选。它们在本次诊断目录构建前端及测试页，用 Playwright 验证两套节点布局的交互。
+
+仓库回归使用已有的 `node_modules`、`pytest`、`pytest-asyncio` 和插件依赖，包括 PyTorch。可用 ComfyUI 自带的 Python 运行脚本，对便携版可用 `--pytest-path <目录>` 补充已准备好的 pytest 依赖。浏览器检查默认使用 Playwright Chromium，也可选已安装的 Edge 或 Chrome。
+
+每次运行在 `temp/diagnostics/` 下生成独立目录。`report.json` 记录每项结果、采样轮次和耗时，子进程的详细输出保存在同目录的 `.log` 文件中。有 `FAIL` 时退出码为 `1`。同一检查在不同轮次交替出现 `PASS` 和 `FAIL` 时，可按报告里的 UTC 时间对照 ComfyUI 服务日志。浏览器测试使用仓库内的测试页，GPU、第三方生成服务和当前浏览器会话需要结合现场任务记录确认。
+
 ---
 
 ## 用户指南

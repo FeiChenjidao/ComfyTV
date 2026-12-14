@@ -15,6 +15,8 @@ export const NativeWorkflowGitFileSchema = z.object({
 
 export const NativeWorkflowGitStatusSchema = z.object({
   ok: z.boolean(),
+  source: z.literal('registry').optional(),
+  registry_available: z.boolean().optional(),
   is_repo: z.boolean(),
   root: z.string(),
   branch: z.string(),

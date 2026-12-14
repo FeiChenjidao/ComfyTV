@@ -69,6 +69,11 @@ def last_execution_error(executor) -> dict | None:
     return None
 
 
+def execute_prompt(executor, prompt, prompt_id, extra_data, execute_outputs):
+    result = executor.execute(prompt, prompt_id, extra_data, execute_outputs)
+    return executor if result is None else result
+
+
 async def _validation_error(sub_prompt: dict, sub_prompt_id: str,
                             execute_outputs: list[str]) -> dict | None:
     from execution import validate_inputs
@@ -298,8 +303,9 @@ async def _run_subprompt(sub_prompt: dict, sub_prompt_id: str,
     async def execute():
         from .auth_extra import nested_extra_data
         extra_data = nested_extra_data(outer_client_id)
-        await asyncio.to_thread(
-            executor.execute,
+        return await asyncio.to_thread(
+            execute_prompt,
+            executor,
             sub_prompt,
             sub_prompt_id,
             extra_data,
@@ -307,14 +313,14 @@ async def _run_subprompt(sub_prompt: dict, sub_prompt_id: str,
         )
 
     if allow_parallel:
-        await execute()
+        result = await execute()
     else:
         async with _nested_resource_lock():
-            await execute()
+            result = await execute()
 
-    if not executor.success:
-        raise NestedWorkflowError(sub_prompt_id, last_execution_error(executor))
-    return executor
+    if not result.success:
+        raise NestedWorkflowError(sub_prompt_id, last_execution_error(result))
+    return result
 
 
 _SAVE_UI_KEYS = ("images", "audio", "videos", "gifs", "video", "3d")

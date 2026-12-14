@@ -10,6 +10,7 @@ from .base import (
 from .local_comfy import LocalComfyUIRunner
 from .fake_multishot import FakeMultishotRunner
 from .ignis_image import ignis_image_runners
+from .ignis_erase import IgnisGuidedEditRunner
 from .ignis_video import ignis_video_runners
 from ._ignis import has_ignis_token
 from . import workflow_db
@@ -26,7 +27,10 @@ WORKFLOW_KINDS: tuple[str, ...] = (
 )
 
 WORKFLOW_LABEL_ALIASES: dict[tuple[str, str], str] = {
-    ('image', 'NanoBanana2'): 'NanoBanana 2.1',
+    ('erase', 'LaMa Erase'): 'Online GPT Erase',
+    ('image', 'NanoBanana2'): 'NanoBanana 3',
+    ('image', 'NanoBanana 2.1'): 'NanoBanana 3',
+    ('inpaint', 'Nanobanana 局部重绘'): 'NanoBanana 3 局部重绘',
     ('layer-separation', 'Seedream5.0Pro 图层分离'): 'Seedream5.5 图层分离',
 }
 
@@ -55,6 +59,8 @@ def _populate(registry: RunnerRegistry) -> None:
     if has_ignis_token():
         registry.register_all(ignis_image_runners())
         registry.register_all(ignis_video_runners())
+        registry.register(IgnisGuidedEditRunner("erase"))
+        registry.register(IgnisGuidedEditRunner("inpaint"))
     registry.register(
         FakeMultishotRunner('local-multishot-fake', 'Multishot (placeholder)', {'timeline'})
     )

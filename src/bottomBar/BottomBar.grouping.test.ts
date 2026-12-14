@@ -11,6 +11,10 @@ const mocks = vi.hoisted(() => ({ push: vi.fn(), templates: vi.fn(), locals: vi.
 const connected = { ok: true, has_git: true, is_repo: true, ahead: 0, behind: 0, dirty: false, files: [] }
 
 vi.mock('@/api', () => ({
+  fetchWorkflowSpaceStatus: async () => ({ ok: true, has_git: true, is_repo: true, ahead: 0, behind: 0, dirty: false, files: [] }),
+  fetchWorkflowSpaceSession: async () => ({ ok: true, configured: true }),
+  pullWorkflowSpace: vi.fn(), pushWorkflowSpace: mocks.push,
+  loginWorkflowSpace: vi.fn(), logoutWorkflowSpace: vi.fn(),
   fetchNativeWorkflowGitStatus: async () => ({ ok: true, has_git: true, is_repo: true, ahead: 0, behind: 0, dirty: false, files: [] }),
   fetchNativeWorkflowGitToken: async () => ({ ok: true, configured: true }),
   pushNativeWorkflowGit: mocks.push,

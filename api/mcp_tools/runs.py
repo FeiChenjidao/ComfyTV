@@ -27,7 +27,7 @@ async def _run_stage(args: dict) -> dict:
     started_at = time.time()
     result = await _shared.submit_command("run_stage", payload, timeout=60.0)
     if isinstance(result, dict) and result.get("started"):
-        uid = str(result.get("uid") or "")
+        uid = str(result.get("output_uid") or result.get("uid") or "")
         if uid:
             _RUN_STARTED[uid] = started_at
             while len(_RUN_STARTED) > _RUN_STARTED_MAX:
@@ -114,14 +114,15 @@ async def _wait_stage(args: dict) -> dict:
     pid, stage = await _mirror_stage_wait(args.get("project_id"), str(node))
     _reject_not_runnable(stage)
     uid = str(stage.get("uid") or "")
+    output_uid = str(stage.get("output_uid") or uid)
     initial_run = dict(stage.get("last_run") or {})
-    run_started = _RUN_STARTED.get(uid)
+    run_started = _RUN_STARTED.get(output_uid)
 
     after = args.get("after_output_id")
     if after is not None:
         baseline = int(after)
     else:
-        row = await asyncio.to_thread(storage.latest_output_by_uid, pid, uid)
+        row = await asyncio.to_thread(storage.latest_output_by_uid, pid, output_uid)
         baseline = int(row["id"]) if row else 0
 
     def _is_fresh(row) -> bool:
@@ -136,7 +137,7 @@ async def _wait_stage(args: dict) -> dict:
 
     t0 = time.monotonic()
     while True:
-        row = await asyncio.to_thread(storage.latest_output_by_uid, pid, uid)
+        row = await asyncio.to_thread(storage.latest_output_by_uid, pid, output_uid)
         if _is_fresh(row):
             return {
                 "status": "done",
@@ -147,7 +148,7 @@ async def _wait_stage(args: dict) -> dict:
             _, fresh = _mirror_stage(pid, uid)
         except ValueError:
             fresh = None
-        if fresh is not None:
+        if fresh is not None and str(fresh.get("output_uid") or fresh.get("uid") or "") == output_uid:
             run = dict(fresh.get("last_run") or {})
             if run.get("status") == "error" \
                     and _error_is_current(run, initial_run, run_started):

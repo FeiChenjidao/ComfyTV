@@ -49,7 +49,7 @@ import {
   handleSceneGet,
   handleSceneRecord,
 } from '@/composables/stages/mcpSubApiCommands'
-import { claimStageUid, getStageUid } from '@/composables/stages/stageIdentity'
+import { claimStageUid, getStageUid, stageOutputUid } from '@/composables/stages/stageIdentity'
 import { useAssetStore } from '@/stores/assetStore'
 import { useStageStore } from '@/stores/stageStore'
 import { getWidget, writeWidget } from '@/utils/widget'
@@ -371,8 +371,11 @@ async function handleRunStage(app: any, cmd: any): Promise<CommandResult> {
   }
   await stageApi.onRunRequest()
   if (stageApi.state?.running) {
+    const uid = getStageUid(node)
+    const outputUid = stageOutputUid(node)
     return withMentionWarnings(node, {
-      started: true, graph_node_id: String(node.id), uid: getStageUid(node),
+      started: true, graph_node_id: String(node.id), uid,
+      ...(outputUid !== uid ? { output_uid: outputUid } : {}),
     })
   }
   throw new Error(
@@ -447,9 +450,12 @@ function handleGetStage(app: any, cmd: any): CommandResult {
   })
 
   const stageApi = (node as any).__comfytvStageApi
+  const uid = getStageUid(node)
+  const outputUid = uid ? stageOutputUid(node) : ''
   const result: CommandResult = {
     graph_node_id: String(node.id),
-    uid: getStageUid(node),
+    uid,
+    ...(outputUid !== uid ? { output_uid: outputUid } : {}),
     node_class: String(node.comfyClass ?? ''),
     title: String(node.title ?? ''),
     widgets,

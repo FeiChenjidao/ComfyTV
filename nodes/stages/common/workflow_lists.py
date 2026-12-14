@@ -8,9 +8,7 @@ def labels_for(kind: str) -> list[str]:
         favorites = workflow_db.get_favorite_labels().get(kind, [])
     except Exception:
         chosen, favorites = None, []
-    pinned = [label for label in labels if label in favorites]
-    pinned.sort(key=lambda label: label != chosen)
-    return pinned + [label for label in labels if label not in favorites]
+    return sorted(labels, key=lambda label: (label != chosen, label not in favorites))
 
 
 def default_for(kind: str) -> str:

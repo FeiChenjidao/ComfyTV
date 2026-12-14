@@ -18,7 +18,7 @@ from plugin_release import MANIFEST, PACKAGE, PRODUCT, validate_manifest
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--file", required=True)
-    parser.add_argument("--server", default="http://funplus-2026TXR:8787")
+    parser.add_argument("--server", default="http://10.9.55.167:8787")
     parser.add_argument("--channel", default="stable")
     parser.add_argument("--notes-file", type=Path)
     args = parser.parse_args()

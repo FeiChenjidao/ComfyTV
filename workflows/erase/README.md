@@ -24,7 +24,12 @@ To add your own workflow see [docs/custom-workflows.md](../../docs/custom-workfl
 
 ## What's here today
 
-- **Online GPT Erase** (`lama-erase.json` + `_preset.json`) — default. `LoadImage` + `LoadImageMask` → `OpenAIGPTImageNodeV3` → `SaveImage`. No local model or third-party plugin; consumes Comfy API credits.
+- **Online GPT Erase** (default) sends the untouched source as the first reference image. `markup` contains the source with a red annotation overlay, and `markup_alpha` contains the annotation coverage at the same dimensions. It runs without a local model or third-party plugin and consumes Comfy API credits.
+- **Ignis GPT Guided Erase** is available when Ignis is configured. It sends the original and a red-marked copy as two references to GPT Image, with instructions to remove the marked object. Each run returns one image and consumes Ignis credits.
+
+Both workflows composite the generated region onto the source canvas, preserving its dimensions and pixels outside the brush coverage.
+
+When a brush stroke reaches existing transparency, Erase removes opacity locally and keeps the transparent background. Strokes entirely over visible content use the selected model to fill the region.
 
 ## Plugin + model
 

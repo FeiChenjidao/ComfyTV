@@ -1,8 +1,8 @@
 {
   "id": "comfytv-lama-erase",
   "revision": 0,
-  "last_node_id": 11,
-  "last_link_id": 11,
+  "last_node_id": 12,
+  "last_link_id": 15,
   "nodes": [
     {
       "id": 1,
@@ -14,7 +14,7 @@
       "mode": 0,
       "inputs": [],
       "outputs": [
-        { "name": "IMAGE", "type": "IMAGE", "links": [6] },
+        { "name": "IMAGE", "type": "IMAGE", "links": [6, 12, 14] },
         { "name": "MASK", "type": "MASK", "links": null }
       ],
       "title": "Load Image",
@@ -31,7 +31,7 @@
       "order": 1,
       "mode": 0,
       "inputs": [],
-      "outputs": [{ "name": "MASK", "type": "MASK", "links": [10] }],
+      "outputs": [{ "name": "MASK", "type": "MASK", "links": [13] }],
       "title": "Load Mask",
       "properties": { "cnr_id": "comfy-core", "Node name for S&R": "LoadImageMask" },
       "widgets_values": ["example.png", "alpha", "image"],
@@ -39,37 +39,66 @@
     },
     {
       "id": 11,
-      "type": "InvertMask",
-      "pos": [410, 440],
-      "size": [180, 50],
+      "type": "ResizeImageMaskNode",
+      "pos": [395, 440],
+      "size": [290, 140],
       "flags": {},
       "order": 2,
       "mode": 0,
-      "inputs": [{ "name": "mask", "type": "MASK", "link": 10 }],
-      "outputs": [{ "name": "MASK", "type": "MASK", "links": [7, 11] }],
-      "properties": { "cnr_id": "comfy-core", "Node name for S&R": "InvertMask" },
-      "widgets_values": []
+      "inputs": [
+        { "name": "input", "type": "MASK", "link": 13 },
+        { "name": "resize_type.match", "type": "IMAGE,MASK", "link": 12 }
+      ],
+      "outputs": [{ "name": "resized", "type": "MASK", "links": [7, 11] }],
+      "title": "Match Mark Coverage to Source",
+      "properties": { "cnr_id": "comfy-core", "Node name for S&R": "ResizeImageMaskNode" },
+      "widgets_values": ["match size", "disabled", "bilinear"],
+      "widgets_values_named": { "resize_type": "match size", "resize_type.crop": "disabled", "scale_method": "bilinear" }
     },
     {
-      "id": 10,
-      "type": "MaskToImage",
-      "pos": [410, 520],
-      "size": [180, 50],
+      "id": 12,
+      "type": "EmptyImage",
+      "pos": [395, 625],
+      "size": [280, 135],
       "flags": {},
       "order": 3,
       "mode": 0,
-      "inputs": [{ "name": "mask", "type": "MASK", "link": 11 }],
+      "inputs": [],
+      "outputs": [{ "name": "IMAGE", "type": "IMAGE", "links": [15] }],
+      "title": "Red Annotation Color",
+      "properties": { "cnr_id": "comfy-core", "Node name for S&R": "EmptyImage" },
+      "widgets_values": [1, 1, 1, 16711680],
+      "widgets_values_named": { "width": 1, "height": 1, "batch_size": 1, "color": 16711680 }
+    },
+    {
+      "id": 10,
+      "type": "ImageCompositeMasked",
+      "pos": [730, 440],
+      "size": [285, 145],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [
+        { "name": "destination", "type": "IMAGE", "link": 14 },
+        { "name": "source", "type": "IMAGE", "link": 15 },
+        { "name": "x", "type": "INT", "widget": { "name": "x" }, "link": null },
+        { "name": "y", "type": "INT", "widget": { "name": "y" }, "link": null },
+        { "name": "resize_source", "type": "BOOLEAN", "widget": { "name": "resize_source" }, "link": null },
+        { "name": "mask", "type": "MASK", "link": 11 }
+      ],
       "outputs": [{ "name": "IMAGE", "type": "IMAGE", "links": [8] }],
-      "properties": { "cnr_id": "comfy-core", "Node name for S&R": "MaskToImage" },
-      "widgets_values": []
+      "title": "Draw Annotation Over Source",
+      "properties": { "cnr_id": "comfy-core", "Node name for S&R": "ImageCompositeMasked" },
+      "widgets_values": [0, 0, true],
+      "widgets_values_named": { "x": 0, "y": 0, "resize_source": true }
     },
     {
       "id": 9,
       "type": "OpenAIGPTImageNodeV3",
-      "pos": [650, 80],
+      "pos": [1060, 80],
       "size": [430, 430],
       "flags": {},
-      "order": 4,
+      "order": 5,
       "mode": 0,
       "inputs": [
         { "name": "model.prompt", "type": "STRING", "widget": { "name": "model.prompt" }, "link": null },
@@ -104,10 +133,10 @@
     {
       "id": 6,
       "type": "SaveImage",
-      "pos": [1160, 80],
+      "pos": [1540, 80],
       "size": [320, 270],
       "flags": {},
-      "order": 5,
+      "order": 6,
       "mode": 0,
       "inputs": [
         { "name": "images", "type": "IMAGE", "link": 9 },
@@ -125,8 +154,11 @@
     [7, 11, 0, 9, 9, "MASK"],
     [8, 10, 0, 9, 8, "IMAGE"],
     [9, 9, 0, 6, 0, "IMAGE"],
-    [10, 2, 0, 11, 0, "MASK"],
-    [11, 11, 0, 10, 0, "MASK"]
+    [11, 11, 0, 10, 5, "MASK"],
+    [12, 1, 0, 11, 1, "IMAGE"],
+    [13, 2, 0, 11, 0, "MASK"],
+    [14, 1, 0, 10, 0, "IMAGE"],
+    [15, 12, 0, 10, 1, "IMAGE"]
   ],
   "groups": [],
   "config": {},

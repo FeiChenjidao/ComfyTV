@@ -151,12 +151,12 @@ const CONFIGS: Record<string, FxShellConfig> = {
   },
   'ComfyTV.EraseStage': {
     titleKey: 'v2.rich.erase', icon: ICON_ERASE,
-    card: markRaw(PainterStageCard), hasRun: true, plain: true, outputKind: 'image',
+    card: markRaw(PainterStageCard), hasRun: true, plain: true, embed: false, compact: true, outputKind: 'image',
     linkKind: 'erase', minH: 560,
   },
   'ComfyTV.InpaintStage': {
     titleKey: 'v2.rich.inpaint', icon: ICON_INPAINT,
-    card: markRaw(PainterStageCard), hasRun: true, plain: true, outputKind: 'image',
+    card: markRaw(PainterStageCard), hasRun: true, plain: true, embed: false, compact: true, outputKind: 'image',
     prompt: true, refTypes: ['image'], linkKind: 'inpaint', minH: 620,
   },
   'ComfyTV.OutpaintStage': {

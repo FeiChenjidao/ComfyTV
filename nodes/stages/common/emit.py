@@ -6,6 +6,7 @@ from typing import Any
 from comfy_api.latest import io
 
 from .... import storage as _storage_module
+from ....runners.stage_events import stage_uid_from_hidden
 from .meta import STAGE_META, _KIND_TO_OUTPUT_TYPE
 from .progress import _emit_progress
 from .timing import consume_invoke_duration
@@ -91,8 +92,7 @@ def _publish_external_run(cls, *, ui_data: dict, project_id: str,
             status='done',
             ui=ui_data,
             project_id=project_id or '',
-            stage_uid=stage_events.stage_uid_from_hidden(cls, node_id)
-                      or _mirror_uid(project_id or '', node_id, _stage_name(cls)),
+            stage_uid=stage_uid_from_hidden(cls, node_id),
             prompt_id=executing_prompt_id(),
             duration_ms=duration_ms,
         )
@@ -103,20 +103,6 @@ def _publish_external_run(cls, *, ui_data: dict, project_id: str,
 def _stage_name(cls) -> str:
     name = getattr(cls, '__name__', '') or ''
     return name[:-5] if name.endswith('Clone') else name
-
-
-def _pnginfo_uid(cls, node_id):
-    """The stage's uid straight from the queued prompt's workflow (node.properties)."""
-    if node_id is None:
-        return None
-    info = getattr(getattr(cls, "hidden", None), "extra_pnginfo", None)
-    workflow = info.get("workflow") if isinstance(info, dict) else None
-    nodes = workflow.get("nodes") if isinstance(workflow, dict) else None
-    for n in nodes or []:
-        if str(n.get("id")) == str(node_id):
-            uid = (n.get("properties") or {}).get("comfytv_stage_uid")
-            return str(uid) if uid else None
-    return None
 
 
 def _mirror_uid(project_id: str, node_id, stage_class: str):
@@ -132,6 +118,9 @@ def _mirror_uid(project_id: str, node_id, stage_class: str):
     for st in snap.get("stages") or []:
         if str(st.get("graph_node_id")) == str(node_id) \
                 and str(st.get("stage_class") or "") == stage_class:
+            # The mirrored workflow may have changed since submission.
+            if st.get("output_uid"):
+                return None
             return str(st.get("uid") or "") or None
     return None
 
@@ -158,7 +147,7 @@ def _persist(
             project_id=project_id or "",
             stage_class=_stage_name(cls),
             stage_node_id=str(node_id) if node_id is not None else None,
-            stage_uid=(_pnginfo_uid(cls, node_id)
+            stage_uid=(stage_uid_from_hidden(cls, node_id)
                        or _mirror_uid(project_id or "", node_id, _stage_name(cls))),
             output_type=output_type,
             payload_url=payload_url,
@@ -247,6 +236,10 @@ def _stage_emit(
     extras = tuple(extra_outputs or ())
     if emit_ui:
         ui_data: dict = {"output": [payload_str]}
+        node_id = getattr(getattr(cls, "hidden", None), "unique_id", None)
+        stage_uid = stage_uid_from_hidden(cls, node_id)
+        if stage_uid:
+            ui_data["stage_uid"] = [stage_uid]
         if has_pick:
             ui_data["picked"] = [picked_payload]
             if picked_index is not None:

@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 import { apiFetch, apiSend } from '@/api'
-import { getStageUid, stageClassName } from '@/composables/stages/stageIdentity'
+import { getStageUid, stageClassName, stageOutputUid } from '@/composables/stages/stageIdentity'
 
 const OkSchema = z.object({ ok: z.boolean() })
 const ActivitySchema = z.object({ active: z.boolean() })
@@ -66,8 +66,11 @@ export function buildCanvasSnapshot(deps: CanvasMirrorDeps): { project_id: strin
     const cls = String(node?.comfyClass ?? node?.type ?? '')
     if (!cls.startsWith('ComfyTV.')) continue
     const prompt = widgetValue(node, 'main_prompt')
+    const uid = getStageUid(node)
+    const outputUid = uid ? stageOutputUid(node) : ''
     stages.push({
-      uid: getStageUid(node),
+      uid,
+      ...(outputUid !== uid ? { output_uid: outputUid } : {}),
       graph_node_id: String(node.id),
       node_id: cls,
       stage_class: stageClassName(node),

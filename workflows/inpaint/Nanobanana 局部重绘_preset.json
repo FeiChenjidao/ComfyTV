@@ -1,6 +1,6 @@
 {
-  "_comment": "Exported preset for the 'Nanobanana 局部重绘' workflow (kind=inpaint). Drop this next to the workflow JSON as `<name>_preset.json` so other users' first-seed picks up these defaults. See docs/custom-workflows.md.",
-  "label": "Nanobanana 局部重绘",
+  "_comment": "Official Gemini Nano Banana 3 workflow. The original filename is retained for existing workflow database paths.",
+  "label": "NanoBanana 3 局部重绘",
   "inputs": {
     "100": {
       "image": {
@@ -9,14 +9,36 @@
       }
     },
     "101": {
-      "model": {
-        "from": "option:model_version"
+      "resolution": {
+        "from": "option:resolution",
+        "default": "2K"
       },
-      "model.aspect_ratio": {
-        "from": "option:aspect_ratio"
+      "resolution.aspect_ratio": {
+        "from": "option:aspect_ratio",
+        "default": "auto"
       },
-      "model.resolution": {
-        "from": "option:resolution"
+      "resolution.width": {
+        "from": "option:width",
+        "default": 1536,
+        "cast": "int"
+      },
+      "resolution.height": {
+        "from": "option:height",
+        "default": 1024,
+        "cast": "int"
+      },
+      "background": {
+        "from": "option:background",
+        "default": "auto"
+      },
+      "thinking_level": {
+        "from": "option:thinking_level",
+        "default": "MEDIUM"
+      },
+      "seed": {
+        "from": "option:seed",
+        "default": "random_int31",
+        "cast": "int"
       }
     },
     "105": {
@@ -30,5 +52,38 @@
         "required": true
       }
     }
+  },
+  "meta": {
+    "image_panel": "nanobanana3",
+    "option_enums": {
+      "resolution": [
+        "1K",
+        "2K",
+        "4K",
+        "8K",
+        "custom"
+      ],
+      "aspect_ratio": [
+        "auto",
+        "1:1",
+        "2:3",
+        "3:2",
+        "3:4",
+        "4:3",
+        "4:5",
+        "5:4",
+        "9:16",
+        "16:9",
+        "21:9",
+        "1:4",
+        "4:1",
+        "1:8",
+        "8:1"
+      ]
+    }
+  },
+  "result": {
+    "type": "ui_save_batch",
+    "node": "9"
   }
 }

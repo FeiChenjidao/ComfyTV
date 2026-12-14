@@ -1,6 +1,6 @@
 # ComfyTV 内网更新
 
-插件更新使用现有 Team Package Registry v1，无需改服务器，不使用 Git 拉取或重置文件。团队工作流的 Git 同步是独立功能。
+插件更新使用现有 Team Package Registry v1，不使用 Git 拉取或重置文件。1.16.3 起团队工作流也使用内网发布空间，详见 [内网团队工作流空间](workflow-space.zh.md)。
 
 - 默认服务器：`http://10.9.55.167:8787`
 - 产品 ID：`comfyui`
@@ -28,7 +28,7 @@ npm run release:build
 
 先类型检查，在仓库的 `.tmp_registry_build` 中构建前端，再产生 `dist/comfytv-<版本>-any.zip` 和摘要文件。构建不覆盖当前 `js` 安装产物。打包工具选取 Git 已跟踪的运行文件、必要根文件和刚构建的前端；新运行模块需先纳入 Git 跟踪。源码、测试、node_modules、密钥、缓存、本地配置和用户数据不打包。
 
-可使用服务器现有网页上传 ZIP，填写上述产品和包 ID。也可在发布终端设置 `TEAM_REGISTRY_ADMIN_TOKEN` 后执行：
+团队发布仓为 [Team Package Registry](http://10.9.55.167:8787/)。可在网页上传 ZIP，填写上述产品和包 ID。也可在发布终端设置 `TEAM_REGISTRY_ADMIN_TOKEN` 后执行以下命令。
 
 ```powershell
 python scripts/publish-registry-release.py --file dist/comfytv-1.16.1-any.zip --notes-file dist/release-notes.txt

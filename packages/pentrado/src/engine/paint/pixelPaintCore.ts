@@ -114,9 +114,9 @@ class PixelPaintCore implements PaintCore {
     }
   }
 
-  private toStrokePoint(sample: CoordSample | Vec2): StrokePoint {
+  private toStrokePoint(sample: CoordSample): StrokePoint {
     const local = this.target.toLocal({ x: sample.x, y: sample.y })
-    const pressure = 'pressure' in sample && sample.pressure > 0 ? sample.pressure : 1
+    const pressure = sample.pressure >= 0 ? sample.pressure : 1
     return { x: local.x, y: local.y, pressure }
   }
 

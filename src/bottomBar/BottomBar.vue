@@ -4,10 +4,10 @@ import { useI18n } from 'vue-i18n'
 import { onClickOutside } from '@vueuse/core'
 
 import {
-  fetchNativeWorkflowGitStatus,
-  fetchNativeWorkflowGitToken,
-  pullNativeWorkflowGit,
-  pushNativeWorkflowGit,
+  fetchWorkflowSpaceStatus as fetchNativeWorkflowGitStatus,
+  fetchWorkflowSpaceSession as fetchNativeWorkflowGitToken,
+  pullWorkflowSpace as pullNativeWorkflowGit,
+  pushWorkflowSpace as pushNativeWorkflowGit,
   saveNativeWorkflowGitToken,
   saveGitExecutable,
   setupNativeWorkflowGit,
@@ -40,6 +40,7 @@ import {
 } from './actions'
 import AssetsPopup from './AssetsPopup.vue'
 import WorkflowLibrary from './WorkflowLibrary.vue'
+import WorkflowSpaceAccount from '@/components/sidebar/WorkflowSpaceAccount.vue'
 
 type Panel = 'plus' | 'workflows' | 'search' | 'assets' | null
 
@@ -80,6 +81,7 @@ const workflowError = ref('')
 const openingPath = ref<string | null>(null)
 
 const gitStatus = ref<NativeWorkflowGitStatus | null>(null)
+const registryMode = computed(() => !gitStatus.value || gitStatus.value.source === 'registry')
 const gitBusy = ref<'pull' | 'push' | 'setup' | null>(null)
 const gitChecking = ref(false)
 const gitMessage = ref('')
@@ -145,6 +147,11 @@ function closeTokenDialog(ok: boolean) {
   resolve?.(ok)
 }
 
+function onSpaceAuthenticated() {
+  if (tokenDialogResolve) closeTokenDialog(true)
+  void refreshGitStatusInBackground()
+}
+
 async function onTokenDialogSave() {
   const token = tokenInput.value.trim()
   if (!token) {
@@ -171,6 +178,12 @@ async function onTokenDialogSave() {
 const gitHint = computed(() => {
   const g = gitStatus.value
   if (!g) return gitChecking.value ? t('v2.bottomBar.gitChecking') : ''
+  if (g.source === 'registry') {
+    if (!g.ok || g.fetch_error) return g.error || g.fetch_error || ''
+    if (g.behind > 0) return t('workflowSpace.behind', { n: g.behind })
+    if (g.dirty) return t('workflowSpace.dirty')
+    return t('workflowSpace.synced')
+  }
   if (!g.has_git) return t('v2.bottomBar.gitNoGit')
   if (isGitAuthFailure(g)) return t('v2.bottomBar.gitAuthFailed')
   if (g.error && !g.ok) return g.error
@@ -183,15 +196,16 @@ const gitHint = computed(() => {
 
 const gitHintTone = computed(() => {
   const g = gitStatus.value
+  if (g?.source === 'registry') return !g.ok || g.fetch_error ? 'warn' : g.behind > 0 || g.dirty ? 'accent' : 'muted'
   if (!g?.is_repo || !g.has_git) return 'warn'
   if (isGitAuthFailure(g) || !g.ok || g.fetch_error) return 'warn'
   if (g.behind > 0 || g.dirty) return 'accent'
   return 'muted'
 })
 
-const canGitActions = computed(() => !!gitStatus.value?.is_repo && !gitBusy.value && !gitChecking.value)
+const canGitActions = computed(() => !!(registryMode.value ? gitStatus.value?.registry_available : gitStatus.value?.is_repo) && !gitBusy.value && !gitChecking.value)
 const canGitSetup = computed(
-  () => !!gitStatus.value?.has_git && !gitStatus.value?.is_repo && !gitBusy.value && !gitChecking.value,
+  () => !registryMode.value && !!gitStatus.value?.has_git && !gitStatus.value?.is_repo && !gitBusy.value && !gitChecking.value,
 )
 
 const selectedCommitPaths = computed(() =>
@@ -369,7 +383,7 @@ async function refreshGitStatusInBackground() {
     if (remote) gitStatus.value = remote
 
     // Cloud templates behind → overwrite locally without asking
-    updateAvailable = Boolean(remote?.ok && remote.is_repo && !remote.fetch_error && remote.behind > 0)
+    updateAvailable = Boolean(remote?.ok && (remote.source === 'registry' ? remote.registry_available : remote.is_repo) && !remote.fetch_error && remote.behind > 0)
   } finally {
     gitChecking.value = false
   }
@@ -443,7 +457,7 @@ async function onGitSetup() {
 
 function gitErrorDetail(res: NativeWorkflowGitStatus): string {
   const code = res.error_code || ''
-  if (code === 'auth_failed' || isGitAuthFailure(res)) return t('v2.bottomBar.gitAuthFailed')
+  if (code === 'auth_failed' || isGitAuthFailure(res)) return t(res.source === 'registry' ? 'workflowSpace.authFailed' : 'v2.bottomBar.gitAuthFailed')
   if (code === 'need_update') return t('v2.bottomBar.gitNeedUpdate')
   if (code === 'need_update_after_commit') return t('v2.bottomBar.gitNeedUpdateAfterCommit')
   if (code === 'pull_conflict') return t('v2.bottomBar.gitPullConflict')
@@ -674,14 +688,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown, true))
             'ctv-bbar__git-hint--warn': gitHintTone === 'warn',
           }"
         >
-          {{ gitBusy === 'pull' ? t('v2.bottomBar.gitUpdating')
-            : gitBusy === 'push' ? t('v2.bottomBar.gitPushing')
+          {{ gitBusy === 'pull' ? t(registryMode ? 'workflowSpace.updating' : 'v2.bottomBar.gitUpdating')
+            : gitBusy === 'push' ? t(registryMode ? 'workflowSpace.publishing' : 'v2.bottomBar.gitPushing')
               : gitBusy === 'setup' ? t('v2.bottomBar.gitConnecting')
                 : gitChecking ? t('v2.bottomBar.gitChecking')
                   : (gitFlash || gitHint) }}
         </div>
         <button
-          v-if="gitStatus && !gitStatus.has_git"
+          v-if="!registryMode && gitStatus && !gitStatus.has_git"
           type="button"
           class="ctv-bbar__git-btn"
           :disabled="gitPathSaving"
@@ -690,7 +704,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown, true))
         >{{ t('v2.bottomBar.gitPathManual') }}</button>
         <div class="ctv-bbar__git-actions">
           <button
-            v-if="canGitSetup || (gitStatus && !gitStatus.is_repo)"
+            v-if="!registryMode && (canGitSetup || (gitStatus && !gitStatus.is_repo))"
             type="button"
             class="ctv-bbar__git-btn ctv-bbar__git-btn--primary"
             :disabled="!canGitSetup"
@@ -707,9 +721,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown, true))
             class="ctv-bbar__git-btn ctv-bbar__git-btn--primary"
             :disabled="!canGitActions || !commitCandidates.length"
             @click="openCommitPicker"
-          >{{ t('v2.bottomBar.gitCommit') }}</button>
+          >{{ t(registryMode ? 'workflowSpace.publish' : 'v2.bottomBar.gitCommit') }}</button>
+          <button v-if="registryMode" type="button" class="ctv-bbar__git-btn" @click="tokenDialogOpen ? closeTokenDialog(false) : tokenDialogOpen = true">{{ t('workflowSpace.account') }}</button>
         </div>
-        <div v-if="gitStatus?.is_repo" class="ctv-bbar__git-legend">{{ t('v2.bottomBar.gitLegend') }}</div>
+        <div v-if="registryMode" class="ctv-bbar__git-legend">{{ t('workflowSpace.legend') }}</div>
+        <div v-else-if="gitStatus?.is_repo" class="ctv-bbar__git-legend">{{ t('v2.bottomBar.gitLegend') }}</div>
       </div>
 
       <form v-if="gitPathOpen" class="ctv-bbar__commit" @submit.prevent="onGitPathSave">
@@ -736,7 +752,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown, true))
         </div>
       </form>
 
-      <div v-if="tokenDialogOpen" class="ctv-bbar__commit">
+      <WorkflowSpaceAccount v-if="tokenDialogOpen && registryMode" class="ctv-bbar__commit" @authenticated="onSpaceAuthenticated" @cancel="closeTokenDialog(false)" />
+      <div v-else-if="tokenDialogOpen" class="ctv-bbar__commit">
         <div class="ctv-bbar__commit-head">{{ t('v2.bottomBar.gitTokenTitle') }}</div>
         <div class="ctv-bbar__git-legend">{{ t('v2.bottomBar.gitTokenHint') }}</div>
         <input
@@ -767,12 +784,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown, true))
       </div>
 
       <div v-else-if="commitPickOpen" class="ctv-bbar__commit">
-        <div class="ctv-bbar__commit-head">{{ t('v2.bottomBar.gitCommitPick') }}</div>
+        <div class="ctv-bbar__commit-head">{{ t(registryMode ? 'workflowSpace.pick' : 'v2.bottomBar.gitCommitPick') }}</div>
         <input
           v-model="gitMessage"
           type="text"
           class="ctv-bbar__git-input"
-          :placeholder="t('v2.bottomBar.gitMessagePlaceholder')"
+          :placeholder="t(registryMode ? 'workflowSpace.message' : 'v2.bottomBar.gitMessagePlaceholder')"
           :disabled="!!gitBusy || !!pendingCommitGroup"
           @keydown.stop
           @keydown.enter.prevent="onGitCommitConfirm"
@@ -854,7 +871,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown, true))
             class="ctv-bbar__git-btn ctv-bbar__git-btn--primary"
             :disabled="!!gitBusy || newCommitGroupOpen || newCommitGroupSaving || (!selectedCommitPaths.length && !pendingCommitGroup)"
             @click="onGitCommitConfirm"
-          >{{ pendingCommitGroup ? groupT('retry') : t('v2.bottomBar.gitCommitConfirm') }}</button>
+          >{{ pendingCommitGroup ? groupT('retry') : t(registryMode ? 'workflowSpace.confirm' : 'v2.bottomBar.gitCommitConfirm') }}</button>
         </div>
       </div>
 

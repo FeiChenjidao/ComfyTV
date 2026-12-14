@@ -251,7 +251,7 @@
     },
     {
       "id": 3,
-      "type": "GeminiNanoBanana2V2",
+      "type": "GeminiNanoBanana3",
       "pos": [
         1576,
         -557.2000000000003
@@ -265,6 +265,62 @@
       "mode": 2,
       "inputs": [
         {
+          "localized_name": "image_1",
+          "name": "images.image_1",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": 111
+        },
+        {
+          "localized_name": "image_2",
+          "name": "images.image_2",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": 112
+        },
+        {
+          "localized_name": "image_3",
+          "name": "images.image_3",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": 113
+        },
+        {
+          "localized_name": "image_4",
+          "name": "images.image_4",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": 114
+        },
+        {
+          "localized_name": "image_5",
+          "name": "images.image_5",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": 115
+        },
+        {
+          "localized_name": "image_6",
+          "name": "images.image_6",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": 116
+        },
+        {
+          "localized_name": "image_7",
+          "name": "images.image_7",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": 117
+        },
+        {
+          "localized_name": "image_8",
+          "name": "images.image_8",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": 118
+        },
+        {
           "localized_name": "prompt",
           "name": "prompt",
           "type": "STRING",
@@ -274,103 +330,40 @@
           "link": 110
         },
         {
-          "localized_name": "model",
-          "name": "model",
+          "localized_name": "resolution",
+          "name": "resolution",
           "type": "COMFY_DYNAMICCOMBO_V3",
           "widget": {
-            "name": "model"
-          },
-          "link": null
-        },
-        {
-          "localized_name": "aspect_ratio",
-          "name": "model.aspect_ratio",
-          "type": "COMBO",
-          "widget": {
-            "name": "model.aspect_ratio"
-          },
-          "link": 103
-        },
-        {
-          "localized_name": "resolution",
-          "name": "model.resolution",
-          "type": "COMBO",
-          "widget": {
-            "name": "model.resolution"
+            "name": "resolution"
           },
           "link": 57
         },
         {
-          "localized_name": "thinking_level",
-          "name": "model.thinking_level",
+          "localized_name": "aspect_ratio",
+          "name": "resolution.aspect_ratio",
           "type": "COMBO",
           "widget": {
-            "name": "model.thinking_level"
+            "name": "resolution.aspect_ratio"
+          },
+          "link": 103
+        },
+        {
+          "name": "background",
+          "type": "COMBO",
+          "widget": {
+            "name": "background"
+          },
+          "link": null,
+          "localized_name": "background"
+        },
+        {
+          "localized_name": "thinking_level",
+          "name": "thinking_level",
+          "type": "COMBO",
+          "widget": {
+            "name": "thinking_level"
           },
           "link": 58
-        },
-        {
-          "localized_name": "image_1",
-          "name": "model.images.image_1",
-          "shape": 7,
-          "type": "IMAGE",
-          "link": 111
-        },
-        {
-          "localized_name": "image_2",
-          "name": "model.images.image_2",
-          "shape": 7,
-          "type": "IMAGE",
-          "link": 112
-        },
-        {
-          "localized_name": "image_3",
-          "name": "model.images.image_3",
-          "shape": 7,
-          "type": "IMAGE",
-          "link": 113
-        },
-        {
-          "localized_name": "image_4",
-          "name": "model.images.image_4",
-          "shape": 7,
-          "type": "IMAGE",
-          "link": 114
-        },
-        {
-          "localized_name": "image_5",
-          "name": "model.images.image_5",
-          "shape": 7,
-          "type": "IMAGE",
-          "link": 115
-        },
-        {
-          "localized_name": "image_6",
-          "name": "model.images.image_6",
-          "shape": 7,
-          "type": "IMAGE",
-          "link": 116
-        },
-        {
-          "localized_name": "image_7",
-          "name": "model.images.image_7",
-          "shape": 7,
-          "type": "IMAGE",
-          "link": 117
-        },
-        {
-          "localized_name": "image_8",
-          "name": "model.images.image_8",
-          "shape": 7,
-          "type": "IMAGE",
-          "link": 118
-        },
-        {
-          "localized_name": "files",
-          "name": "model.files",
-          "shape": 7,
-          "type": "GEMINI_INPUT_FILES",
-          "link": null
         },
         {
           "localized_name": "seed",
@@ -399,80 +392,51 @@
             "name": "system_prompt"
           },
           "link": null
-        },
-        {
-          "localized_name": "temperature",
-          "name": "temperature",
-          "shape": 7,
-          "type": "FLOAT",
-          "widget": {
-            "name": "temperature"
-          },
-          "link": null
-        },
-        {
-          "localized_name": "top_p",
-          "name": "top_p",
-          "shape": 7,
-          "type": "FLOAT",
-          "widget": {
-            "name": "top_p"
-          },
-          "link": null
         }
       ],
       "outputs": [
         {
-          "localized_name": "图像",
+          "localized_name": "images",
           "name": "IMAGE",
           "type": "IMAGE",
           "links": [
             13
-          ]
+          ],
+          "shape": 6
         },
         {
-          "localized_name": "字符串",
+          "localized_name": "text",
           "name": "STRING",
           "type": "STRING",
           "links": null
-        },
-        {
-          "localized_name": "thought_image",
-          "name": "thought_image",
-          "type": "IMAGE",
-          "links": null
         }
       ],
-      "title": "NanoBanana",
+      "title": "NanoBanana 3",
       "properties": {
-        "Node name for S&R": "GeminiNanoBanana2V2",
+        "Node name for S&R": "GeminiNanoBanana3",
         "cnr_id": "comfy-core"
       },
       "widgets_values": [
         "",
-        "Gemini Nano Banana 2.1",
-        "auto",
         "2K",
+        "auto",
+        "auto",
         "MEDIUM",
         42,
         "fixed",
         "IMAGE",
-        "You are an expert image-generation engine. You must ALWAYS produce an image.",
-        1,
-        0.95
+        "You are an expert image-generation engine. You must ALWAYS produce an image."
       ],
       "widgets_values_named": {
         "prompt": "",
-        "model": "Gemini Nano Banana 2.1",
-        "model.aspect_ratio": "auto",
-        "model.resolution": "2K",
-        "model.thinking_level": "MEDIUM",
+        "resolution": "2K",
+        "resolution.aspect_ratio": "auto",
+        "background": "auto",
+        "thinking_level": "MEDIUM",
         "seed": 42,
         "control_after_generate": "fixed",
         "response_modalities": "IMAGE",
-        "system_prompt": "You are an expert image-generation engine. You must ALWAYS produce an image.",
-        "temperature": 1,
-        "top_p": 0.95
+        "system_prompt": "You are an expert image-generation engine. You must ALWAYS produce an image."
       },
       "color": "#432",
       "bgcolor": "#653"
@@ -1482,7 +1446,7 @@
       1,
       15,
       3,
-      2,
+      10,
       "COMBO"
     ],
     [
@@ -1490,7 +1454,7 @@
       1,
       17,
       3,
-      3,
+      9,
       "COMBO"
     ],
     [
@@ -1498,7 +1462,7 @@
       1,
       16,
       3,
-      4,
+      12,
       "COMBO"
     ],
     [
@@ -1530,7 +1494,7 @@
       1,
       11,
       3,
-      0,
+      8,
       "STRING"
     ],
     [
@@ -1538,7 +1502,7 @@
       1,
       0,
       3,
-      5,
+      0,
       "IMAGE"
     ],
     [
@@ -1546,7 +1510,7 @@
       1,
       1,
       3,
-      6,
+      1,
       "IMAGE"
     ],
     [
@@ -1554,7 +1518,7 @@
       1,
       2,
       3,
-      7,
+      2,
       "IMAGE"
     ],
     [
@@ -1562,7 +1526,7 @@
       1,
       3,
       3,
-      8,
+      3,
       "IMAGE"
     ],
     [
@@ -1570,7 +1534,7 @@
       1,
       4,
       3,
-      9,
+      4,
       "IMAGE"
     ],
     [
@@ -1578,7 +1542,7 @@
       1,
       5,
       3,
-      10,
+      5,
       "IMAGE"
     ],
     [
@@ -1586,7 +1550,7 @@
       1,
       6,
       3,
-      11,
+      6,
       "IMAGE"
     ],
     [
@@ -1594,7 +1558,7 @@
       1,
       7,
       3,
-      12,
+      7,
       "IMAGE"
     ],
     [
@@ -1706,7 +1670,7 @@
       1,
       10,
       3,
-      14,
+      13,
       "INT"
     ],
     [

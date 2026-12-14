@@ -8,8 +8,7 @@
  * 401 and ComfyUI pops its own login dialog.
  */
 
-function hostPinias(): any[] {
-  const win = window as any
+function mountedHostPinias(): any[] {
   const candidates: any[] = []
   for (const sel of ['#vue-app', '#app']) {
     const root: any = document.querySelector(sel)
@@ -18,6 +17,12 @@ function hostPinias(): any[] {
                   ?? vueApp?._context?.config?.globalProperties?.$pinia
     if (pinia) candidates.push(pinia)
   }
+  return [...new Set(candidates)]
+}
+
+function hostPinias(): any[] {
+  const win = window as any
+  const candidates = mountedHostPinias()
   // The active Pinia captured during extension import can belong to another
   // extension or a previous app mount. Prefer the currently mounted host.
   candidates.push(win.__comfytv_host_pinia, win.app?.extensionManager?._p)
@@ -199,4 +204,63 @@ export async function comfyOrgExecutionExtraData(api: any): Promise<Record<strin
     ...(auth.token ? { auth_token_comfy_org: auth.token } : {}),
     ...(auth.apiKey ? { api_key_comfy_org: auth.apiKey } : {}),
   }
+}
+
+/** Read the current ComfyUI identity without borrowing cached execution credentials. */
+export async function readComfyPublisherIdentity(api: any): Promise<{ email: string; token: string } | null> {
+  if (!api || typeof api !== 'object') return null
+  await waitForAuthInitialization(api)
+  const candidates: any[] = []
+  const storesFor = (pinia: any) => {
+    const map = pinia?._s
+    if (!map || typeof map.values !== 'function') return []
+    return [...new Set(['auth', 'firebaseAuth', 'comfyOrgAuth'].map(id => map.get(id))
+      .concat([...map.values()].filter(store => typeof store?.getIdToken === 'function')).filter(Boolean))]
+  }
+  // The mounted app is authoritative; deprecated API helpers can retain another Pinia.
+  candidates.push(...mountedHostPinias().flatMap(storesFor))
+  try { const store = await api.getAuthStore?.(); if (store) candidates.push(store) } catch { /* use host Pinia */ }
+  try {
+    const source = api.authStoreComposable
+    const store = typeof source === 'function' ? source(findHostPinia() ?? undefined) : source
+    if (store) candidates.push(store)
+  } catch { /* use host Pinia */ }
+  candidates.push(...hostPinias().flatMap(storesFor), api.authProvider)
+  const unwrap = (value: any) => value && typeof value === 'object' && 'value' in value ? value.value : value
+  for (const store of [...new Set(candidates.filter(Boolean))]) {
+    await waitForStoreInitialization(store)
+    if (unwrap(store.isInitialized) === false) throw new Error('ComfyUI 登录信息仍在加载，请稍后刷新登录信息。')
+    if (unwrap(store.isAuthenticated) === false) {
+      // API-key sign-in is a separate auth rail. Read its profile, never its key.
+      const keyStore = namedHostStores(API_KEY_STORE_IDS).find(source => unwrap(source.isAuthenticated) === true)
+      const email = unwrap(keyStore?.currentUser)?.email
+      return typeof email === 'string' && email ? { email, token: '' } : null
+    }
+    const user = unwrap(store.currentUser)
+    const sessionUser = unwrap(store.sessionUser)
+    const email = unwrap(store.userEmail) || user?.email || sessionUser?.email || ''
+    const owner = user?.uid || sessionUser?.id || unwrap(store.userId)
+    // Desktop and SSO sessions legitimately have no Firebase currentUser.
+    if ('currentUser' in store && !user && !sessionUser && !email && unwrap(store.isAuthenticated) !== true) return null
+    const getter = typeof user?.getIdToken === 'function' ? () => user.getIdToken() :
+      typeof store.getIdToken === 'function' ? () => store.getIdToken() :
+      typeof store.getAuthToken === 'function' ? () => store.getAuthToken() : null
+    if (!getter) {
+      if (email) return { email, token: '' }
+      continue
+    }
+    try {
+      let token = await getter()
+      if (!token && typeof store.getAuthToken === 'function') token = await store.getAuthToken()
+      if (unwrap(store.isAuthenticated) === false || unwrap(store.currentUser) !== user) return null
+      const currentSession = unwrap(store.sessionUser)
+      if ((unwrap(store.currentUser)?.uid || currentSession?.id || unwrap(store.userId)) !== owner) return null
+      if ((unwrap(store.userEmail) || unwrap(store.currentUser)?.email || currentSession?.email || '') !== email) return null
+      if (typeof token === 'string' && token) return { email, token }
+      if (email) return { email, token: '' }
+    } catch {
+      throw new Error('已识别 ComfyUI 登录账号，但暂时无法取得当前发布凭证，请刷新登录信息后重试。')
+    }
+  }
+  throw new Error('暂时无法读取此版本 ComfyUI 的登录接口，请刷新页面后重试。')
 }

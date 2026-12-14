@@ -8,10 +8,26 @@ import {
 
 import { OVERLAY_FLAG, type ViewChannel } from './channelShading'
 
-export type PreviewLighting = 'default' | 'studio' | 'dramatic' | 'flat'
-
 export const PREVIEW_CHANNELS: ViewChannel[] = ['material', 'clay', 'wire', 'normal']
-export const PREVIEW_LIGHTINGS: PreviewLighting[] = ['default', 'studio', 'dramatic', 'flat']
+export const PREVIEW_LIGHTINGS = ['default', 'studio', 'dramatic', 'flat'] as const
+export const PREVIEW_LIGHTING_MODES = [...PREVIEW_LIGHTINGS, 'custom'] as const
+export type PreviewLighting = (typeof PREVIEW_LIGHTING_MODES)[number]
+
+export interface CustomPreviewLight {
+  rotation: [number, number, number]
+  color: string
+  intensity: number
+}
+
+export const MAX_PREVIEW_LIGHT_INTENSITY = 5
+
+export function applyCustomPreviewLight(light: THREE.DirectionalLight, settings: CustomPreviewLight): void {
+  const [x, y, z] = settings.rotation.map(THREE.MathUtils.degToRad)
+  // Use the default preview's off-axis key direction as the zero rotation.
+  light.position.set(3, 5, 4).applyEuler(new THREE.Euler(x, y, z))
+  light.color.set(settings.color)
+  light.intensity = settings.intensity
+}
 
 const CLONE_KEY = '__ctvPreviewClone'
 const ORIG_MAPS_KEY = '__ctvPreviewOrigMaps'
@@ -199,7 +215,14 @@ export function loadTextureFromUrl(url: string): Promise<THREE.Texture> {
   })
 }
 
-export function buildPreviewLights(mode: PreviewLighting): THREE.Light[] {
+export function buildPreviewLights(mode: PreviewLighting, customLights: readonly CustomPreviewLight[] = []): THREE.Light[] {
+  if (mode === 'custom') {
+    return customLights.map((settings) => {
+      const light = new THREE.DirectionalLight()
+      applyCustomPreviewLight(light, settings)
+      return light
+    })
+  }
   const lights: THREE.Light[] = []
   if (mode === 'flat') {
     lights.push(new THREE.AmbientLight(0xffffff, 1.2))
@@ -239,14 +262,24 @@ export function buildPreviewLights(mode: PreviewLighting): THREE.Light[] {
   return lights
 }
 
-export function replaceSceneLights(scene: THREE.Scene, mode: PreviewLighting): THREE.Light[] {
-  const remove: THREE.Object3D[] = []
-  scene.traverse((obj) => {
-    if (obj instanceof THREE.Light && obj.userData.__ctvPreviewLight) remove.push(obj)
-  })
-  for (const obj of remove) scene.remove(obj)
+export function replaceSceneLights(
+  scene: THREE.Scene,
+  mode: PreviewLighting,
+  customLights: readonly CustomPreviewLight[] = [],
+): THREE.Light[] {
+  const previous = scene.children.filter((child): child is THREE.Light =>
+    child instanceof THREE.Light && child.userData.__ctvPreviewLight)
+  if (mode === 'custom' && previous.length === customLights.length &&
+      previous.every((light) => light instanceof THREE.DirectionalLight)) {
+    previous.forEach((light, index) => applyCustomPreviewLight(light, customLights[index]))
+    return previous
+  }
+  for (const light of previous) {
+    scene.remove(light)
+    light.dispose()
+  }
 
-  const lights = buildPreviewLights(mode)
+  const lights = buildPreviewLights(mode, customLights)
   for (const light of lights) {
     light.userData.__ctvPreviewLight = true
     scene.add(light)

@@ -14,7 +14,7 @@ export const DEFAULT_BRUSH: BrushParams = {
 }
 
 function sample(e: PointerEvent | null, pt: Vec2): CoordSample {
-  const pressure = e && e.pointerType === 'pen' && e.pressure > 0 ? e.pressure : 1
+  const pressure = e?.pointerType === 'pen' ? e.pressure : 1
   return { x: pt.x, y: pt.y, pressure, time: 0 }
 }
 

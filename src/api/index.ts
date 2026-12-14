@@ -3,6 +3,9 @@ import type { z } from 'zod'
 
 import { AssetEnvelopeSchema, type Asset } from './schemas/asset'
 import { app } from '@/lib/comfyApp'
+import { readComfyPublisherIdentity } from '@/utils/comfyOrgAuth'
+import { WorkflowSpaceSessionSchema } from './schemas/workflowSpace'
+export type { WorkflowSpaceSession } from './schemas/workflowSpace'
 
 import {
   AdoptAssetsSchema,
@@ -408,6 +411,7 @@ export function fetchStageDefaults(
 export function remoteRun(input: {
   server_id: number
   prompt: Record<string, unknown>
+  workflow?: Record<string, unknown>
   target_node_id: string
   project_id: string
   stage_uid?: string | null
@@ -564,6 +568,37 @@ export function beautifyPrompt(
 export function fetchNativeWorkflowGitStatus(fetchRemote = true): Promise<NativeWorkflowGitStatus> {
   const q = fetchRemote ? '?fetch=1' : '?fetch=0'
   return apiFetch(`/comfytv/workflows/native/git${q}`, NativeWorkflowGitStatusSchema)
+}
+
+export function fetchWorkflowSpaceStatus(fetchRemote = true): Promise<NativeWorkflowGitStatus> {
+  return apiFetch(`/comfytv/workflows/native/space?fetch=${fetchRemote ? '1' : '0'}`, NativeWorkflowGitStatusSchema)
+}
+
+export async function fetchWorkflowSpaceSession() {
+  const identity = await readComfyPublisherIdentity((app as any).api)
+  if (identity && !identity.token) {
+    return WorkflowSpaceSessionSchema.parse({ ok: false, detected_email: identity.email,
+      error_code: 'comfy_credential_unavailable', error: '已识别 ComfyUI 登录邮箱，但当前登录方式未提供可验证的发布凭证。若使用 API Key 登录，请改用 ComfyUI 邮箱账号登录后发布。' })
+  }
+  return apiSend('/comfytv/workflows/native/space/session', 'POST', WorkflowSpaceSessionSchema, { comfy_token: identity?.token || '' })
+}
+
+export function loginWorkflowSpace(username: string, password: string, register = false, displayName = '') {
+  return apiSend('/comfytv/workflows/native/space/session', 'POST', WorkflowSpaceSessionSchema, { username, password, register, display_name: displayName })
+}
+
+export function logoutWorkflowSpace() {
+  return apiSend('/comfytv/workflows/native/space/session', 'DELETE', WorkflowSpaceSessionSchema, {})
+}
+
+export function pullWorkflowSpace(): Promise<NativeWorkflowGitStatus> {
+  return apiSend('/comfytv/workflows/native/space/pull', 'POST', NativeWorkflowGitStatusSchema, {})
+}
+
+export async function pushWorkflowSpace(paths: string[], message = ''): Promise<NativeWorkflowGitStatus> {
+  const identity = await readComfyPublisherIdentity((app as any).api)
+  if (identity && !identity.token) throw new Error('已识别 ComfyUI 登录邮箱，但当前登录方式未提供发布凭证。请使用 ComfyUI 邮箱账号登录后发布。')
+  return apiSend('/comfytv/workflows/native/space/push', 'POST', NativeWorkflowGitStatusSchema, { paths, message, comfy_token: identity?.token || '' })
 }
 
 export function setupNativeWorkflowGit(remote?: string): Promise<NativeWorkflowGitStatus> {

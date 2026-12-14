@@ -143,15 +143,14 @@ def test_local_runner_loops(monkeypatch):
 
     class FakeExec:
         def __init__(self):
-            self.n = 0
-
-        def reset(self):
-            self.n += 1
+            self.history_result = {}
 
     fake = FakeExec()
 
     async def fake_run(sub_prompt, sub_prompt_id, execute_outputs=None):
         calls.append(sub_prompt_id)
+        assert fake.history_result == {}
+        fake.history_result = {"outputs": {"1": {"images": [f"{len(calls)}.png"]}}}
         return fake
 
     async def fake_extract(executor, result_meta):
@@ -168,5 +167,5 @@ def test_local_runner_loops(monkeypatch):
     )))
     data = json.loads(out)
     assert len(calls) == 3
-    assert fake.n == 3
+    assert fake.history_result == {}
     assert len(data["images"]) == 3

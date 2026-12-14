@@ -240,16 +240,16 @@ async def _get_stage(args: dict) -> dict:
         result["latest_output"] = _latest_output_summary(
             args.get("project_id") or result.get("project_id") or "default",
             result.get("uid"), result.get("graph_node_id"),
-            result.get("node_class"))
+            result.get("node_class"), output_uid=result.get("output_uid"))
     return result
 
 def _latest_output_summary(project_id: str, uid, graph_node_id,
-                           node_class=None) -> dict | None:
+                           node_class=None, *, output_uid=None) -> dict | None:
     row = None
-    if uid:
-        row = storage.latest_output_by_uid(project_id, str(uid))
+    if output_uid or uid:
+        row = storage.latest_output_by_uid(project_id, str(output_uid or uid))
     cls = str(node_class or "").removeprefix("ComfyTV.")
-    if row is None and graph_node_id is not None and cls:
+    if row is None and not output_uid and graph_node_id is not None and cls:
         row = storage.latest_output(project_id, str(graph_node_id),
                                     stage_class=cls, orphans_only=True)
     if not row:

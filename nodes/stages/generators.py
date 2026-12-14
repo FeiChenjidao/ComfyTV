@@ -8,6 +8,7 @@ from ...runners.custom_io import autogrow_by_index
 from ...runners._batch_loop import images_from_payload
 
 _log = logging.getLogger(__name__)
+_IMAGE_RESOLUTIONS = [*RESOLUTIONS, "8K", "custom"]
 
 
 def _mask_to_annotated(mask) -> str:
@@ -121,7 +122,7 @@ class ImageStage(io.ComfyNode):
                 io.Combo.Input("workflow", options=labels_for('image') or [""],
                                default=default_for('image'),
                                tooltip="Which backend image workflow to invoke when Run is clicked. Placeholder for now."),
-                io.Combo.Input("resolution", options=RESOLUTIONS, default="1K",
+                io.Combo.Input("resolution", options=_IMAGE_RESOLUTIONS, default="1K",
                                tooltip="Target output resolution tier (the short side, in px). Combined with the aspect ratio to compute (w, h)."),
                 io.Combo.Input("aspect_ratio", options=ASPECT_RATIOS, default="1:1",
                                tooltip="Target output aspect ratio. Combined with resolution to compute actual (w, h) downstream."),
@@ -191,7 +192,7 @@ class BatchImageStage(io.ComfyNode):
                 io.Combo.Input("workflow", options=labels_for('image') or [""],
                                default=default_for('image'),
                                tooltip="Image workflow applied once to each source image."),
-                io.Combo.Input("resolution", options=RESOLUTIONS, default="1K"),
+                io.Combo.Input("resolution", options=_IMAGE_RESOLUTIONS, default="1K"),
                 io.Combo.Input("aspect_ratio", options=ASPECT_RATIOS, default="1:1"),
                 io.Int.Input("outputs_per_image", default=1, min=1, max=4, step=1,
                              display_mode=io.NumberDisplay.slider,

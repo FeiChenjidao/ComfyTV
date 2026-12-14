@@ -16,13 +16,15 @@ import { i18n } from '@/i18n'
 function memoryStorage() {
   let state = '{}'
   let captured = ''
+  let batch = ''
   return {
     subfolder: 'pentrado-harness',
     readState: () => state,
     writeState: (json: string) => { state = json },
     readCapturedImage: () => captured,
     beginCapture: () => (url: string, stale: boolean) => { if (!stale) captured = url },
-    commitBatch: () => {},
+    commitBatch: (json: string) => { batch = json },
+    readCapturedBatch: () => batch,
   }
 }
 
@@ -113,8 +115,9 @@ async function buildDemo(editor: LayerEditorController): Promise<void> {
 
 const Root = defineComponent({
   setup() {
-    const editor = useLayerEditorStage({ storage: memoryStorage(), instanceId: 'harness' })
-    ;(window as unknown as { editorCtl: LayerEditorController }).editorCtl = editor
+    const storage = memoryStorage()
+    const editor = useLayerEditorStage({ storage, instanceId: 'harness' })
+    Object.assign(window, { editorCtl: editor, readCapturedBatch: storage.readCapturedBatch })
     void (async () => {
       await nextFrame()
       try {

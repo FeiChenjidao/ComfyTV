@@ -6,6 +6,7 @@ function ctx(overrides: Partial<ExternalStageRunContext> = {}): ExternalStageRun
   return {
     nodeId: 7,
     projectId: 'default',
+    stageUid: 'workflow-id:a::uid-7',
     runPromptId: null,
     running: false,
     runStageRunId: null,
@@ -19,6 +20,7 @@ function event(overrides: Record<string, unknown> = {}) {
     status: 'done',
     external: true,
     project_id: 'default',
+    stage_uid: 'workflow-id:a::uid-7',
     ui: { output: ['/view?filename=a.png&type=output'] },
     ...overrides,
   }
@@ -41,6 +43,11 @@ describe('shouldApplyExternalRun', () => {
 
   it('ignores other nodes', () => {
     expect(shouldApplyExternalRun(event({ node_id: '8' }), ctx())).toBe(false)
+  })
+
+  it('ignores the same node number in a different workflow or without a stage uid', () => {
+    expect(shouldApplyExternalRun(event({ stage_uid: 'workflow-id:b::uid-7' }), ctx())).toBe(false)
+    expect(shouldApplyExternalRun(event({ stage_uid: undefined }), ctx())).toBe(false)
   })
 
   it('ignores other projects but accepts an unscoped event', () => {

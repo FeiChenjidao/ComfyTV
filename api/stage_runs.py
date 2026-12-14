@@ -5,16 +5,17 @@ from dataclasses import dataclass
 
 from aiohttp import web
 
-from server import PromptServer
+import server as comfy_server
 
 from ..nodes.stages.common.meta import STAGE_META
 from ..runners._nested_exec import (
+    execute_prompt,
     last_execution_error,
     send_prompt_server_sync,
     use_execution_server,
 )
-from ..runners.progress_isolation import install_progress_isolation
 from ._common import routes
+from .workflow_migration import migrate_prompt_workflow_labels
 
 
 @dataclass
@@ -60,32 +61,25 @@ class StageRunServer:
                     payload["stage_uid"] = self.run.stage_uid
             send_prompt_server_sync(event, payload, self.client_id)
             return
-        try:
-            from server import BinaryEventTypes
-            preview_event = getattr(BinaryEventTypes, "PREVIEW_IMAGE_WITH_METADATA", None)
-            text_event = getattr(BinaryEventTypes, "TEXT", None)
-        except Exception:
-            preview_event = None
-            text_event = None
+        binary_events = getattr(comfy_server, "BinaryEventTypes", None)
+        preview_event = getattr(binary_events, "PREVIEW_IMAGE_WITH_METADATA", None)
+        text_event = getattr(binary_events, "TEXT", None)
         if text_event is not None and event == text_event and isinstance(data, (bytes, bytearray)):
-            raw = bytes(data)
-            if len(raw) >= 4:
-                source_len = struct.unpack(">I", raw[:4])[0]
-                if len(raw) >= 4 + source_len:
-                    text = raw[4 + source_len:].decode("utf-8", errors="replace")
-                    send_prompt_server_sync(
-                        "progress_text",
-                        {
-                            "node": str(self.run.node_id),
-                            "node_id": str(self.run.node_id),
-                            "nodeId": str(self.run.node_id),
-                            "text": text,
-                            "job_id": self.run.id,
-                            **({"stage_uid": self.run.stage_uid} if self.run.stage_uid else {}),
-                        },
-                        self.client_id,
-                    )
+            feature_flags = getattr(comfy_server, "feature_flags", None)
+            sockets_metadata = getattr(comfy_server.PromptServer.instance, "sockets_metadata", {})
+            # ComfyUI prefixes the node ID with a prompt ID for opted-in recipients.
+            has_prompt_id = sid is not None and feature_flags is not None and feature_flags.supports_feature(
+                sockets_metadata, sid, "supports_progress_text_metadata",
+            )
+            offset = 0
+            for _ in range(2 if has_prompt_id else 1):
+                if len(data) < offset + 4:
                     return
+                field_size = struct.unpack_from(">I", data, offset)[0]
+                offset += 4 + field_size
+            if offset <= len(data):
+                self.send_sync("progress_text", {"text": data[offset:].decode("utf-8", errors="replace")})
+            return
         if preview_event is not None and event == preview_event:
             send_prompt_server_sync(event, data, self.client_id)
 
@@ -130,7 +124,6 @@ async def _execute_stage_run(
 ) -> None:
     from execution import CacheType, PromptExecutor
 
-    install_progress_isolation()
     server = StageRunServer(run)
     executor = PromptExecutor(
         server,
@@ -138,9 +131,10 @@ async def _execute_stage_run(
         cache_args={"lru": 0, "ram": 0, "ram_inactive": 0},
     )
 
-    def execute() -> None:
+    def execute():
         with use_execution_server(server):
-            executor.execute(
+            return execute_prompt(
+                executor,
                 prompt,
                 run.id,
                 extra_data={**extra_data, "client_id": run.client_id},
@@ -149,11 +143,11 @@ async def _execute_stage_run(
 
     try:
         _send_run_event(run, "running")
-        await asyncio.to_thread(execute)
+        result = await asyncio.to_thread(execute)
         if run.cancelled:
             return
-        if not executor.success:
-            detail = last_execution_error(executor) or {}
+        if not result.success:
+            detail = last_execution_error(result) or {}
             _send_run_event(
                 run,
                 "error",
@@ -162,7 +156,7 @@ async def _execute_stage_run(
                 traceback=detail.get("traceback"),
             )
             return
-        outputs = (executor.history_result or {}).get("outputs", {})
+        outputs = (result.history_result or {}).get("outputs", {})
         _send_run_event(run, "done", ui=outputs.get(run.node_id) or {})
     except Exception as exc:
         if not run.cancelled:
@@ -206,7 +200,8 @@ async def start_stage_run(request: web.Request) -> web.Response:
 
     from execution import validate_prompt
 
-    PromptServer.instance.node_replace_manager.apply_replacements(prompt)
+    comfy_server.PromptServer.instance.node_replace_manager.apply_replacements(prompt)
+    migrate_prompt_workflow_labels(prompt)
     run_id = f"comfytv-stage-{uuid.uuid4().hex}"
     valid = await validate_prompt(run_id, prompt, [target_node_id])
     if not valid[0]:

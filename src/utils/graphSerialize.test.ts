@@ -209,7 +209,8 @@ describe('buildScopedPrompt', () => {
       { id: 7, comfyClass: 'ComfyTV.ImageStage', properties: { comfytv_stage_uid: 'uid-7', other: 1 },
         graph: { links: new Map() }, widgets: [], inputs: [] },
     ]
-    const pm = await buildScopedPrompt({ graph: { _nodes: nodes } }, new Set([7]))
+    const pm = await buildScopedPrompt({ graph: { id: 'workflow-copy', _nodes: nodes } }, new Set([7]))
+    expect(pm.workflow.id).toBe('workflow-copy')
     expect(pm.workflow.nodes).toEqual([{ id: 7, type: 'ComfyTV.ImageStage', properties: { comfytv_stage_uid: 'uid-7' } }])
   })
 })

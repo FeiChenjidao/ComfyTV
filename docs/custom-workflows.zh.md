@@ -25,7 +25,7 @@ Link 按钮旁边的 **⬆ Upload workflow** 从磁盘导入一个 `.json`。工
 
 ## 团队公开 Git 同步（局域网 · 完整画布）
 
-若希望多人共享 **自己的完整工作流**：底部栏会把用户工作流发布到 `custom_nodes/ComfyTV/example_workflows` 团队模板仓；不要把模板仓放进 `user/<账号>/workflows`。步骤见 [team-workflow-git.zh.md](team-workflow-git.zh.md) 与 [`team-workflows/README.md`](../team-workflows/README.md)。
+若希望多人共享 **自己的完整工作流**：1.16.3 起在底部栏通过个人账号发布到内网团队工作流空间，模板缓存在 `custom_nodes/ComfyTV/example_workflows`；个人工作流保留在 `user/<账号>/workflows`。步骤见 [内网团队工作流空间](workflow-space.zh.md)。
 
 Stage 节点下拉仍用下面的 `user/comfytv/workflows/<kind>/`，与上述原生库分开。
 

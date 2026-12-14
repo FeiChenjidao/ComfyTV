@@ -95,7 +95,7 @@ class TestReadFallback:
 
 class TestPromptUid:
     def test_uid_is_read_from_the_prompt_workflow(self):
-        from ComfyTV.nodes.stages.common import emit
+        from ComfyTV.runners.stage_events import stage_uid_from_hidden
 
         class Hidden:
             extra_pnginfo = {"workflow": {"nodes": [
@@ -106,11 +106,34 @@ class TestPromptUid:
         class Cls:
             hidden = Hidden()
 
-        assert emit._pnginfo_uid(Cls, "5") == "uid-from-prompt"
-        assert emit._pnginfo_uid(Cls, 5) == "uid-from-prompt"
-        assert emit._pnginfo_uid(Cls, "6") is None
-        assert emit._pnginfo_uid(Cls, "9") is None
-        assert emit._pnginfo_uid(object(), "5") is None
+        assert stage_uid_from_hidden(Cls, "5") == "uid-from-prompt"
+        assert stage_uid_from_hidden(Cls, 5) == "uid-from-prompt"
+        assert stage_uid_from_hidden(Cls, "6") is None
+        assert stage_uid_from_hidden(Cls, "9") is None
+        assert stage_uid_from_hidden(object(), "5") is None
+
+    def test_runs_from_save_as_copies_persist_separate_outputs(self, reset_db, monkeypatch):
+        from types import SimpleNamespace
+
+        from ComfyTV import storage
+        from ComfyTV.runners.stage_events import stage_uid_from_hidden
+
+        class ImageStage:
+            pass
+
+        monkeypatch.setattr(storage.outputs, "OUTPUT_RETENTION_PER_STAGE", 1)
+        for workflow_id in ("original", "copy", "copy"):
+            ImageStage.hidden = SimpleNamespace(unique_id="5", extra_pnginfo={"workflow": {
+                "id": workflow_id,
+                "nodes": [{"id": 5, "properties": {"comfytv_stage_uid": "shared"}}],
+            }})
+            _persist("5", uid=stage_uid_from_hidden(ImageStage, "5"), url=f"/{workflow_id}.png")
+
+        for workflow_id in ("original", "copy"):
+            row = storage.latest_output_by_uid("default", f"workflow-id:{workflow_id}::shared")
+            assert row["payload_url"] == f"/{workflow_id}.png"
+            assert storage.set_output_stage_uid(row["id"], "shared") is None
+        assert len(storage.list_outputs("default", stage_node_id="5")) == 2
 
     def test_every_registered_stage_declares_extra_pnginfo(self):
         pytest.importorskip("torch")

@@ -25,7 +25,10 @@ To add your own workflow see [docs/custom-workflows.md](../../docs/custom-workfl
 
 ## What's here today
 
-- **GPT局部重绘** (`GPT局部重绘.json` + `_preset.json`) — masked editing with `OpenAIGPTImageNodeV2`.
-- **Nanobanana 局部重绘** (`Nanobanana 局部重绘.json` + `_preset.json`) — masked editing with `GeminiNanoBanana2V2`.
+- **GPT局部重绘** sends the original, red-marked `markup` composite, and brush coverage as `markup_alpha` to GPT Image 2.6.
+- **NanoBanana 3 局部重绘** sends the original and a red-marked copy as two references to Nano Banana 3.
+- **Ignis GPT Guided Inpaint** uses the original, red-marked copy and the user's instruction when Ignis is configured.
 
-Both workflows use ComfyUI API nodes and require the corresponding model access through a signed-in Comfy account.
+The first two workflows require access to the corresponding ComfyUI API nodes through a signed-in Comfy account. The built-in workflows composite the edit onto the source canvas, preserving its dimensions and pixels outside the brush coverage.
+
+For sources with transparency, inpainting requests a PNG with alpha and uses the generated silhouette and semitransparent details in the painted area. The brush transition blends in premultiplied alpha. The stage reports an error if the selected model returns only opaque pixels.

@@ -1,4 +1,5 @@
 import { isChainable } from '@/composables/stages/useChainedFxPreview'
+import { workflowIdForGraph } from '@/composables/stages/stageIdentity'
 
 const LG_MODE_NEVER = 2
 const LG_MODE_BYPASS = 4
@@ -96,9 +97,11 @@ export async function buildScopedPrompt(
   app: any,
   reachable: Set<number>,
 ): Promise<{ output: Record<string, any>; workflow: any }> {
+  const graph = app?.graph
+  const workflowId = workflowIdForGraph(graph)
   const output: Record<string, any> = {}
   const nodes: Array<{ id: unknown; type: string; properties: Record<string, unknown> }> = []
-  for (const n of app?.graph?._nodes ?? []) {
+  for (const n of graph?._nodes ?? []) {
     if (!reachable.has(n.id)) continue
     if (n.mode === LG_MODE_NEVER || n.mode === LG_MODE_BYPASS) continue
     if (n.isVirtualNode) continue
@@ -110,5 +113,5 @@ export async function buildScopedPrompt(
       properties: typeof uid === 'string' && uid ? { comfytv_stage_uid: uid } : {},
     })
   }
-  return { output, workflow: { nodes, links: [], version: 0.4 } }
+  return { output, workflow: { ...(workflowId ? { id: workflowId } : {}), nodes, links: [], version: 0.4 } }
 }

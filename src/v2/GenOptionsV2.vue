@@ -20,7 +20,17 @@
           >{{ r }}</button>
         </div>
       </template>
-      <template v-if="ratio != null">
+      <template v-if="nanoBanana3 && resolution === 'custom'">
+        <div class="v2-genopt__title">自定义尺寸</div>
+        <div class="v2-genopt__row">
+          <label v-for="name in ['width', 'height'] as const" :key="name">
+            {{ name === 'width' ? '宽度' : '高度' }}
+            <input type="number" :value="name === 'width' ? width : height" min="512" max="5632" step="32" @change="e => pick(name, (e.target as HTMLInputElement).value)" />
+          </label>
+        </div>
+        <p class="v2-genopt__hint">宽高为 32 的倍数，总像素不超过 2048×2048，长宽比不超过 8:1。</p>
+      </template>
+      <template v-if="ratio != null && !(nanoBanana3 && resolution === 'custom')">
         <div class="v2-genopt__title">{{ t('v2.genopt.ratio') }}</div>
         <div class="v2-genopt__grid">
           <button
@@ -31,6 +41,16 @@
             <span class="v2-genopt__icon v2-genopt__icon--cell"><span :style="ratioBoxStyle(r)" /></span>
             <span>{{ r }}</span>
           </button>
+        </div>
+      </template>
+      <template v-if="nanoBanana3">
+        <div class="v2-genopt__title">背景</div>
+        <div class="v2-genopt__row">
+          <button v-for="item in [{ value: 'auto', label: '自动' }, { value: 'opaque', label: '不透明' }, { value: 'transparent', label: '透明' }]" :key="item.value" type="button" :class="['v2-genopt__opt', item.value === background && 'v2-genopt__opt--on']" @click="pick('background', item.value)">{{ item.label }}</button>
+        </div>
+        <div class="v2-genopt__title">思考强度</div>
+        <div class="v2-genopt__row">
+          <button v-for="level in ['MINIMAL', 'MEDIUM', 'HIGH']" :key="level" type="button" :class="['v2-genopt__opt', level === thinkingLevel && 'v2-genopt__opt--on']" @click="pick('thinking_level', level)">{{ level }}</button>
         </div>
       </template>
       <template v-if="batch != null">
@@ -59,7 +79,13 @@ const props = withDefaults(defineProps<{
   resolution?: string | null
   resolutionOptions?: string[]
   batch?: string | null
-}>(), { ratio: null, ratioOptions: () => [], resolution: null, resolutionOptions: () => [], batch: null })
+  nanoBanana3?: boolean
+  width?: number
+  height?: number
+  background?: string
+  thinkingLevel?: string
+}>(), { ratio: null, ratioOptions: () => [], resolution: null, resolutionOptions: () => [], batch: null,
+  nanoBanana3: false, width: 1536, height: 1024, background: 'auto', thinkingLevel: 'MEDIUM' })
 
 const emit = defineEmits<{ update: [name: string, value: string] }>()
 
@@ -69,7 +95,7 @@ const open = ref(false)
 const batchOptions = Array.from({ length: 8 }, (_, i) => String(i + 1))
 
 const chipLabel = computed(() => [
-  props.ratio,
+  props.nanoBanana3 && props.resolution === 'custom' ? `${props.width}×${props.height}` : props.ratio,
   props.resolution,
   props.batch != null ? t('v2.batchCount', { n: props.batch }) : null,
 ].filter(Boolean).join(' · '))
@@ -134,6 +160,9 @@ function pick(name: string, value: string) {
 }
 .v2-genopt__title:first-child { margin-top: 0; }
 .v2-genopt__row { display: flex; flex-wrap: wrap; gap: 6px; }
+.v2-genopt__row label { flex: 1; min-width: 0; }
+.v2-genopt__row input { width: 100%; margin-top: 4px; padding: 6px; border: 1px solid var(--v2-chip-border, #34343c); border-radius: 5px; background: transparent; color: inherit; }
+.v2-genopt__hint { margin: 6px 0; color: var(--v2-text-muted, #808088); font-size: 10px; line-height: 1.5; }
 .v2-genopt__opt {
   flex: 1 0 auto;
   min-width: 48px;

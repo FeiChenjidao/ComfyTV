@@ -7,6 +7,11 @@ const WORKFLOW_KEY = '__comfytvWorkflowKey'
 const graphKeys = new WeakMap<object, string>()
 let nextGraphKey = 1
 
+export function workflowIdForGraph(graph: any): string {
+  const id = (graph?.rootGraph ?? graph)?.id
+  return typeof id === 'string' ? id : ''
+}
+
 function activeWorkflowKey(): string {
   const workflow = (app as any)?.extensionManager?.workflow?.activeWorkflow
   const identity = workflow?.path ?? workflow?.legacyId ?? workflow?.id ?? workflow?.activeState?.id
@@ -17,7 +22,8 @@ export function workflowKeyForNode(node: any): string {
   if (!node) return 'workflow:unknown'
   const existing = node[WORKFLOW_KEY]
   if (typeof existing === 'string' && existing) return existing
-  let key = activeWorkflowKey()
+  const id = workflowIdForGraph(node.graph)
+  let key = id ? `workflow-id:${id}` : activeWorkflowKey()
   if (!key && node.graph && typeof node.graph === 'object') {
     key = graphKeys.get(node.graph) ?? ''
     if (!key) {
@@ -32,6 +38,12 @@ export function workflowKeyForNode(node: any): string {
 
 export function stageInstanceKey(node: any): string {
   return `${workflowKeyForNode(node)}::${ensureStageUid(node)}`
+}
+
+export function stageOutputUid(node: any): string {
+  const key = workflowKeyForNode(node)
+  const uid = ensureStageUid(node)
+  return key.startsWith('workflow-id:') ? `${key}::${uid}` : uid
 }
 
 function genUid(): string {
