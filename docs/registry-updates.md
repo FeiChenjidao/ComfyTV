@@ -2,7 +2,7 @@
 
 插件更新使用现有 Team Package Registry v1，无需改服务器，不使用 Git 拉取或重置文件。团队工作流的 Git 同步是独立功能。
 
-- 默认服务器：`http://funplus-2026TXR:8787`
+- 默认服务器：`http://10.9.55.167:8787`
 - 产品 ID：`comfyui`
 - 软件包 ID：`comfytv`
 - 类型：`plugin`；平台：`any`；默认通道：`stable`
@@ -12,7 +12,7 @@
 在插件目录的本地 `comfytv.properties` 中可覆盖地址和通道（不随包分发）：
 
 ```properties
-plugin-update-server=http://funplus-2026TXR:8787
+plugin-update-server=http://10.9.55.167:8787
 plugin-update-channel=stable
 ```
 

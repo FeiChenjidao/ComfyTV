@@ -68,7 +68,7 @@ def _data_dir(root: Path) -> Path:
 
 def _config(root: Path) -> dict:
     props = load_properties(str(root / "comfytv.properties"))
-    server = os.environ.get("COMFYTV_UPDATE_SERVER", props.get("plugin-update-server", "http://funplus-2026TXR:8787")).rstrip("/")
+    server = os.environ.get("COMFYTV_UPDATE_SERVER", props.get("plugin-update-server", "http://10.9.55.167:8787")).rstrip("/")
     channel = os.environ.get("COMFYTV_UPDATE_CHANNEL", props.get("plugin-update-channel", "stable"))
     parts = urlsplit(server)
     if (parts.scheme not in ("http", "https") or not parts.hostname or parts.username

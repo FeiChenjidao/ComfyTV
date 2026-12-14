@@ -201,8 +201,8 @@
       "size": 7735
     },
     "api/plugin_update.py": {
-      "sha256": "7e0186d7de9013da02b86c9a802f6da7dbe4af61b78ac3e2edd0a8581059e452",
-      "size": 24405
+      "sha256": "71defe432ef47db556933562eb66978c0de39989c9b78f17586b0e52f048ce32",
+      "size": 24401
     },
     "api/poster.py": {
       "sha256": "ccfadfc6ba0c3c87187ac942a26ffc3303c122df8749dbd7acfb86ec1993a263",
