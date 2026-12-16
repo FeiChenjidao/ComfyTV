@@ -7,6 +7,8 @@
 内网版本更新、ZIP 打包与发布：[团队更新指南](docs/registry-updates.md)。
 
 新增工具：[快速去黑](docs/fast-black.md) — 即时预览、蒙版保护、从外向内清理黑边、残留黑色改色，以及无音频透明 VP8 WebM 导出。
+
+新增工具 [透明视频图层合成](docs/transparent-video-layers.md)，支持可视化叠加多张 PNG 与透明 WebM，并导出高质量透明 VP8。
 ComfyTV，真正属于 ComfyUI 的画布式应用。
 
 ComfyTV 把 ComfyUI 变成一个**类 TapNow / LibTV 型的画布式应用**——并且一路做深，做成完整的媒体工作台。每一步操作是一个独立节点，结果自动传播到下游。用 stage 连成完整流程：**生成 → 挑选 → 编辑 → 合成 → 导出**，覆盖图像、视频、音频、音乐、全景、2D 图层和 3D。

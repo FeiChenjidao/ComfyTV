@@ -8,7 +8,7 @@ PENDING_STAGES: frozenset[str] = frozenset({
 
 NON_STAGE_NODES: frozenset[str] = frozenset({
     'MaskCleanup', 'MakeProxyStage', 'BatchLoop', 'File3DFirst', 'SaveWebM',
-    'VP9ToVP8', 'VideoBlackToAlphaVP8', 'ModelFile3D',
+    'VP9ToVP8', 'VideoBlackToAlphaVP8', 'ModelFile3D', 'TransparentVideoLayers',
     'PhotoshopFromPanel', 'SendToPhotoshop', 'SendLayersToPhotoshop', 'SendPromptToPhotoshop',
 })
 

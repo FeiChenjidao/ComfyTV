@@ -39,7 +39,7 @@ function attachPhotoshopRuntimeBridge() {
       const bridgeTarget = resolve(outputDir, 'photoshop-runtime-bridge.js')
       if (!existsSync(bridgeSource)) throw new Error('Missing runtime/photoshop-runtime-bridge.js')
       cpSync(bridgeSource, bridgeTarget)
-      for (const name of ['fast_black_matte.js', 'fast_black_preview.js']) {
+      for (const name of ['fast_black_matte.js', 'fast_black_preview.js', 'transparent_layers.js']) {
         cpSync(resolve(configDir, 'runtime', name), resolve(outputDir, name))
       }
     }

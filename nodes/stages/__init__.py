@@ -131,6 +131,7 @@ from ..model_file3d import ModelFile3D
 from ..save_webm import SaveWebM
 from ..vp9_to_vp8 import VP9ToVP8
 from ..fast_black import VideoBlackToAlphaVP8
+from ..transparent_video_layers import TransparentVideoLayers
 
 
 def stage_classes() -> list:
@@ -203,7 +204,7 @@ def stage_classes() -> list:
         MaterialStage,
         SplitPartStage, MaskCleanup, BatchLoop,
         CustomStage,
-        AlphaMerge, File3DFirst, ModelFile3D, SaveWebM, VP9ToVP8, VideoBlackToAlphaVP8,
+        AlphaMerge, File3DFirst, ModelFile3D, SaveWebM, VP9ToVP8, VideoBlackToAlphaVP8, TransparentVideoLayers,
         *_bridge_classes(),
     ]
 

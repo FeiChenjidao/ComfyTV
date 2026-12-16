@@ -24,7 +24,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 ROOT = Path(__file__).resolve().parents[1]
 STAGES = ("package", "startup", "frontend", "workflow", "execution", "output", "build", "browser")
-EXTENSIONS = {"main.js", "photoshop-runtime-bridge.js", "fast_black_matte.js", "fast_black_preview.js"}
+EXTENSIONS = {"main.js", "photoshop-runtime-bridge.js", "fast_black_matte.js", "fast_black_preview.js", "transparent_layers.js"}
 # The extension entries import local JS files and Vite's hashed entry chunk.
 EXTENSION_IMPORT = re.compile(
     rb'''^import(?:[ \t]+[^\r\n]+?[ \t]+from)?[ \t]*['"]\./((?:[\w-][\w.-]*/)*[\w.-]+\.m?js)['"]''',
